@@ -1,6 +1,7 @@
 import http from "node:http";
 import { Server as SocketIOServer } from "socket.io";
 import { createApp } from "./app.js";
+import { ensureDatabaseSeeded } from "./bootstrap.js";
 import { env, logger } from "./config.js";
 
 const app = createApp();
@@ -20,6 +21,8 @@ io.on("connection", (socket) => {
   });
 });
 
-server.listen(env.PORT, () => {
-  logger.info({ port: env.PORT }, "Tara API listening");
+ensureDatabaseSeeded().finally(() => {
+  server.listen(env.PORT, () => {
+    logger.info({ port: env.PORT }, "Tara API listening");
+  });
 });

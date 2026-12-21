@@ -106,11 +106,19 @@ export function LandingPage() {
             />
             <div>
               <span className="font-display text-[20px] font-semibold text-white">Tara AI</span>
-              <span className="hidden sm:inline ml-2 text-[12px] font-medium text-[#D0D1DB]/75">
+              <span className="hidden xl:inline ml-2 text-[12px] font-medium text-[#D0D1DB]/75">
                 Real Estate SaaS &amp; AI CRM
               </span>
             </div>
           </Link>
+
+          <nav className="hidden lg:flex items-center gap-6 text-[14px] font-medium text-[#D0D1DB]" aria-label="Landing navigation">
+            <Link to="/projects" className="hover:text-white transition-colors">Projects</Link>
+            <Link to="/projects?propertyType=PLOT" className="hover:text-white transition-colors">Plots</Link>
+            <Link to="/projects?propertyType=APARTMENT" className="hover:text-white transition-colors">Apartments</Link>
+            <Link to="/about" className="hover:text-white transition-colors">About</Link>
+            <Link to="/contact" className="hover:text-white transition-colors">Contact</Link>
+          </nav>
 
           <div className="flex items-center gap-3">
             {user ? (

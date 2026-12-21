@@ -60,8 +60,16 @@ export function verifyCsrfOrigin(req: Request, _res: Response, next: NextFunctio
     return;
   }
   const origin = req.headers.origin;
+  const host = req.headers.host;
+  const sameOriginHttps = host ? `https://${host}` : "";
+  const sameOriginHttp = host ? `http://${host}` : "";
   const allowed = env.CORS_ORIGIN.split(",").map((o) => o.trim());
-  if (origin && !allowed.includes(origin)) {
+  if (
+    origin &&
+    origin !== sameOriginHttps &&
+    origin !== sameOriginHttp &&
+    !allowed.includes(origin)
+  ) {
     throw new AppError(403, "CSRF_ORIGIN_MISMATCH", "Origin not allowed.");
   }
   next();

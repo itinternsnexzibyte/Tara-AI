@@ -1,4 +1,6 @@
+import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import express from "express";
@@ -17,7 +19,7 @@ import { usersAndMediaRouter } from "./modules/users/routes.js";
 export function createApp() {
   const app = express();
 
-  app.use(helmet());
+  app.use(helmet({ contentSecurityPolicy: false }));
   app.use(
     cors({
       origin: env.CORS_ORIGIN.split(",").map((o) => o.trim()),
@@ -53,9 +55,23 @@ export function createApp() {
   app.use("/api", usersAndMediaRouter);
   app.use("/api", tdsRouter);
 
-  app.use((_req, res) => {
-    res.status(404).json({ code: "NOT_FOUND", message: "Endpoint not found." });
+  app.use("/api", (_req, res) => {
+    res.status(404).json({ code: "NOT_FOUND", message: "API endpoint not found." });
   });
+
+  // Serve built frontend SPA when deployed as a unified full-stack service (e.g. Render)
+  const __dirname = path.dirname(fileURLToPath(import.meta.url));
+  const webDist = path.resolve(__dirname, "../../web/dist");
+  if (fs.existsSync(path.join(webDist, "index.html"))) {
+    app.use(express.static(webDist));
+    app.get("*", (_req, res) => {
+      res.sendFile(path.join(webDist, "index.html"));
+    });
+  } else {
+    app.use((_req, res) => {
+      res.status(404).json({ code: "NOT_FOUND", message: "Endpoint not found." });
+    });
+  }
 
   app.use(errorHandler);
   return app;
