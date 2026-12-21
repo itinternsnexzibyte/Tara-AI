@@ -1,13 +1,20 @@
 import { Router } from "express";
 import { prisma } from "@tara/db";
-import { createProjectSchema, createUnitSchema, updateUnitSchema } from "@tara/shared";
+import {
+  createProjectSchema,
+  createUnitSchema,
+  updateProjectSchema,
+  updateUnitSchema,
+} from "@tara/shared";
 import { requireAuth, requireRoles } from "../../middleware/auth.js";
 import { asyncHandler } from "../../middleware/error.js";
 import {
   createProject,
   createUnit,
   getProjectBySlugOrId,
+  getUnitHistory,
   listProjects,
+  updateProject,
   updateUnit,
 } from "./service.js";
 
@@ -92,6 +99,26 @@ projectsRouter.post(
     const input = createProjectSchema.parse(req.body);
     const project = await createProject(input, req.user!.id);
     res.status(201).json({ project });
+  })
+);
+
+projectsRouter.patch(
+  "/projects/:id",
+  requireAuth,
+  requireRoles("ADMIN", "SUPER_ADMIN", "BUSINESS_OWNER", "MANAGER"),
+  asyncHandler(async (req, res) => {
+    const input = updateProjectSchema.parse(req.body);
+    const project = await updateProject(String(req.params.id), input, req.user!.id);
+    res.json({ project });
+  })
+);
+
+projectsRouter.get(
+  "/units/:id/history",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const items = await getUnitHistory(String(req.params.id));
+    res.json({ items });
   })
 );
 

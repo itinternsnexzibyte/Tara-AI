@@ -1,4 +1,4 @@
-// Local development SQLite schema (identical models to schema.prisma for zero-Docker local dev)
+// Production PostgreSQL schema (Section 5 of docs/spec.pdf)
 generator client {
   provider = "prisma-client-js"
 }
@@ -14,7 +14,7 @@ model User {
   name         String
   phone        String?
   passwordHash String
-  role         String         @default("EXECUTIVE")
+  role         String         @default("EXECUTIVE") // ADMIN | MANAGER | EXECUTIVE
   managerId    String?
   active       Boolean        @default(true)
   createdAt    DateTime       @default(now())
@@ -32,12 +32,12 @@ model User {
 }
 
 model RefreshToken {
-  id        String    @id @default(cuid())
+  id        String   @id @default(cuid())
   userId    String
-  tokenHash String    @unique
+  tokenHash String   @unique
   expiresAt DateTime
   revokedAt DateTime?
-  createdAt DateTime  @default(now())
+  createdAt DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -58,8 +58,8 @@ model Project {
   name           String
   locationId     String
   address        String
-  propertyType   String
-  status         String           @default("ONGOING")
+  propertyType   String           // APARTMENT | PLOT | VILLA | COMMERCIAL
+  status         String           @default("ONGOING") // READY | ONGOING | UPCOMING | SOLD_OUT | ARCHIVED
   approvals      String
   description    String
   highlightsJson String           @default("[]")
@@ -69,8 +69,20 @@ model Project {
   minAreaSqft    Int
   maxAreaSqft    Int
   configurations String
-  brochureUrl    String?
-  heroTheme      String           @default("lakeview")
+  brochureUrl        String?
+  developer          String?
+  mapUrl             String?
+  latitude           Float?
+  longitude          Float?
+  totalAreaText      String?
+  imagesJson         String           @default("[]")
+  videosJson         String           @default("[]")
+  floorPlansJson     String           @default("[]")
+  connectivityJson   String           @default("[]")
+  approvedDocsJson   String           @default("[]")
+  approvalVerified   Boolean          @default(false)
+  approvalVerifiedAt DateTime?
+  heroTheme          String           @default("lakeview")
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
 
@@ -85,27 +97,50 @@ model Project {
 }
 
 model Unit {
-  id         String   @id @default(cuid())
-  projectId  String
-  number     String
-  config     String
-  floor      Int?
-  areaSqft   Int
-  pricePaise Int
-  facing     String?
-  status     String   @default("AVAILABLE")
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  id              String   @id @default(cuid())
+  projectId       String
+  number          String
+  config          String
+  floor           Int?
+  areaSqft        Int
+  builtUpAreaSqft Int?
+  carpetAreaSqft  Int?
+  pricePaise      Int      // Stored in integer paise per spec
+  facing          String?
+  imagesJson      String   @default("[]")
+  floorPlanUrl    String?
+  notes           String?
+  version         Int      @default(1)
+  status          String   @default("AVAILABLE") // AVAILABLE | RESERVED | BOOKED | SOLD | UNAVAILABLE
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
-  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  history UnitHistory[]
 
   @@unique([projectId, number])
   @@index([projectId, status])
 }
 
+model UnitHistory {
+  id             String   @id @default(cuid())
+  unitId         String
+  fromStatus     String?
+  toStatus       String
+  fromPricePaise Int?
+  toPricePaise   Int?
+  actorUserId    String?
+  note           String?
+  createdAt      DateTime @default(now())
+
+  unit Unit @relation(fields: [unitId], references: [id], onDelete: Cascade)
+
+  @@index([unitId, createdAt])
+}
+
 model Lead {
   id                String         @id @default(cuid())
-  phone             String
+  phone             String         // E.164 format
   name              String
   email             String?
   source            String         @default("WEBSITE")
@@ -120,7 +155,22 @@ model Lead {
   budgetText        String?
   timeline          String?
   aiSummary         String?
+  priority          String         @default("NORMAL") // LOW | NORMAL | HIGH | URGENT
+  lostReason        String?
+  followUpRequired  Boolean        @default(false)
+  nextFollowUpAt    DateTime?
+  utmSource         String?
+  utmMedium         String?
+  utmCampaign       String?
+  platformLeadId    String?
+  landingPageId     String?
+  financingNeed     String?
+  objections        String?
+  intentLevel       String?
+  nextAction        String?
+  dndRegistered     Boolean        @default(false)
   optedOut          Boolean        @default(false)
+  archivedAt        DateTime?
   ownerId           String?
   createdAt         DateTime       @default(now())
   updatedAt         DateTime       @updatedAt
@@ -143,7 +193,7 @@ model Lead {
 model Consent {
   id        String   @id @default(cuid())
   leadId    String
-  channel   String
+  channel   String   // WEB_CHAT | WHATSAPP | VOICE | EMAIL | ALL
   granted   Boolean
   source    String
   createdAt DateTime @default(now())
@@ -156,7 +206,7 @@ model Consent {
 model Activity {
   id          String   @id @default(cuid())
   leadId      String
-  type        String
+  type        String   // CREATED | STAGE_CHANGED | NOTE | CALL | CHAT | VISIT | MERGED | ASSIGNED | OPT_OUT
   payloadJson String   @default("{}")
   actor       String
   createdAt   DateTime @default(now())
@@ -170,10 +220,10 @@ model Conversation {
   id         String    @id @default(cuid())
   leadId     String?
   projectId  String?
-  channel    String    @default("WEB_CHAT")
+  channel    String    @default("WEB_CHAT") // WEB_CHAT | WHATSAPP | VOICE
   providerId String?
   language   String    @default("en")
-  status     String    @default("ACTIVE")
+  status     String    @default("ACTIVE") // ACTIVE | HANDED_OFF | CLOSED
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
 
@@ -186,7 +236,7 @@ model Conversation {
 model Message {
   id             String   @id @default(cuid())
   conversationId String
-  sender         String
+  sender         String   // CUSTOMER | TARA | HUMAN
   content        String
   toolCallsJson  String?
   providerId     String?
@@ -198,17 +248,19 @@ model Message {
 }
 
 model Call {
-  id             String   @id @default(cuid())
-  leadId         String
-  providerCallId String?
-  language       String   @default("en")
-  status         String   @default("QUEUED")
-  durationSec    Int?
-  transcript     String?
-  summary        String?
-  outcome        String?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  id               String   @id @default(cuid())
+  leadId           String
+  providerCallId   String?
+  language         String   @default("en")
+  status           String   @default("QUEUED") // QUEUED | INITIATED | COMPLETED | FAILED | PROVIDER_NOT_CONFIGURED
+  durationSec      Int?
+  recordingConsent Boolean  @default(false)
+  costPaise        Int?
+  transcript       String?
+  summary          String?
+  outcome          String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 
   lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
 
@@ -222,7 +274,7 @@ model FollowUp {
   title     String
   channel   String   @default("VOICE")
   dueAt     DateTime
-  status    String   @default("PENDING")
+  status    String   @default("PENDING") // PENDING | COMPLETED | OVERDUE | CANCELLED
   outcome   String?
   notes     String?
   createdAt DateTime @default(now())
@@ -241,7 +293,7 @@ model SiteVisit {
   projectId String
   ownerId   String?
   slotAt    DateTime
-  status    String   @default("SCHEDULED")
+  status    String   @default("SCHEDULED") // REQUESTED | SCHEDULED | CONFIRMED | COMPLETED | RESCHEDULED | CANCELLED | NO_SHOW
   outcome   String?
   feedback  String?
   notes     String?
@@ -257,16 +309,18 @@ model SiteVisit {
 }
 
 model KnowledgeChunk {
-  id            String   @id @default(cuid())
-  projectId     String
-  title         String
-  category      String
-  text          String
-  embeddingJson String?
-  approved      Boolean  @default(false)
-  version       Int      @default(1)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id             String    @id @default(cuid())
+  projectId      String
+  title          String
+  category       String   // PRICING | APPROVALS | AMENITIES | LOCATION | FAQ | POLICY
+  text           String
+  sourceRef      String?
+  embeddingJson  String?
+  approved       Boolean   @default(false)
+  lastVerifiedAt DateTime?
+  version        Int       @default(1)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
   project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
@@ -274,13 +328,13 @@ model KnowledgeChunk {
 }
 
 model WebhookEvent {
-  id              String    @id @default(cuid())
+  id              String   @id @default(cuid())
   provider        String
-  providerEventId String    @unique
+  providerEventId String   @unique
   payloadJson     String
   processedAt     DateTime?
-  status          String    @default("RECEIVED")
-  createdAt       DateTime  @default(now())
+  status          String   @default("RECEIVED")
+  createdAt       DateTime @default(now())
 }
 
 model AuditLog {
@@ -299,15 +353,22 @@ model AuditLog {
 }
 
 model Campaign {
-  id          String   @id @default(cuid())
-  name        String
-  channel     String
-  projectId   String?
-  budgetPaise Int      @default(0)
-  status      String   @default("ACTIVE")
-  utmCampaign String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id             String    @id @default(cuid())
+  name           String
+  channel        String   // META_ADS | GOOGLE_ADS | WEBSITE | WHATSAPP | REFERRAL
+  projectId      String?
+  audience       String?
+  locationText   String?
+  budgetPaise    Int       @default(0)
+  spendPaise     Int       @default(0)
+  status         String    @default("ACTIVE") // ACTIVE | PAUSED | COMPLETED
+  utmCampaign    String?
+  landingPageUrl String?
+  creativesJson  String    @default("[]")
+  startsAt       DateTime?
+  endsAt         DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 }
 
 model Sale {
@@ -317,11 +378,112 @@ model Sale {
   unitId      String?
   executiveId String?
   amountPaise Int
-  status      String   @default("BOOKED")
+  status      String   @default("BOOKED") // BOOKED | SOLD | CANCELLED
   notes       String?
   closedAt    DateTime @default(now())
   createdAt   DateTime @default(now())
 
   @@index([leadId])
   @@index([projectId])
+}
+
+model AiAgentConfig {
+  id                 String   @id @default("default")
+  agentName          String   @default("TARA AI")
+  tone               String   @default("Calm, trustworthy, consultative real estate advisor")
+  languagesJson      String   @default("[\"en\",\"te\"]")
+  welcomeEn          String
+  welcomeTe          String
+  callingWindowStart String   @default("09:30")
+  callingWindowEnd   String   @default("19:30")
+  hotThreshold       Int      @default(70)
+  warmThreshold      Int      @default(40)
+  autoHandoffOnHot   Boolean  @default(true)
+  promptVersion      Int      @default(1)
+  updatedAt          DateTime @updatedAt
+}
+
+model LandingPage {
+  id              String   @id @default(cuid())
+  slug            String   @unique
+  trackingId      String   @unique
+  title           String
+  subtitle        String?
+  projectId       String
+  videoUrl        String?
+  imagesJson      String   @default("[]")
+  whatsappEnabled Boolean  @default(true)
+  active          Boolean  @default(true)
+  viewsCount      Int      @default(0)
+  enquiriesCount  Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model HoldRequest {
+  id             String    @id @default(cuid())
+  unitId         String
+  projectId      String
+  leadId         String?
+  requesterName  String
+  requesterPhone String
+  notes          String?
+  status         String    @default("PENDING") // PENDING | APPROVED | REJECTED | EXPIRED | RELEASED
+  expiresAt      DateTime?
+  reviewedById   String?
+  reviewNote     String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([unitId, status])
+  @@index([projectId])
+}
+
+model ShareLink {
+  id          String    @id @default(cuid())
+  token       String    @unique
+  projectId   String?
+  unitIdsJson String    @default("[]")
+  label       String?
+  revoked     Boolean   @default(false)
+  expiresAt   DateTime?
+  createdAt   DateTime  @default(now())
+}
+
+model SavedView {
+  id          String   @id @default(cuid())
+  userId      String
+  name        String
+  entity      String   @default("LEADS")
+  filtersJson String
+  createdAt   DateTime @default(now())
+
+  @@index([userId, entity])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  title     String
+  body      String
+  linkUrl   String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, readAt])
+}
+
+model ImportJob {
+  id             String   @id @default(cuid())
+  userId         String
+  filename       String
+  totalRows      Int      @default(0)
+  createdCount   Int      @default(0)
+  mergedCount    Int      @default(0)
+  failedCount    Int      @default(0)
+  failedRowsJson String   @default("[]")
+  status         String   @default("COMPLETED")
+  createdAt      DateTime @default(now())
+
+  @@index([userId, createdAt])
 }

@@ -18,6 +18,7 @@ import { formatPriceInr } from "@tara/shared";
 import { Button, Card, TaraLogo } from "@tara/ui";
 import { FloatingTaraBot } from "../../components/FloatingTaraBot.js";
 import { useAuth } from "../../context/AuthContext.js";
+import { SeoHead } from "../../components/SeoHead.js";
 import { apiFetch } from "../../lib/api.js";
 
 interface LiveStats {
@@ -42,7 +43,7 @@ const PLATFORM_PILLARS = [
   {
     icon: Building2,
     title: "Real Estate Website & Inventory",
-    desc: "HMDA/RERA approved projects, live flat & plot inventory in lakh/crore, brochures, and tracked landing pages.",
+    desc: "Admin-verified project records, live flat & plot inventory in lakh/crore, brochures, and tracked landing pages.",
   },
   {
     icon: PhoneCall,
@@ -97,6 +98,10 @@ export function LandingPage() {
 
   return (
     <div className="min-h-screen bg-[#F4F5F7] text-[#101014] overflow-x-hidden">
+      <SeoHead
+        title="AI Real Estate Sales Automation & Hyderabad Properties"
+        description="Tara AI powers Hyderabad Properties with live inventory, consent-first lead capture, bilingual English/Telugu AI assistance, WhatsApp & SMS follow-ups, and role-based CRM dashboards."
+      />
       {/* Dark-Mode Minimalist SaaS Header */}
       <header className="sticky top-0 z-40 border-b border-[#3D3D47]/60 tara-glass-dark">
         <div className="mx-auto flex h-[72px] max-w-[1280px] items-center justify-between px-4 sm:px-6 lg:px-8">

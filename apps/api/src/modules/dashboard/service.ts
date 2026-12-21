@@ -297,6 +297,7 @@ export async function getManagerDashboard(user: AuthUser, filters: DashboardFilt
 
   const [
     stageGroups,
+    lostReasonGroups,
     hotLeadsWaiting,
     unassignedLeads,
     overdueFollowUps,
@@ -307,6 +308,11 @@ export async function getManagerDashboard(user: AuthUser, filters: DashboardFilt
     prisma.lead.groupBy({
       by: ["stage"],
       where: leadWhere,
+      _count: { _all: true },
+    }),
+    prisma.lead.groupBy({
+      by: ["lostReason"],
+      where: { ...leadWhere, stage: "LOST" },
       _count: { _all: true },
     }),
     prisma.lead.findMany({
@@ -448,6 +454,10 @@ export async function getManagerDashboard(user: AuthUser, filters: DashboardFilt
       scheduled: visitsScheduled,
       completed: visitsCompleted,
     },
+    lostReasons: lostReasonGroups.map((g) => ({
+      reason: g.lostReason || "UNSPECIFIED",
+      count: g._count._all,
+    })),
     executiveTable,
     filterOptions: { projects, executives: teamExecutives },
   };

@@ -12,6 +12,7 @@ import {
   Skeleton,
   type HeroTheme,
 } from "@tara/ui";
+import { SeoHead } from "../../components/SeoHead.js";
 import { apiFetch } from "../../lib/api.js";
 
 interface ProjectSummary {
@@ -52,6 +53,10 @@ export function HomePage() {
 
   return (
     <div>
+      <SeoHead
+        title="Hyderabad Homes, Plots & Villas"
+        description="Explore residential plots, apartments, and villas across Hyderabad corridors with live pricing and admin-verified documentation."
+      />
       {/* Animated Dark-Mode SaaS Hero */}
       <section className="relative tara-saas-hero text-white border-b border-[#3D3D47]/70">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 tara-grid-bg opacity-65" />
@@ -65,7 +70,7 @@ export function HomePage() {
             <div className="lg:col-span-6 space-y-6">
               <div className="tara-fade-up inline-flex items-center gap-2 rounded-full border border-[#3D3D47] bg-[#18181F] px-3.5 py-1 text-[13px] font-semibold text-[#D0D1DB]">
                 <span className="h-2 w-2 rounded-full bg-[#4169E1] animate-pulse" />
-                HMDA &amp; TS RERA Verified Hyderabad Residences
+                Live Hyderabad Property Inventory
               </div>
 
               <h1 className="tara-fade-up tara-delay-1 font-display text-[34px] leading-[42px] sm:text-[48px] sm:leading-[56px] font-semibold tracking-[-0.02em] text-white">
@@ -74,7 +79,7 @@ export function HomePage() {
               </h1>
 
               <p className="tara-fade-up tara-delay-2 max-w-lg text-[16px] leading-[26px] text-[#D0D1DB]">
-                Approved plots, apartments, and villas across 8 Hyderabad growth corridors, with
+                Plots, apartments, and villas across Hyderabad growth corridors, with
                 guided site visits arranged in English or Telugu.
               </p>
 
@@ -144,7 +149,7 @@ export function HomePage() {
                 >
                   <option value="ALL">All types</option>
                   <option value="APARTMENT">2 &amp; 3 BHK apartment</option>
-                  <option value="PLOT">HMDA open plot</option>
+                  <option value="PLOT">Open plot</option>
                   <option value="VILLA">4 BHK villa</option>
                 </select>
               </div>
@@ -258,10 +263,10 @@ export function HomePage() {
         <div className="grid gap-6 md:grid-cols-3">
           <Card className="tara-card-hover">
             <ShieldCheck className="h-6 w-6 text-[#0F4C45]" />
-            <h3 className="mt-4 text-[18px] font-bold text-[#0A302C]">Verified approvals only</h3>
+            <h3 className="mt-4 text-[18px] font-bold text-[#0A302C]">Admin-verified documentation</h3>
             <p className="mt-2 text-[14px] leading-6 text-[#52635F]">
-              Every project carries clear HMDA, GHMC, or TS RERA documentation. Tara never invents
-              prices or unverified claims.
+              Approval numbers and verification dates are shown only when verified by an admin.
+              Tara never invents prices, availability, or regulatory claims.
             </p>
           </Card>
           <Card className="tara-card-hover">

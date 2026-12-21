@@ -2,19 +2,24 @@ import React, { useState } from "react";
 import { Building2, Clock, Mail, MapPin, Phone } from "lucide-react";
 import { Badge, Button, Card, Input, Select, TARA_TOKENS } from "@tara/ui";
 import { EnquiryForm } from "../../components/EnquiryForm.js";
+import { SeoHead } from "../../components/SeoHead.js";
 
 export function AboutPage() {
   return (
     <div className="mx-auto max-w-[1000px] px-4 py-12 sm:px-6 lg:px-8 space-y-8">
+      <SeoHead
+        title="About Hyderabad Properties"
+        description="Learn how Hyderabad Properties pairs admin-verified project documentation and live inventory with TARA AI."
+      />
       <div>
         <Badge tone="teal">About Hyderabad Properties</Badge>
         <h1 className="mt-3 font-display text-[32px] leading-[40px] sm:text-[40px] sm:leading-[48px] font-semibold text-[#101014]">
           Calm, transparent home buying around Hyderabad.
         </h1>
         <p className="mt-4 text-[16px] leading-[26px] text-[#3D3D47]">
-          Hyderabad Properties pairs verified HMDA, GHMC, and TS RERA developments with TARA AI —
+          Hyderabad Properties pairs admin-verified project records with TARA AI —
           our bilingual English and Telugu AI assistant — so buyers receive accurate inventory,
-          clear approvals, and punctual weekend walkthroughs without pressure or guesswork.
+          source-dated approvals, and punctual weekend walkthroughs without pressure or guesswork.
         </p>
       </div>
 
@@ -51,6 +56,10 @@ export function AboutPage() {
 export function ContactPage() {
   return (
     <div className="mx-auto max-w-[1140px] px-4 py-12 sm:px-6 lg:px-8">
+      <SeoHead
+        title="Contact & Site Visit Enquiry"
+        description="Book a guided site visit or submit a consent-recorded property enquiry with Hyderabad Properties."
+      />
       <div className="grid gap-8 lg:grid-cols-12">
         <div className="lg:col-span-5 space-y-5">
           <h1 className="font-display text-[32px] leading-[40px] font-semibold text-[#0A302C]">
@@ -146,8 +155,8 @@ export function DesignSystemPage() {
             Section Title — DM Sans 700 (20/28)
           </p>
           <p className="text-[16px] leading-[26px] text-[#17211F]">
-            Body — DM Sans 400 (16/26). Approved plots and apartments around Hyderabad with clear
-            HMDA and RERA documentation.
+            Body — DM Sans 400 (16/26). Plots and apartments around Hyderabad with admin-verified
+            documentation and live inventory timestamps.
           </p>
           <p className="font-telugu text-[16px] leading-[28px] text-[#0F4C45]">
             Telugu — Noto Sans Telugu (16/28): హైదరాబాద్ పరిసరాల్లో మీ కలల ఇల్లు మరియు ఓపెన్ ప్లాట్లు.

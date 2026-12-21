@@ -460,30 +460,108 @@ tdsRouter.get(
   })
 );
 
-/* ================= TARA AI AGENT CONFIGURATION ================= */
+/* ================= TARA AI AGENT CONFIGURATION (PERSISTED + VERSIONED) ================= */
+async function getOrCreateAiAgentConfig() {
+  const existing = await prisma.aiAgentConfig.findUnique({ where: { id: "default" } });
+  if (existing) {
+    return {
+      agentName: existing.agentName,
+      tone: existing.tone,
+      languages: JSON.parse(existing.languagesJson || '["en","te"]') as Array<"en" | "te">,
+      welcomeEn: existing.welcomeEn,
+      welcomeTe: existing.welcomeTe,
+      callingWindowStart: existing.callingWindowStart,
+      callingWindowEnd: existing.callingWindowEnd,
+      hotThreshold: existing.hotThreshold,
+      warmThreshold: existing.warmThreshold,
+      autoHandoffOnHot: existing.autoHandoffOnHot,
+      promptVersion: existing.promptVersion,
+      updatedAt: existing.updatedAt,
+    };
+  }
+  const created = await prisma.aiAgentConfig.create({
+    data: {
+      id: "default",
+      agentName: aiAgentConfig.agentName,
+      tone: aiAgentConfig.tone,
+      languagesJson: JSON.stringify(aiAgentConfig.languages),
+      welcomeEn: aiAgentConfig.welcomeEn,
+      welcomeTe: aiAgentConfig.welcomeTe,
+      callingWindowStart: aiAgentConfig.callingWindowStart,
+      callingWindowEnd: aiAgentConfig.callingWindowEnd,
+      hotThreshold: aiAgentConfig.hotThreshold,
+      warmThreshold: aiAgentConfig.warmThreshold,
+      autoHandoffOnHot: aiAgentConfig.autoHandoffOnHot,
+      promptVersion: 1,
+    },
+  });
+  return {
+    ...aiAgentConfig,
+    promptVersion: created.promptVersion,
+    updatedAt: created.updatedAt,
+  };
+}
+
 tdsRouter.get(
   "/ai-agent/config",
   requireAuth,
   asyncHandler(async (_req, res) => {
-    res.json({ config: aiAgentConfig });
+    const config = await getOrCreateAiAgentConfig();
+    res.json({ config });
   })
 );
 
 tdsRouter.patch(
   "/ai-agent/config",
   requireAuth,
-  requireRoles("ADMIN", "MANAGER"),
+  requireRoles("ADMIN", "SUPER_ADMIN", "BUSINESS_OWNER", "MANAGER"),
   asyncHandler(async (req, res) => {
-    aiAgentConfig = aiAgentConfigSchema.parse(req.body);
+    const parsed = aiAgentConfigSchema.parse(req.body);
+    const updated = await prisma.aiAgentConfig.upsert({
+      where: { id: "default" },
+      update: {
+        agentName: parsed.agentName,
+        tone: parsed.tone,
+        languagesJson: JSON.stringify(parsed.languages),
+        welcomeEn: parsed.welcomeEn,
+        welcomeTe: parsed.welcomeTe,
+        callingWindowStart: parsed.callingWindowStart,
+        callingWindowEnd: parsed.callingWindowEnd,
+        hotThreshold: parsed.hotThreshold,
+        warmThreshold: parsed.warmThreshold,
+        autoHandoffOnHot: parsed.autoHandoffOnHot,
+        promptVersion: { increment: 1 },
+      },
+      create: {
+        id: "default",
+        agentName: parsed.agentName,
+        tone: parsed.tone,
+        languagesJson: JSON.stringify(parsed.languages),
+        welcomeEn: parsed.welcomeEn,
+        welcomeTe: parsed.welcomeTe,
+        callingWindowStart: parsed.callingWindowStart,
+        callingWindowEnd: parsed.callingWindowEnd,
+        hotThreshold: parsed.hotThreshold,
+        warmThreshold: parsed.warmThreshold,
+        autoHandoffOnHot: parsed.autoHandoffOnHot,
+        promptVersion: 1,
+      },
+    });
     await prisma.auditLog.create({
       data: {
         userId: req.user!.id,
         action: "AI_AGENT_CONFIG_UPDATED",
         entityType: "AI_AGENT",
-        detailJson: JSON.stringify(aiAgentConfig),
+        detailJson: JSON.stringify({ promptVersion: updated.promptVersion, ...parsed }),
       },
     });
-    res.json({ config: aiAgentConfig });
+    res.json({
+      config: {
+        ...parsed,
+        promptVersion: updated.promptVersion,
+        updatedAt: updated.updatedAt,
+      },
+    });
   })
 );
 

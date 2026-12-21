@@ -103,7 +103,7 @@ export function PublicLayout() {
         )}
       </header>
 
-      <main className="flex-1">
+      <main className="flex-1 overflow-x-hidden">
         <Outlet />
       </main>
 
@@ -115,11 +115,11 @@ export function PublicLayout() {
                 Hyderabad Properties
               </p>
               <p className="mt-2 max-w-md text-[14px] leading-6 text-[#3D3D47]">
-                HMDA, GHMC, and TS RERA approved plots, apartments, and villas around Hyderabad.
-                Guided site visits and live inventory assistance powered by TARA AI in English and Telugu.
+                Plots, apartments, and villas around Hyderabad with live inventory and admin-verified
+                documentation. Guided site visits assisted by TARA AI in English and Telugu.
               </p>
               <p className="mt-3 font-telugu text-[14px] text-[#4169E1]">
-                హైదరాబాద్ పరిసరాల్లో అనుమతి పొందిన ప్లాట్లు &amp; అపార్ట్‌మెంట్లు — TARA AI తో ఇంగ్లీష్ మరియు తెలుగులో సైట్ విజిట్ సహాయం.
+                హైదరాబాద్ పరిసరాల్లో ప్లాట్లు &amp; అపార్ట్‌మెంట్లు — TARA AI తో ఇంగ్లీష్ మరియు తెలుగులో సైట్ విజిట్ సహాయం.
               </p>
             </div>
             <div>

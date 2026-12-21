@@ -1,4 +1,8 @@
 User-agent: *
 Allow: /
 Disallow: /crm
+Disallow: /admin
+Disallow: /manager
+Disallow: /my-day
+Disallow: /api/
 Sitemap: /api/sitemap.xml

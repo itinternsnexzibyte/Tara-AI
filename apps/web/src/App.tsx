@@ -30,6 +30,7 @@ import {
   DesignSystemPage,
 } from "./features/public/AboutContactGalleryPages.js";
 import { MainLoginPage, SignupPage } from "./features/public/AuthPages.js";
+import { CampaignLandingPage, FamilySharePage, VisitPassPage } from "./features/public/ExtensionPages.js";
 import { HomePage } from "./features/public/HomePage.js";
 import { LandingPage } from "./features/public/LandingPage.js";
 import { ProjectDetailPage } from "./features/public/ProjectDetailPage.js";
@@ -64,6 +65,9 @@ export function App() {
         <Route path="/home" element={<HomePage />} />
         <Route path="/projects" element={<ProjectsPage />} />
         <Route path="/projects/:slug" element={<ProjectDetailPage />} />
+        <Route path="/lp/:slug" element={<CampaignLandingPage />} />
+        <Route path="/share/:token" element={<FamilySharePage />} />
+        <Route path="/visit-pass/:visitId" element={<VisitPassPage />} />
         <Route path="/about" element={<AboutPage />} />
         <Route path="/contact" element={<ContactPage />} />
         <Route path="/design-system" element={<DesignSystemPage />} />

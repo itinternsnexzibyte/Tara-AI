@@ -1,14 +1,15 @@
 import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, CheckCircle2, Download, MapPin, ShieldCheck } from "lucide-react";
-import { formatPriceInr } from "@tara/shared";
+import { ArrowLeft, CheckCircle2, Download, MapPin, Share2, ShieldCheck } from "lucide-react";
+import { calculateEmiInr, formatPriceInr } from "@tara/shared";
 import {
   Badge,
   Button,
   Card,
   Dialog,
   ErrorState,
+  Input,
   PropertyIllustration,
   Skeleton,
   Table,
@@ -16,6 +17,7 @@ import {
 } from "@tara/ui";
 import { EnquiryForm } from "../../components/EnquiryForm.js";
 import { TaraChatPanel } from "../../components/TaraChatPanel.js";
+import { SeoHead } from "../../components/SeoHead.js";
 import { apiFetch } from "../../lib/api.js";
 
 interface ProjectDetail {
@@ -51,6 +53,57 @@ interface ProjectDetail {
 export function ProjectDetailPage() {
   const { slug } = useParams();
   const [visitOpen, setVisitOpen] = useState(false);
+  const [holdUnit, setHoldUnit] = useState<ProjectDetail["units"][number] | null>(null);
+  const [holdName, setHoldName] = useState("");
+  const [holdPhone, setHoldPhone] = useState("");
+  const [holdNotice, setHoldNotice] = useState<string | null>(null);
+  const [compareIds, setCompareIds] = useState<string[]>([]);
+  const [shareUrl, setShareUrl] = useState<string | null>(null);
+
+  function toggleCompare(unitId: string) {
+    setCompareIds((prev) =>
+      prev.includes(unitId) ? prev.filter((id) => id !== unitId) : prev.length < 3 ? [...prev, unitId] : prev
+    );
+  }
+
+  async function submitHold(e: React.FormEvent, projectId: string) {
+    e.preventDefault();
+    if (!holdUnit) return;
+    try {
+      await apiFetch("/api/public/holds", {
+        method: "POST",
+        body: JSON.stringify({
+          unitId: holdUnit.id,
+          projectId,
+          requesterName: holdName.trim(),
+          requesterPhone: holdPhone.trim(),
+        }),
+      });
+      setHoldNotice(`Hold request submitted for Unit ${holdUnit.number}. Staff approval will reserve it automatically.`);
+      setHoldUnit(null);
+      setHoldName("");
+      setHoldPhone("");
+    } catch (err) {
+      setHoldNotice(err instanceof Error ? err.message : "Could not request hold.");
+    }
+  }
+
+  async function createFamilyShare(projectId: string, projectName: string) {
+    try {
+      const res = await apiFetch<{ sharePath: string }>("/api/share-links", {
+        method: "POST",
+        body: JSON.stringify({
+          projectId,
+          unitIds: compareIds,
+          label: `${projectName} Shortlist`,
+          expiresDays: 7,
+        }),
+      });
+      setShareUrl(`${window.location.origin}${res.sharePath}`);
+    } catch (err) {
+      setHoldNotice(err instanceof Error ? err.message : "Could not generate share link.");
+    }
+  }
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["project-detail", slug],
@@ -114,6 +167,10 @@ export function ProjectDetailPage() {
 
   return (
     <div className="mx-auto max-w-[1280px] px-4 py-8 sm:px-6 lg:px-8">
+      <SeoHead
+        title={`${project.name} — ${project.location.name}`}
+        description={`${project.name} in ${project.location.name}: ${project.configurations}, ${project.minAreaSqft}–${project.maxAreaSqft} sq ft. Live unit availability and verified documentation status.`}
+      />
       <Link
         to="/projects"
         className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[#0F4C45] hover:text-[#0A302C] mb-6"
@@ -123,7 +180,7 @@ export function ProjectDetailPage() {
 
       {/* Main split matching page 4 bottom mockup */}
       <div className="grid gap-8 lg:grid-cols-12 items-start">
-        <div className="lg:col-span-7 space-y-6">
+        <div className="min-w-0 lg:col-span-7 space-y-6">
           <div className="overflow-hidden rounded-[14px] border border-[#D5DDD9] aspect-[16/10]">
             <PropertyIllustration theme={project.heroTheme} />
           </div>
@@ -162,7 +219,28 @@ export function ProjectDetailPage() {
               >
                 Download brochure
               </Button>
+              <Button
+                size="lg"
+                variant="secondary"
+                leftIcon={<Share2 className="h-4 w-4" />}
+                onClick={() => createFamilyShare(project.id, project.name)}
+              >
+                Share shortlist
+              </Button>
             </div>
+            {shareUrl && (
+              <div className="mt-3 rounded-[10px] border border-[#4169E1]/30 bg-[#EEF2FF] px-4 py-2.5 text-[13px] text-[#101014]">
+                PII-free family share link:{" "}
+                <a href={shareUrl} className="font-bold text-[#4169E1] hover:underline break-all">
+                  {shareUrl}
+                </a>
+              </div>
+            )}
+            {holdNotice && (
+              <div className="mt-3 rounded-[10px] border border-[#D0D1DB] bg-[#F4F5F7] px-4 py-2.5 text-[13px] text-[#101014]">
+                {holdNotice}
+              </div>
+            )}
           </div>
 
           <Card>
@@ -197,11 +275,76 @@ export function ProjectDetailPage() {
             </div>
           </Card>
 
+          {/* Live Interactive Unit / Plot Map */}
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-[20px] font-bold text-[#0A302C]">Live Unit Map</h2>
+              <div className="flex flex-wrap gap-2 text-[11px] font-semibold">
+                <Badge tone="teal">Available</Badge>
+                <Badge tone="warm">Reserved / Hold</Badge>
+                <Badge tone="neutral">Booked / Sold</Badge>
+              </div>
+            </div>
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+              {project.units.map((u) => (
+                <button
+                  key={`map-${u.id}`}
+                  type="button"
+                  onClick={() => (u.status === "AVAILABLE" ? setHoldUnit(u) : toggleCompare(u.id))}
+                  className={`rounded-[10px] border p-2.5 text-left transition-colors ${
+                    u.status === "AVAILABLE"
+                      ? "border-[#0F4C45]/30 bg-[#E6F4F1] hover:border-[#4169E1]"
+                      : u.status === "RESERVED"
+                        ? "border-[#D9A441]/50 bg-[#FFF8E6]"
+                        : "border-[#D0D1DB] bg-[#F4F5F7] opacity-70"
+                  }`}
+                >
+                  <p className="text-[13px] font-bold text-[#101014]">{u.number}</p>
+                  <p className="text-[11px] text-[#3D3D47]">{u.config}</p>
+                  <p className="text-[11px] font-semibold text-[#0F4C45]">{formatPriceInr(u.pricePaise, true)}</p>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Compare up to 3 Homes + EMI Estimate */}
+          {compareIds.length > 0 && (
+            <Card className="space-y-3 border-[#4169E1]/40">
+              <div className="flex items-center justify-between">
+                <h2 className="text-[16px] font-bold text-[#101014]">
+                  Compare ({compareIds.length}/3 units) — EMI is an estimate
+                </h2>
+                <Button variant="text" size="sm" onClick={() => setCompareIds([])}>
+                  Clear
+                </Button>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-3">
+                {project.units
+                  .filter((u) => compareIds.includes(u.id))
+                  .map((u) => {
+                    const principalInr = Math.round((u.pricePaise / 100) * 0.8);
+                    const emi = calculateEmiInr(principalInr, 8.75, 20);
+                    return (
+                      <div key={`cmp-${u.id}`} className="rounded-[10px] border border-[#D0D1DB] bg-[#F4F5F7] p-3 text-[13px]">
+                        <p className="font-bold text-[#101014]">Unit {u.number}</p>
+                        <p className="text-[#3D3D47]">{u.config} • {u.areaSqft} sq ft</p>
+                        <p className="mt-1 font-bold text-[#101014]">{formatPriceInr(u.pricePaise)}</p>
+                        <p className="text-[11px] text-[#52635F]">
+                          Est. EMI (80% loan, 8.75%, 20y): ₹{emi.toLocaleString("en-IN")}/mo*
+                        </p>
+                      </div>
+                    );
+                  })}
+              </div>
+            </Card>
+          )}
+
           {/* Live Unit Inventory */}
-          <div>
+          <div className="min-w-0">
             <h2 className="mb-3 text-[20px] font-bold text-[#0A302C]">
               Live unit availability
             </h2>
+            <div className="overflow-x-auto rounded-[12px]">
             <Table>
               <thead className="bg-[#F6F7F4] text-[13px] font-semibold text-[#52635F]">
                 <tr>
@@ -211,6 +354,7 @@ export function ProjectDetailPage() {
                   <th className="px-4 py-3">Facing</th>
                   <th className="px-4 py-3">Price</th>
                   <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#D5DDD9]">
@@ -236,15 +380,32 @@ export function ProjectDetailPage() {
                         {u.status}
                       </Badge>
                     </td>
+                    <td className="px-4 py-3">
+                      <div className="flex flex-wrap gap-1.5">
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => toggleCompare(u.id)}
+                        >
+                          {compareIds.includes(u.id) ? "Compared" : "Compare"}
+                        </Button>
+                        {u.status === "AVAILABLE" && (
+                          <Button size="sm" onClick={() => setHoldUnit(u)}>
+                            Request Hold
+                          </Button>
+                        )}
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </Table>
+            </div>
           </div>
         </div>
 
         {/* Right Tara AI Chat Panel */}
-        <div id="tara-chat" className="lg:col-span-5 lg:sticky lg:top-[92px]">
+        <div id="tara-chat" className="min-w-0 lg:col-span-5 lg:sticky lg:top-[92px]">
           <TaraChatPanel projectId={project.id} projectName={project.name} />
         </div>
       </div>
@@ -260,6 +421,35 @@ export function ProjectDetailPage() {
           projectName={project.name}
           defaultLocation={project.location.name}
         />
+      </Dialog>
+
+      <Dialog
+        open={Boolean(holdUnit)}
+        onClose={() => setHoldUnit(null)}
+        title={`Request hold — Unit ${holdUnit?.number ?? ""}`}
+        description="Staff approval is required to reserve this unit. Holds expire automatically."
+      >
+        <form className="space-y-4" onSubmit={(e) => submitHold(e, project.id)}>
+          <Input
+            label="Full name"
+            required
+            value={holdName}
+            onChange={(e) => setHoldName(e.target.value)}
+          />
+          <Input
+            label="Mobile number"
+            required
+            value={holdPhone}
+            onChange={(e) => setHoldPhone(e.target.value)}
+            placeholder="9876543210"
+          />
+          <div className="flex justify-end gap-2">
+            <Button variant="secondary" type="button" onClick={() => setHoldUnit(null)}>
+              Cancel
+            </Button>
+            <Button type="submit">Submit Hold Request</Button>
+          </div>
+        </form>
       </Dialog>
     </div>
   );

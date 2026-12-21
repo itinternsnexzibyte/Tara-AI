@@ -13,6 +13,7 @@ import {
   Skeleton,
   type HeroTheme,
 } from "@tara/ui";
+import { SeoHead } from "../../components/SeoHead.js";
 import { apiFetch } from "../../lib/api.js";
 
 interface ProjectItem {
@@ -65,6 +66,10 @@ export function ProjectsPage() {
 
   return (
     <div className="mx-auto max-w-[1280px] px-4 py-10 sm:px-6 lg:px-8">
+      <SeoHead
+        title="Property Listings"
+        description="Browse residential plots, apartments, villas, and commercial spaces across Hyderabad with live pricing and availability."
+      />
       <div className="mb-8">
         <h1 className="font-display text-[30px] leading-[38px] font-semibold text-[#0A302C]">
           Projects near Hyderabad
@@ -153,7 +158,7 @@ export function ProjectsPage() {
           ) : !data?.items.length ? (
             <EmptyState
               title="No matching projects"
-              description="Try widening your budget or selecting All areas to see all approved projects."
+              description="Try widening your budget or selecting All areas to see all listed projects."
               actionLabel="Reset filters"
               onAction={resetFilters}
             />

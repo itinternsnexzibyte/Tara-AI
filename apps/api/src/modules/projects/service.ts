@@ -1,7 +1,21 @@
 import { prisma } from "@tara/db";
 import type { z } from "zod";
-import type { createProjectSchema, createUnitSchema, updateUnitSchema } from "@tara/shared";
+import type {
+  createProjectSchema,
+  createUnitSchema,
+  updateProjectSchema,
+  updateUnitSchema,
+} from "@tara/shared";
 import { AppError } from "../../middleware/error.js";
+
+function safeParseArray(raw?: string | null): string[] {
+  try {
+    const parsed = JSON.parse(raw || "[]");
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
 
 function serializeProject(p: {
   id: string;
@@ -11,9 +25,21 @@ function serializeProject(p: {
   propertyType: string;
   status: string;
   approvals: string;
+  approvalVerified: boolean;
+  approvalVerifiedAt: Date | null;
+  developer: string | null;
+  mapUrl: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  totalAreaText: string | null;
   description: string;
   highlightsJson: string;
   amenitiesJson: string;
+  imagesJson: string;
+  videosJson: string;
+  floorPlansJson: string;
+  connectivityJson: string;
+  approvedDocsJson: string;
   minPricePaise: number;
   maxPricePaise: number;
   minAreaSqft: number;
@@ -22,6 +48,7 @@ function serializeProject(p: {
   brochureUrl: string | null;
   heroTheme: string;
   createdAt: Date;
+  updatedAt: Date;
   location: { id: string; name: string; city: string };
   units?: Array<{
     id: string;
@@ -29,8 +56,13 @@ function serializeProject(p: {
     config: string;
     floor: number | null;
     areaSqft: number;
+    builtUpAreaSqft: number | null;
+    carpetAreaSqft: number | null;
     pricePaise: number;
     facing: string | null;
+    floorPlanUrl: string | null;
+    notes: string | null;
+    version: number;
     status: string;
   }>;
   _count?: { units: number; leads: number };
@@ -43,10 +75,23 @@ function serializeProject(p: {
     address: p.address,
     propertyType: p.propertyType,
     status: p.status,
-    approvals: p.approvals,
+    approvals: p.approvalVerified ? p.approvals : "",
+    rawApprovals: p.approvals,
+    approvalVerified: p.approvalVerified,
+    approvalVerifiedAt: p.approvalVerifiedAt,
+    developer: p.developer,
+    mapUrl: p.mapUrl,
+    latitude: p.latitude,
+    longitude: p.longitude,
+    totalAreaText: p.totalAreaText,
     description: p.description,
-    highlights: JSON.parse(p.highlightsJson || "[]") as string[],
-    amenities: JSON.parse(p.amenitiesJson || "[]") as string[],
+    highlights: safeParseArray(p.highlightsJson),
+    amenities: safeParseArray(p.amenitiesJson),
+    images: safeParseArray(p.imagesJson),
+    videos: safeParseArray(p.videosJson),
+    floorPlans: safeParseArray(p.floorPlansJson),
+    connectivity: safeParseArray(p.connectivityJson),
+    approvedDocs: p.approvalVerified ? safeParseArray(p.approvedDocsJson) : [],
     minPricePaise: p.minPricePaise,
     maxPricePaise: p.maxPricePaise,
     minAreaSqft: p.minAreaSqft,
@@ -55,6 +100,7 @@ function serializeProject(p: {
     brochureUrl: p.brochureUrl,
     heroTheme: p.heroTheme,
     createdAt: p.createdAt,
+    updatedAt: p.updatedAt,
     ...(p.units ? { units: p.units } : {}),
     ...(p._count ? { counts: p._count } : {}),
   };
@@ -142,9 +188,25 @@ export async function createProject(
       propertyType: input.propertyType,
       status: input.status,
       approvals: input.approvals,
+      approvalVerified: input.approvalVerified,
+      approvalVerifiedAt: input.approvalVerified
+        ? input.approvalVerifiedAt
+          ? new Date(input.approvalVerifiedAt)
+          : new Date()
+        : null,
+      developer: input.developer,
+      mapUrl: input.mapUrl,
+      latitude: input.latitude,
+      longitude: input.longitude,
+      totalAreaText: input.totalAreaText,
       description: input.description,
       highlightsJson: JSON.stringify(input.highlights),
       amenitiesJson: JSON.stringify(input.amenities),
+      imagesJson: JSON.stringify(input.images),
+      videosJson: JSON.stringify(input.videos),
+      floorPlansJson: JSON.stringify(input.floorPlans),
+      connectivityJson: JSON.stringify(input.connectivity),
+      approvedDocsJson: JSON.stringify(input.approvedDocs),
       minPricePaise: input.minPricePaise,
       maxPricePaise: input.maxPricePaise,
       minAreaSqft: input.minAreaSqft,
@@ -169,6 +231,64 @@ export async function createProject(
   return serializeProject(project);
 }
 
+export async function updateProject(
+  id: string,
+  input: z.infer<typeof updateProjectSchema>,
+  actorUserId: string
+) {
+  const existing = await prisma.project.findUnique({ where: { id } });
+  if (!existing) throw new AppError(404, "PROJECT_NOT_FOUND", "Project not found.");
+
+  const project = await prisma.project.update({
+    where: { id },
+    data: {
+      ...(input.name !== undefined ? { name: input.name } : {}),
+      ...(input.address !== undefined ? { address: input.address } : {}),
+      ...(input.propertyType !== undefined ? { propertyType: input.propertyType } : {}),
+      ...(input.status !== undefined ? { status: input.status } : {}),
+      ...(input.approvals !== undefined ? { approvals: input.approvals } : {}),
+      ...(input.approvalVerified !== undefined ? { approvalVerified: input.approvalVerified } : {}),
+      ...(input.approvalVerified === true && !existing.approvalVerifiedAt
+        ? { approvalVerifiedAt: new Date() }
+        : input.approvalVerifiedAt
+          ? { approvalVerifiedAt: new Date(input.approvalVerifiedAt) }
+          : {}),
+      ...(input.developer !== undefined ? { developer: input.developer } : {}),
+      ...(input.mapUrl !== undefined ? { mapUrl: input.mapUrl } : {}),
+      ...(input.latitude !== undefined ? { latitude: input.latitude } : {}),
+      ...(input.longitude !== undefined ? { longitude: input.longitude } : {}),
+      ...(input.totalAreaText !== undefined ? { totalAreaText: input.totalAreaText } : {}),
+      ...(input.description !== undefined ? { description: input.description } : {}),
+      ...(input.highlights ? { highlightsJson: JSON.stringify(input.highlights) } : {}),
+      ...(input.amenities ? { amenitiesJson: JSON.stringify(input.amenities) } : {}),
+      ...(input.images ? { imagesJson: JSON.stringify(input.images) } : {}),
+      ...(input.videos ? { videosJson: JSON.stringify(input.videos) } : {}),
+      ...(input.floorPlans ? { floorPlansJson: JSON.stringify(input.floorPlans) } : {}),
+      ...(input.connectivity ? { connectivityJson: JSON.stringify(input.connectivity) } : {}),
+      ...(input.approvedDocs ? { approvedDocsJson: JSON.stringify(input.approvedDocs) } : {}),
+      ...(input.minPricePaise !== undefined ? { minPricePaise: input.minPricePaise } : {}),
+      ...(input.maxPricePaise !== undefined ? { maxPricePaise: input.maxPricePaise } : {}),
+      ...(input.minAreaSqft !== undefined ? { minAreaSqft: input.minAreaSqft } : {}),
+      ...(input.maxAreaSqft !== undefined ? { maxAreaSqft: input.maxAreaSqft } : {}),
+      ...(input.configurations !== undefined ? { configurations: input.configurations } : {}),
+      ...(input.brochureUrl !== undefined ? { brochureUrl: input.brochureUrl } : {}),
+    },
+    include: { location: true, units: true },
+  });
+
+  await prisma.auditLog.create({
+    data: {
+      userId: actorUserId,
+      action: "PROJECT_UPDATED",
+      entityType: "PROJECT",
+      entityId: project.id,
+      detailJson: JSON.stringify({ name: project.name, approvalVerified: project.approvalVerified }),
+    },
+  });
+
+  return serializeProject(project);
+}
+
 export async function createUnit(
   input: z.infer<typeof createUnitSchema>,
   actorUserId: string
@@ -180,9 +300,26 @@ export async function createUnit(
       config: input.config,
       floor: input.floor,
       areaSqft: input.areaSqft,
+      builtUpAreaSqft: input.builtUpAreaSqft,
+      carpetAreaSqft: input.carpetAreaSqft,
       pricePaise: input.pricePaise,
       facing: input.facing,
+      floorPlanUrl: input.floorPlanUrl,
+      notes: input.notes,
       status: input.status,
+      version: 1,
+    },
+  });
+
+  await prisma.unitHistory.create({
+    data: {
+      unitId: unit.id,
+      fromStatus: null,
+      toStatus: unit.status,
+      fromPricePaise: null,
+      toPricePaise: unit.pricePaise,
+      actorUserId,
+      note: "Initial unit created",
     },
   });
 
@@ -205,24 +342,61 @@ export async function updateUnit(
 ) {
   const existing = await prisma.unit.findUnique({ where: { id: unitId } });
   if (!existing) throw new AppError(404, "UNIT_NOT_FOUND", "Unit not found.");
+  if (input.expectedVersion !== undefined && existing.version !== input.expectedVersion) {
+    throw new AppError(
+      409,
+      "UNIT_VERSION_CONFLICT",
+      "This unit was updated by someone else. Refresh and try again."
+    );
+  }
 
-  const updated = await prisma.unit.update({
-    where: { id: unitId },
-    data: {
-      ...(input.status ? { status: input.status } : {}),
-      ...(input.pricePaise ? { pricePaise: input.pricePaise } : {}),
-      ...(input.config ? { config: input.config } : {}),
-    },
+  const updated = await prisma.$transaction(async (tx) => {
+    const next = await tx.unit.update({
+      where: { id: unitId },
+      data: {
+        ...(input.status ? { status: input.status } : {}),
+        ...(input.pricePaise ? { pricePaise: input.pricePaise } : {}),
+        ...(input.config ? { config: input.config } : {}),
+        ...(input.notes !== undefined ? { notes: input.notes } : {}),
+        version: { increment: 1 },
+      },
+    });
+    await tx.unitHistory.create({
+      data: {
+        unitId: unitId,
+        fromStatus: existing.status,
+        toStatus: next.status,
+        fromPricePaise: existing.pricePaise,
+        toPricePaise: next.pricePaise,
+        actorUserId,
+        note: input.notes ?? null,
+      },
+    });
+    await tx.auditLog.create({
+      data: {
+        userId: actorUserId,
+        action: "UNIT_UPDATED",
+        entityType: "UNIT",
+        entityId: next.id,
+        detailJson: JSON.stringify({
+          fromStatus: existing.status,
+          toStatus: next.status,
+          fromPricePaise: existing.pricePaise,
+          toPricePaise: next.pricePaise,
+          version: next.version,
+        }),
+      },
+    });
+    return next;
   });
 
-  await prisma.auditLog.create({
-    data: {
-      userId: actorUserId,
-      action: "UNIT_UPDATED",
-      entityType: "UNIT",
-      entityId: updated.id,
-      detailJson: JSON.stringify({ fromStatus: existing.status, toStatus: updated.status }),
-    },
-  });
   return updated;
+}
+
+export async function getUnitHistory(unitId: string) {
+  return prisma.unitHistory.findMany({
+    where: { unitId },
+    orderBy: { createdAt: "desc" },
+    take: 50,
+  });
 }

@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { AlertCircle, CalendarCheck, Flame, Users } from "lucide-react";
-import { LEAD_STAGE_LABELS } from "@tara/shared";
+import { LEAD_STAGE_LABELS, LOST_REASON_LABELS, type LostReason } from "@tara/shared";
 import { Badge, Card, EmptyState, ErrorState, Skeleton, Table } from "@tara/ui";
 import { DashboardFilterBar } from "../../components/DashboardFilterBar.js";
 import { apiFetch } from "../../lib/api.js";
@@ -39,6 +39,7 @@ interface ManagerDashboardData {
     items: Array<{ id: string; title: string; leadId: string; leadName: string; dueAt: string }>;
   }>;
   visitsSummary: { scheduled: number; completed: number };
+  lostReasons?: Array<{ reason: string; count: number }>;
   executiveTable: Array<{
     id: string;
     name: string;
@@ -309,6 +310,36 @@ export function ManagerDashboardPage() {
               )}
             </Card>
           </div>
+
+          {/* Lost-lead reasons breakdown */}
+          {data.lostReasons && (
+            <Card className="space-y-4">
+              <h2 className="text-[16px] font-bold text-[#101014]">Lost-Lead Reasons</h2>
+              {data.lostReasons.length === 0 ? (
+                <EmptyState
+                  title="No lost leads in this period"
+                  description="When leads are marked Lost, reasons will appear here for coaching and funnel improvement."
+                />
+              ) : (
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  {data.lostReasons.map((lr) => (
+                    <button
+                      key={lr.reason}
+                      type="button"
+                      onClick={() => goToLeads({ stage: "LOST" })}
+                      className="flex items-center justify-between rounded-[10px] border border-[#D0D1DB] bg-[#F4F5F7] px-4 py-3 text-left transition-colors hover:border-[#4169E1]"
+                    >
+                      <span className="text-[13px] font-semibold text-[#101014]">
+                        {LOST_REASON_LABELS[lr.reason as LostReason] ??
+                          (lr.reason === "UNSPECIFIED" ? "Unspecified" : lr.reason)}
+                      </span>
+                      <Badge tone="danger">{lr.count}</Badge>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </Card>
+          )}
 
           {/* Overdue Follow-Ups by Executive */}
           <Card className="space-y-4">

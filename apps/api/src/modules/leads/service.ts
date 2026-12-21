@@ -17,11 +17,13 @@ import {
   assertCanAssignOwner,
   buildLeadAccessWhere,
   getManagerTeamIds,
+  isExecutiveRole,
 } from "../access/scope.js";
+import { EXECUTIVE_ROLES } from "@tara/shared";
 
 async function pickRoundRobinExecutive(): Promise<string | null> {
   const execs = await prisma.user.findMany({
-    where: { role: "EXECUTIVE", active: true },
+    where: { role: { in: [...EXECUTIVE_ROLES] }, active: true },
     select: { id: true, _count: { select: { ownedLeads: true } } },
     orderBy: { createdAt: "asc" },
   });
@@ -116,7 +118,37 @@ export async function ingestPublicEnquiry(input: z.infer<typeof publicEnquirySch
       budgetText: input.budgetText || null,
       timeline: input.timeline || null,
       aiSummary: input.message || null,
+      utmSource: input.utmSource || null,
+      utmMedium: input.utmMedium || null,
+      utmCampaign: input.utmCampaign || null,
+      landingPageId: input.landingPageId || null,
+      platformLeadId: input.platformLeadId || null,
+      followUpRequired: true,
+      nextFollowUpAt: new Date(Date.now() + 86_400_000),
       ownerId,
+    },
+  });
+
+  if (input.landingPageId) {
+    await prisma.landingPage
+      .updateMany({
+        where: { OR: [{ id: input.landingPageId }, { trackingId: input.landingPageId }] },
+        data: { enquiriesCount: { increment: 1 } },
+      })
+      .catch(() => {});
+  }
+
+  // Schedule Day 1 follow-up task automatically for consented enquiries
+  const day1Due = new Date(Date.now() + 86_400_000);
+  day1Due.setHours(10, 30, 0, 0);
+  await prisma.followUp.create({
+    data: {
+      leadId: created.id,
+      ownerId,
+      title: `Day 1 follow-up — ${created.name} (${created.configuration || created.propertyType || "Property"})`,
+      channel: "WHATSAPP",
+      dueAt: day1Due,
+      status: "PENDING",
     },
   });
 
@@ -207,7 +239,7 @@ export async function listLeads(
     else if (t === "warm") andConditions.push({ score: { gte: 40, lt: 70 } });
     else if (t === "cold") andConditions.push({ score: { lt: 40 } });
   }
-  if (filters.ownerId && filters.ownerId !== "ALL" && user.role !== "EXECUTIVE") {
+  if (filters.ownerId && filters.ownerId !== "ALL" && !isExecutiveRole(user.role)) {
     if (filters.ownerId === "UNASSIGNED") {
       andConditions.push({ ownerId: null });
     } else {
@@ -390,14 +422,27 @@ export async function updateLead(
       ...(input.name ? { name: input.name } : {}),
       ...(input.email !== undefined ? { email: input.email || null } : {}),
       ...(input.stage ? { stage: input.stage } : {}),
+      ...(input.lostReason !== undefined ? { lostReason: input.lostReason } : {}),
+      ...(input.priority ? { priority: input.priority } : {}),
       ...(input.score !== undefined ? { score: input.score } : {}),
+      ...(input.scoreReason !== undefined ? { scoreReason: input.scoreReason } : {}),
       ...(input.ownerId !== undefined ? { ownerId: input.ownerId } : {}),
       ...(input.preferredLocation !== undefined ? { preferredLocation: input.preferredLocation } : {}),
       ...(input.propertyType !== undefined ? { propertyType: input.propertyType } : {}),
       ...(input.configuration !== undefined ? { configuration: input.configuration } : {}),
       ...(input.budgetText !== undefined ? { budgetText: input.budgetText } : {}),
       ...(input.timeline !== undefined ? { timeline: input.timeline } : {}),
+      ...(input.financingNeed !== undefined ? { financingNeed: input.financingNeed } : {}),
+      ...(input.objections !== undefined ? { objections: input.objections } : {}),
+      ...(input.intentLevel !== undefined ? { intentLevel: input.intentLevel } : {}),
+      ...(input.nextAction !== undefined ? { nextAction: input.nextAction } : {}),
+      ...(input.followUpRequired !== undefined ? { followUpRequired: input.followUpRequired } : {}),
+      ...(input.nextFollowUpAt !== undefined
+        ? { nextFollowUpAt: input.nextFollowUpAt ? new Date(input.nextFollowUpAt) : null }
+        : {}),
+      ...(input.dndRegistered !== undefined ? { dndRegistered: input.dndRegistered } : {}),
       ...(input.optedOut !== undefined ? { optedOut: input.optedOut } : {}),
+      ...(input.archived !== undefined ? { archivedAt: input.archived ? new Date() : null } : {}),
     },
     include: {
       project: { select: { id: true, name: true, slug: true } },
@@ -428,6 +473,10 @@ export async function updateLead(
   }
 
   if (input.optedOut === true && !existing.optedOut) {
+    await prisma.followUp.updateMany({
+      where: { leadId, status: "PENDING" },
+      data: { status: "CANCELLED", outcome: "Auto-stopped: lead opted out in CRM" },
+    });
     await prisma.activity.create({
       data: {
         leadId,
@@ -524,6 +573,22 @@ export async function importLeads(user: AuthUser, input: z.infer<typeof leadImpo
       created++;
       results.push({ rowIndex: i + 1, name: row.name, phone: normalized, status: "VALID" });
     }
+  }
+
+  if (input.mode === "commit") {
+    const failedRows = results.filter((r) => r.status === "INVALID");
+    await prisma.importJob.create({
+      data: {
+        userId: user.id,
+        filename: "crm-import.csv",
+        totalRows: input.rows.length,
+        createdCount: created,
+        mergedCount: merged,
+        failedCount: invalid,
+        failedRowsJson: JSON.stringify(failedRows),
+        status: "COMPLETED",
+      },
+    });
   }
 
   return { mode: input.mode, created, merged, invalid, results };

@@ -14,6 +14,17 @@ function isTeluguText(text: string): boolean {
   return /[\u0C00-\u0C7F]/.test(text);
 }
 
+function isTenglishText(text: string): boolean {
+  return /\b(entha|eppudu|kavali|ekkada|cheppandi|undi|unnaya|rate entha|price entha|plot kavali|flat kavali|villa kavali|weekend veldama|visit kavali|namaskaram|dhanyavadalu)\b/i.test(
+    text
+  );
+}
+
+function formatDateShort(d: Date | null | undefined): string {
+  if (!d) return "not verified yet";
+  return d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+}
+
 function isOptOutRequest(text: string): boolean {
   return /\b(stop|unsubscribe|do not contact|don't call|opt\s*out|remove me)\b/i.test(text);
 }
@@ -55,6 +66,8 @@ export async function searchApprovedKnowledge(projectId: string | null, query: s
     category: s.chunk.category,
     title: s.chunk.title,
     text: s.chunk.text,
+    sourceRef: s.chunk.sourceRef || `${s.chunk.title} (v${s.chunk.version})`,
+    lastUpdated: formatDateShort(s.chunk.lastVerifiedAt || s.chunk.updatedAt),
   }));
 }
 
@@ -120,8 +133,9 @@ export async function handleTaraChatMessage(input: {
   leadId?: string;
   language?: "en" | "te";
 }) {
+  const isTenglish = !isTeluguText(input.content) && isTenglishText(input.content);
   const detectedLang: "en" | "te" =
-    input.language ?? (isTeluguText(input.content) ? "te" : "en");
+    input.language ?? (isTeluguText(input.content) || isTenglish ? "te" : "en");
 
   let conversation = await prisma.conversation.findUnique({
     where: { id: input.sessionId },
@@ -244,8 +258,10 @@ export async function handleTaraChatMessage(input: {
           ? {
               name: project.name,
               location: project.location.name,
-              approvals: project.approvals,
-              priceRange: `${formatPriceInr(project.minPricePaise)} to ${formatPriceInr(project.maxPricePaise)}`,
+              approvals: project.approvalVerified
+                ? `${project.approvals} (verified ${formatDateShort(project.approvalVerifiedAt)})`
+                : "Not yet admin-verified — offer human advisor",
+              priceRange: `${formatPriceInr(project.minPricePaise)} to ${formatPriceInr(project.maxPricePaise)} (updated ${formatDateShort(project.updatedAt)})`,
               configurations: project.configurations,
             }
           : null,
@@ -347,11 +363,14 @@ export async function handleTaraChatMessage(input: {
         replyText = `${introEn}I have flagged this conversation for a human advisor at Hyderabad Properties. Please share your 10-digit mobile number here (or use "Book a site visit") so our executive can call you back right away.`;
         suggestedReplies = ["Book a site visit", "Show other projects"];
       } else if (askingApproval) {
-        if (project) {
-          replyText = `${introEn}${project.name} holds ${project.approvals}, eligible for leading bank home loans (SBI, HDFC, ICICI). Would you like to visit this weekend to inspect the documents in person?`;
+        if (project && project.approvalVerified && project.approvals) {
+          replyText = `${introEn}${project.name} holds ${project.approvals} (Source: admin-verified record, updated ${formatDateShort(project.approvalVerifiedAt || project.updatedAt)}). Would you like to visit this weekend to inspect the documents in person?`;
           suggestedReplies = ["Saturday 11 AM", "Sunday 11 AM", "Talk to a human executive"];
+        } else if (project) {
+          replyText = `${introEn}Approval verification details for ${project.name} are pending admin review. I never quote unverified approval claims — would you like me to connect you with a human advisor to inspect the documents?`;
+          suggestedReplies = ["Talk to a human executive", "Show other projects"];
         } else {
-          replyText = `${introEn}All Hyderabad Properties projects carry verified HMDA, GHMC, and TS RERA approvals. Which project would you like to inspect — Lakeview Residency, Greenfield Plots, or Courtyard Villas?`;
+          replyText = `${introEn}I only share HMDA, GHMC, or TS RERA details from admin-verified project records. Which project would you like me to check — Lakeview Residency, Greenfield Plots, or Courtyard Villas?`;
           suggestedReplies = ["Lakeview Residency", "Greenfield Plots", "Courtyard Villas"];
         }
       } else if (askingConnectivity) {
@@ -387,10 +406,10 @@ export async function handleTaraChatMessage(input: {
             .slice(0, 2)
             .map((u) => `${u.config} (${u.areaSqft} sq ft) at ${u.priceFormatted}`)
             .join(", ");
-          replyText = `${introEn}Based on live inventory for ${project.name}, available options include ${summary}. When do you plan to buy?`;
+          replyText = `${introEn}Based on live inventory for ${project.name}, available options include ${summary} (Source: live unit DB, updated ${formatDateShort(project.updatedAt)}). When do you plan to buy?`;
           suggestedReplies = ["In two months", "Within 6 months", "Saturday 11 AM"];
         } else if (knowledge.length > 0) {
-          replyText = `${introEn}${knowledge[0]!.text} Would you like to book a weekend walkthrough?`;
+          replyText = `${introEn}${knowledge[0]!.text} (Source: ${knowledge[0]!.sourceRef}, updated ${knowledge[0]!.lastUpdated}). Would you like to book a weekend walkthrough?`;
           suggestedReplies = ["Saturday 11 AM", "Sunday 11 AM", "Show other projects"];
         } else {
           replyText = `${introEn}I don't have verified pricing for that specific query yet. I can connect you with our human sales executive for exact current rates — would you like that?`;

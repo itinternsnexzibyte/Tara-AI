@@ -168,8 +168,43 @@ export async function queueOutboundCall(user: AuthUser, input: z.infer<typeof qu
   if (lead.optedOut) {
     throw new AppError(400, "LEAD_OPTED_OUT", "Opted-out leads can never be contacted.");
   }
+  if (lead.dndRegistered) {
+    throw new AppError(400, "LEAD_DND_REGISTERED", "Lead is on the Do-Not-Disturb list and cannot be called.");
+  }
   if (lead.consents.length === 0) {
     throw new AppError(400, "CONSENT_REQUIRED", "Recorded customer consent is required before calling.");
+  }
+
+  // Duplicate call job guard (within 5 minutes)
+  const recentQueued = await prisma.call.findFirst({
+    where: {
+      leadId: lead.id,
+      status: { in: ["QUEUED", "INITIATED"] },
+      createdAt: { gte: new Date(Date.now() - 5 * 60 * 1000) },
+    },
+  });
+  if (recentQueued) {
+    throw new AppError(
+      409,
+      "DUPLICATE_CALL_JOB",
+      "A call for this lead was already queued in the last 5 minutes."
+    );
+  }
+
+  // IST calling window enforcement (09:30–19:30 IST, bypassed only in automated test env)
+  if (env.NODE_ENV !== "test") {
+    const config = await prisma.aiAgentConfig.findUnique({ where: { id: "default" } });
+    const startStr = config?.callingWindowStart || "09:30";
+    const endStr = config?.callingWindowEnd || "19:30";
+    const ist = new Date(Date.now() + 5.5 * 3_600_000);
+    const hhmm = `${String(ist.getUTCHours()).padStart(2, "0")}:${String(ist.getUTCMinutes()).padStart(2, "0")}`;
+    if (hhmm < startStr || hhmm > endStr) {
+      throw new AppError(
+        400,
+        "OUTSIDE_CALLING_WINDOW",
+        `Outbound AI calls are restricted to ${startStr}–${endStr} IST (currently ${hhmm} IST).`
+      );
+    }
   }
 
   const voice = createVoiceAdapter({ apiKey: env.VOICE_API_KEY });
@@ -250,7 +285,11 @@ export async function createKnowledgeChunk(
 export async function approveKnowledgeChunk(user: AuthUser, id: string, approved: boolean) {
   const chunk = await prisma.knowledgeChunk.update({
     where: { id },
-    data: { approved, version: { increment: 1 } },
+    data: {
+      approved,
+      lastVerifiedAt: approved ? new Date() : null,
+      version: { increment: 1 },
+    },
   });
   await prisma.auditLog.create({
     data: {
@@ -436,6 +475,10 @@ export async function processSignedWebhook(input: {
       });
       if (/^(stop|unsubscribe|cancel|quit)$/i.test(rawBodyText)) {
         await prisma.lead.update({ where: { id: lead.id }, data: { optedOut: true } });
+        await prisma.followUp.updateMany({
+          where: { leadId: lead.id, status: "PENDING" },
+          data: { status: "CANCELLED", outcome: `Auto-stopped on ${channel} STOP reply` },
+        });
         await prisma.activity.create({
           data: {
             leadId: lead.id,

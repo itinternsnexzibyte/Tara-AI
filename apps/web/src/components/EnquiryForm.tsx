@@ -7,6 +7,8 @@ export interface EnquiryFormProps {
   projectId?: string;
   projectName?: string;
   defaultLocation?: string;
+  source?: string;
+  landingPageId?: string;
   onSuccess?: () => void;
 }
 
@@ -14,6 +16,8 @@ export function EnquiryForm({
   projectId,
   projectName,
   defaultLocation = "",
+  source = "WEBSITE",
+  landingPageId,
   onSuccess,
 }: EnquiryFormProps) {
   const [name, setName] = useState("");
@@ -64,6 +68,8 @@ export function EnquiryForm({
             timeline,
             preferredVisitDate: preferredVisitDate || undefined,
             message: message.trim() || undefined,
+            source,
+            ...(landingPageId ? { landingPageId } : {}),
             consentGranted: true,
           }),
         }

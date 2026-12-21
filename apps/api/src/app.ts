@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import express from "express";
+import rateLimit from "express-rate-limit";
 import helmet from "helmet";
 import { prisma } from "@tara/db";
 import { env } from "./config.js";
@@ -11,6 +12,7 @@ import { errorHandler } from "./middleware/error.js";
 import { authRouter } from "./modules/auth/routes.js";
 import { chatRouter } from "./modules/chat/routes.js";
 import { dashboardRouter } from "./modules/dashboard/routes.js";
+import { extensionsRouter } from "./modules/extensions/routes.js";
 import { leadsRouter } from "./modules/leads/routes.js";
 import { operationsRouter } from "./modules/operations/routes.js";
 import { projectsRouter } from "./modules/projects/routes.js";
@@ -57,6 +59,15 @@ export function createApp() {
 
   app.use("/uploads", express.static(path.resolve(process.cwd(), "uploads")));
 
+  app.use(
+    "/api",
+    rateLimit({
+      windowMs: 15 * 60 * 1000,
+      max: env.NODE_ENV === "test" ? 5000 : 600,
+      standardHeaders: true,
+      legacyHeaders: false,
+    })
+  );
   app.use("/api/auth", authRouter);
   app.use("/api", dashboardRouter);
   app.use("/api", projectsRouter);
@@ -65,6 +76,7 @@ export function createApp() {
   app.use("/api", operationsRouter);
   app.use("/api", usersAndMediaRouter);
   app.use("/api", tdsRouter);
+  app.use("/api", extensionsRouter);
 
   app.use("/api", (_req, res) => {
     res.status(404).json({ code: "NOT_FOUND", message: "API endpoint not found." });
