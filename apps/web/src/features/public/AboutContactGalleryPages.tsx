@@ -7,14 +7,14 @@ export function AboutPage() {
   return (
     <div className="mx-auto max-w-[1000px] px-4 py-12 sm:px-6 lg:px-8 space-y-8">
       <div>
-        <Badge tone="teal">About Tara Homes</Badge>
-        <h1 className="mt-3 font-display text-[32px] leading-[40px] sm:text-[40px] sm:leading-[48px] font-semibold text-[#0A302C]">
+        <Badge tone="teal">About Hyderabad Properties</Badge>
+        <h1 className="mt-3 font-display text-[32px] leading-[40px] sm:text-[40px] sm:leading-[48px] font-semibold text-[#101014]">
           Calm, transparent home buying around Hyderabad.
         </h1>
-        <p className="mt-4 text-[16px] leading-[26px] text-[#52635F]">
-          Tara Homes pairs verified HMDA, GHMC, and TS RERA developments with Tara — our bilingual
-          English and Telugu AI assistant — so buyers receive accurate inventory, clear approvals,
-          and punctual weekend walkthroughs without pressure or guesswork.
+        <p className="mt-4 text-[16px] leading-[26px] text-[#3D3D47]">
+          Hyderabad Properties pairs verified HMDA, GHMC, and TS RERA developments with TARA AI —
+          our bilingual English and Telugu AI assistant — so buyers receive accurate inventory,
+          clear approvals, and punctual weekend walkthroughs without pressure or guesswork.
         </p>
       </div>
 

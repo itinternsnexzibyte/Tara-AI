@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { formatPriceInr } from "@tara/shared";
 import { Button, Card, TaraLogo } from "@tara/ui";
+import { FloatingTaraBot } from "../../components/FloatingTaraBot.js";
 import { useAuth } from "../../context/AuthContext.js";
 import { apiFetch } from "../../lib/api.js";
 
@@ -105,9 +106,11 @@ export function LandingPage() {
               className="transition-transform duration-200 group-hover:scale-105 shadow-[0_6px_20px_-4px_rgba(65,105,225,0.55)] rounded-[10px]"
             />
             <div>
-              <span className="font-display text-[20px] font-semibold text-white">Tara AI</span>
+              <span className="font-display text-[20px] font-semibold text-white">
+                Hyderabad Properties
+              </span>
               <span className="hidden xl:inline ml-2 text-[12px] font-medium text-[#D0D1DB]/75">
-                Real Estate SaaS &amp; AI CRM
+                Powered by TARA AI
               </span>
             </div>
           </Link>
@@ -205,7 +208,7 @@ export function LandingPage() {
                       rightIcon={<ArrowRight className="h-4 w-4" />}
                       onClick={() => navigate("/home")}
                     >
-                      Enter Tara Homes Website
+                      Enter Hyderabad Properties
                     </Button>
                     <Button
                       size="lg"
@@ -419,7 +422,7 @@ export function LandingPage() {
         <div className="mt-14 rounded-[18px] tara-gradient-dark border border-[#3D3D47] p-8 sm:p-10 text-white flex flex-col sm:flex-row items-center justify-between gap-6 shadow-[0_24px_54px_-16px_rgba(16,16,20,0.45)]">
           <div>
             <h3 className="font-display text-[28px] font-semibold">
-              Ready to launch Tara Homes &amp; Tara CRM?
+              Ready to explore Hyderabad Properties &amp; TARA AI?
             </h3>
             <p className="mt-1.5 text-[14px] text-[#D0D1DB]">
               Create an account or log in with a demo role to explore the live platform.
@@ -440,6 +443,8 @@ export function LandingPage() {
           </div>
         </div>
       </section>
+
+      <FloatingTaraBot />
     </div>
   );
 }

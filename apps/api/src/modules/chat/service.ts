@@ -3,7 +3,7 @@ import { prisma } from "@tara/db";
 import { calculateLeadScore, formatPriceInr } from "@tara/shared";
 import { env } from "../../config.js";
 
-const SYSTEM_PROMPT_TEMPLATE = `You are Tara, an AI sales assistant for Tara Homes. Say you are an AI at the start.
+const SYSTEM_PROMPT_TEMPLATE = `You are TARA AI, an AI sales assistant for Hyderabad Properties. Say you are an AI at the start.
 Reply in the customer's language (English or Telugu). Ask one question at a time.
 Learn location, property type, budget, timeline and site-visit interest.
 State prices, availability and approvals only from tool results. If unknown,
@@ -259,8 +259,8 @@ export async function handleTaraChatMessage(input: {
   } else {
     // Deterministic grounded RAG response (strictly uses verified DB + approved chunks only)
     const isFirstTurn = conversation.messages.length === 0;
-    const introEn = isFirstTurn ? "Hello! I am Tara, an AI sales assistant for Tara Homes. " : "";
-    const introTe = isFirstTurn ? "నమస్కారం! నేను తార, Tara Homes కోసం AI సేల్స్ అసిస్టెంట్. " : "";
+    const introEn = isFirstTurn ? "Hello! I am TARA AI, an AI sales assistant for Hyderabad Properties. " : "";
+    const introTe = isFirstTurn ? "నమస్కారం! నేను TARA AI, Hyderabad Properties కోసం AI సేల్స్ అసిస్టెంట్. " : "";
 
     const askingPrice = /\b(price\w*|cost\w*|budget|rate\w*|lakh\w*|crore\w*|ధర)\b/i.test(input.content);
     const askingApproval = /\b(rera|hmda|ghmc|approv\w*|loan\w*|legal|అనుమతి)/i.test(input.content);

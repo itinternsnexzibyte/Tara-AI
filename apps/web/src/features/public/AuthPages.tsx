@@ -36,10 +36,10 @@ export function SignupPage() {
         <div className="text-center flex flex-col items-center">
           <Link to="/" className="inline-flex items-center gap-2.5 font-display text-[28px] font-semibold text-[#101014]">
             <TaraLogo size={40} />
-            <span>Tara AI</span>
+            <span>Hyderabad Properties</span>
           </Link>
           <p className="mt-1.5 text-[14px] text-[#3D3D47]">
-            Create your account to enter the Tara Homes website &amp; CRM
+            Create your account to enter Hyderabad Properties &amp; TARA AI CRM
           </p>
         </div>
 
@@ -136,10 +136,10 @@ export function MainLoginPage() {
         <div className="text-center flex flex-col items-center">
           <Link to="/" className="inline-flex items-center gap-2.5 font-display text-[28px] font-semibold text-[#101014]">
             <TaraLogo size={40} />
-            <span>Tara AI</span>
+            <span>Hyderabad Properties</span>
           </Link>
           <p className="mt-1.5 text-[14px] text-[#3D3D47]">
-            Log in to enter the Tara Homes website or Tara CRM
+            Log in to enter Hyderabad Properties or Staff CRM
           </p>
         </div>
 

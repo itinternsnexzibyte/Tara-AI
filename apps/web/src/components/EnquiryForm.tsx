@@ -211,8 +211,8 @@ export function EnquiryForm({
             className="mt-0.5 h-5 w-5 rounded border-[#D5DDD9] accent-[#0F4C45] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8863B]"
           />
           <span>
-            I consent to Tara Homes contacting me by phone, WhatsApp, or email regarding this
-            enquiry. I can opt out at any time.
+            I consent to Hyderabad Properties contacting me by phone, WhatsApp, or email regarding
+            this enquiry. I can opt out at any time.
           </span>
         </label>
         {fieldErrors.consentGranted && (

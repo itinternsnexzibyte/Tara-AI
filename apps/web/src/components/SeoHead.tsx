@@ -2,7 +2,7 @@ import { useEffect } from "react";
 
 export function SeoHead({ title, description }: { title: string; description?: string }) {
   useEffect(() => {
-    document.title = `${title} | Tara Homes`;
+    document.title = `${title} | Hyderabad Properties`;
     if (description) {
       let meta = document.querySelector('meta[name="description"]');
       if (!meta) {
