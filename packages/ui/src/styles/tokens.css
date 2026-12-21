@@ -1,4 +1,4 @@
-/* Tara AI Design System Tokens (Section 2 of spec.pdf) */
+/* Tara AI Design System Tokens + Refined Animations & Luxury Gradients */
 :root {
   --tara-ink: #17211F;
   --tara-ink-muted: #52635F;
@@ -23,12 +23,14 @@
   --tara-radius-chip: 9999px;
 
   --tara-shadow-popover: 0 12px 32px -8px rgba(10, 48, 44, 0.16), 0 4px 12px -4px rgba(10, 48, 44, 0.08);
+  --tara-shadow-lift: 0 20px 44px -16px rgba(10, 48, 44, 0.22), 0 8px 18px -8px rgba(184, 134, 59, 0.12);
 }
 
 html {
   background-color: var(--tara-paper);
   color: var(--tara-ink);
   font-family: var(--tara-font-sans);
+  scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -40,6 +42,91 @@ html {
 .font-telugu {
   font-family: var(--tara-font-telugu);
   line-height: 1.75;
+}
+
+/* Luxury Architectural Gradients */
+.tara-hero-mesh {
+  background:
+    radial-gradient(62% 58% at 12% 18%, rgba(15, 76, 69, 0.13) 0%, rgba(15, 76, 69, 0) 68%),
+    radial-gradient(50% 52% at 88% 16%, rgba(184, 134, 59, 0.16) 0%, rgba(184, 134, 59, 0) 65%),
+    radial-gradient(55% 48% at 54% 88%, rgba(221, 232, 226, 0.85) 0%, rgba(246, 247, 244, 0) 70%),
+    linear-gradient(180deg, #F8F9F6 0%, #F2F5F1 55%, #F6F7F4 100%);
+}
+
+.tara-gradient-dark {
+  background: linear-gradient(135deg, #07221F 0%, #0A302C 48%, #0F4C45 100%);
+}
+
+.tara-text-gradient {
+  background: linear-gradient(125deg, #0A302C 0%, #0F4C45 52%, #9C6F2E 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.tara-glass {
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+/* Smooth Architectural Animations */
+@keyframes taraFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes taraFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes taraAurora {
+  0%, 100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(18px, -12px) scale(1.06);
+  }
+}
+
+.tara-fade-up {
+  animation: taraFadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.tara-delay-1 { animation-delay: 90ms; }
+.tara-delay-2 { animation-delay: 180ms; }
+.tara-delay-3 { animation-delay: 270ms; }
+.tara-delay-4 { animation-delay: 360ms; }
+
+.tara-float {
+  animation: taraFloat 6s ease-in-out infinite;
+}
+
+.tara-aurora {
+  animation: taraAurora 11s ease-in-out infinite;
+}
+
+.tara-card-hover {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease;
+}
+
+.tara-card-hover:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--tara-shadow-lift);
+  border-color: rgba(15, 76, 69, 0.45);
 }
 
 /* Reduced motion support (WCAG 2.2 AA) */

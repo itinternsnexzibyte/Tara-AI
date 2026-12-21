@@ -77,8 +77,17 @@ async function main() {
     },
   });
 
-  // 2. Locations
-  const locationNames = ["Narapally", "Ghatkesar", "Kompally", "Uppal", "Shamshabad", "Miyapur"];
+  // 2. Locations (Hyderabad high-growth real estate corridors)
+  const locationNames = [
+    "Narapally",
+    "Ghatkesar",
+    "Kompally",
+    "Uppal",
+    "Shamshabad",
+    "Miyapur",
+    "Kokapet",
+    "Tellapur",
+  ];
   const locations: Record<string, string> = {};
   for (const name of locationNames) {
     const loc = await prisma.location.upsert({
@@ -330,6 +339,86 @@ async function main() {
           title: "Cedar Park Miyapur Details",
           category: "PRICING",
           text: "Cedar Park in Miyapur offers GHMC-approved 2 BHK apartments from ₹74 lakh and 3 BHK apartments up to ₹1.04 crore, 20 minutes from HITEC City.",
+        },
+      ],
+    },
+    {
+      slug: "kokapet-sky-residences",
+      name: "Kokapet Sky Residences",
+      locationName: "Kokapet",
+      address: "Neopolis Financial District Link, Kokapet, Hyderabad 500075",
+      propertyType: "APARTMENT",
+      status: "ONGOING",
+      approvals: "HMDA High-Rise Approved • TS RERA P02400009912",
+      description:
+        "Signature 3 and 4 BHK sky-deck residences overlooking the Financial District skyline with triple-height arrival lobbies and an infinity rooftop promenade.",
+      highlights: [
+        "5 mins from Neopolis SEZ & Financial District",
+        "Private elevator foyers & 11 ft ceiling heights",
+        "IGBC Gold pre-certified green architecture",
+      ],
+      amenities: [
+        "Infinity Sky Pool",
+        "Private Screening Room",
+        "Executive Business Lounge",
+        "EV Supercharging Bays",
+        "Padel & Tennis Courts",
+      ],
+      minPricePaise: lakhsToPaise(145),
+      maxPricePaise: lakhsToPaise(195),
+      minAreaSqft: 2150,
+      maxAreaSqft: 3050,
+      configurations: "3 and 4 BHK Sky Residences",
+      heroTheme: "courtyard",
+      units: [
+        { number: "K-1402", config: "3 BHK Sky", floor: 14, areaSqft: 2150, pricePaise: lakhsToPaise(145), facing: "East", status: "AVAILABLE" },
+        { number: "K-2201", config: "4 BHK Corner", floor: 22, areaSqft: 3050, pricePaise: lakhsToPaise(195), facing: "North-East", status: "AVAILABLE" },
+      ],
+      knowledge: [
+        {
+          title: "Kokapet Sky Residences Pricing & Neopolis Access",
+          category: "PRICING",
+          text: "Kokapet Sky Residences offers 3 BHK sky residences (2,150 sq ft) from ₹1.45 crore and 4 BHK corner residences (3,050 sq ft) at ₹1.95 crore, 5 minutes from Financial District.",
+        },
+      ],
+    },
+    {
+      slug: "tellapur-garden-villas",
+      name: "Tellapur Garden Villas",
+      locationName: "Tellapur",
+      address: "ORR Exit 2 Growth Corridor, Tellapur, Hyderabad 502032",
+      propertyType: "VILLA",
+      status: "READY",
+      approvals: "HMDA Final Approved • TS RERA P01100008941",
+      description:
+        "Ready-to-move 4 BHK contemporary garden villas in West Hyderabad's greenest gated enclave, 12 minutes from Gachibowli and Wipro Circle.",
+      highlights: [
+        "12 mins to Gachibowli & Wipro Circle",
+        "Ready for immediate interior handover",
+        "2.5-acre botanical park & organic orchard",
+      ],
+      amenities: [
+        "Clubhouse & Spa",
+        "Heated Lap Pool",
+        "Amphitheatre",
+        "Kids Montessori Zone",
+        "24/7 Tiered Security",
+      ],
+      minPricePaise: lakhsToPaise(160),
+      maxPricePaise: lakhsToPaise(205),
+      minAreaSqft: 2950,
+      maxAreaSqft: 3550,
+      configurations: "4 BHK Garden Villas",
+      heroTheme: "orchard",
+      units: [
+        { number: "T-09", config: "4 BHK Villa", floor: 0, areaSqft: 2950, pricePaise: lakhsToPaise(160), facing: "East", status: "AVAILABLE" },
+        { number: "T-21", config: "4 BHK Park Villa", floor: 0, areaSqft: 3550, pricePaise: lakhsToPaise(205), facing: "North", status: "AVAILABLE" },
+      ],
+      knowledge: [
+        {
+          title: "Tellapur Garden Villas Pricing",
+          category: "PRICING",
+          text: "Tellapur Garden Villas offers ready-to-move HMDA-approved 4 BHK villas starting at ₹1.6 crore (2,950 sq ft) up to ₹2.05 crore (3,550 sq ft), 12 minutes from Gachibowli.",
         },
       ],
     },

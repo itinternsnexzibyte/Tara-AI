@@ -52,115 +52,130 @@ export function HomePage() {
 
   return (
     <div>
-      {/* Hero section matching page 1 mockup */}
-      <section className="mx-auto max-w-[1280px] px-4 pt-8 pb-6 sm:px-6 lg:px-8">
-        <div className="grid items-center gap-8 lg:grid-cols-12">
-          <div className="lg:col-span-6 space-y-6">
-            <h1 className="font-display text-[32px] leading-[40px] sm:text-[48px] sm:leading-[56px] font-semibold tracking-[-0.02em] text-[#0A302C]">
-              Find a home you can walk through this weekend.
-            </h1>
-            <p className="max-w-lg text-[16px] leading-[26px] text-[#52635F]">
-              Approved plots and apartments around Hyderabad, with site visits arranged in English
-              or Telugu.
-            </p>
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <Button size="lg" onClick={() => navigate("/projects")}>
-                View projects
-              </Button>
-              <Button
-                size="lg"
-                variant="secondary"
-                onClick={() => navigate("/projects/lakeview-residency#tara-chat")}
-              >
-                Talk to Tara
-              </Button>
+      {/* Animated Luxury Gradient Hero */}
+      <section className="relative tara-hero-mesh border-b border-[#D5DDD9]/70">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-16 right-[10%] h-72 w-72 rounded-full bg-[#B8863B]/14 blur-3xl tara-aurora"
+        />
+
+        <div className="relative mx-auto max-w-[1280px] px-4 pt-10 pb-10 sm:px-6 lg:px-8">
+          <div className="grid items-center gap-8 lg:grid-cols-12">
+            <div className="lg:col-span-6 space-y-6">
+              <div className="tara-fade-up inline-flex items-center gap-2 rounded-full border border-[#C8DBD0] bg-white/85 px-3.5 py-1 text-[13px] font-semibold text-[#0F4C45]">
+                <span className="h-2 w-2 rounded-full bg-[#0F4C45] animate-pulse" />
+                HMDA &amp; TS RERA Verified Hyderabad Residences
+              </div>
+
+              <h1 className="tara-fade-up tara-delay-1 font-display text-[34px] leading-[42px] sm:text-[48px] sm:leading-[56px] font-semibold tracking-[-0.02em] text-[#0A302C]">
+                Find a home you can{" "}
+                <span className="tara-text-gradient">walk through</span> this weekend.
+              </h1>
+
+              <p className="tara-fade-up tara-delay-2 max-w-lg text-[16px] leading-[26px] text-[#52635F]">
+                Approved plots, apartments, and villas across 8 Hyderabad growth corridors, with
+                guided site visits arranged in English or Telugu.
+              </p>
+
+              <div className="tara-fade-up tara-delay-3 flex flex-wrap items-center gap-3 pt-1">
+                <Button size="lg" onClick={() => navigate("/projects")}>
+                  View projects
+                </Button>
+                <Button
+                  size="lg"
+                  variant="secondary"
+                  onClick={() => navigate("/projects/lakeview-residency#tara-chat")}
+                >
+                  Talk to Tara
+                </Button>
+              </div>
+            </div>
+
+            <div className="lg:col-span-6 tara-fade-up tara-delay-2">
+              <div className="tara-float overflow-hidden rounded-[16px] border border-white/80 bg-[#D8E5DF] aspect-[16/10] shadow-[0_24px_54px_-18px_rgba(10,48,44,0.24)]">
+                <PropertyIllustration theme="lakeview" />
+              </div>
             </div>
           </div>
 
-          <div className="lg:col-span-6">
-            <div className="overflow-hidden rounded-[14px] border border-[#D5DDD9] bg-[#D8E5DF] aspect-[16/10]">
-              <PropertyIllustration theme="lakeview" />
+          {/* Floating Glassmorphic Search Bar */}
+          <form
+            onSubmit={handleSearch}
+            className="tara-fade-up tara-delay-3 relative z-10 mt-8 lg:-mt-8 mx-auto max-w-5xl rounded-[14px] border border-[#D5DDD9] tara-glass p-4 sm:p-5"
+            style={{ boxShadow: "var(--tara-shadow-popover)" }}
+          >
+            <div className="grid gap-4 sm:grid-cols-4 sm:items-end">
+              <div>
+                <label
+                  htmlFor="hero-location"
+                  className="block text-[12px] font-medium text-[#52635F] mb-1"
+                >
+                  Location
+                </label>
+                <select
+                  id="hero-location"
+                  value={location}
+                  onChange={(e) => setLocation(e.target.value)}
+                  className="h-11 w-full rounded-[8px] border border-[#D5DDD9] bg-white px-3 text-[15px] font-bold text-[#17211F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8863B]"
+                >
+                  <option value="ALL">All Hyderabad areas</option>
+                  {data?.locations.map((loc) => (
+                    <option key={loc.id} value={loc.name}>
+                      {loc.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="hero-type"
+                  className="block text-[12px] font-medium text-[#52635F] mb-1"
+                >
+                  Property type
+                </label>
+                <select
+                  id="hero-type"
+                  value={propertyType}
+                  onChange={(e) => setPropertyType(e.target.value)}
+                  className="h-11 w-full rounded-[8px] border border-[#D5DDD9] bg-white px-3 text-[15px] font-bold text-[#17211F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8863B]"
+                >
+                  <option value="ALL">All types</option>
+                  <option value="APARTMENT">2 &amp; 3 BHK apartment</option>
+                  <option value="PLOT">HMDA open plot</option>
+                  <option value="VILLA">4 BHK villa</option>
+                </select>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="hero-budget"
+                  className="block text-[12px] font-medium text-[#52635F] mb-1"
+                >
+                  Budget
+                </label>
+                <select
+                  id="hero-budget"
+                  value={budget}
+                  onChange={(e) => setBudget(e.target.value)}
+                  className="h-11 w-full rounded-[8px] border border-[#D5DDD9] bg-white px-3 text-[15px] font-bold text-[#17211F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8863B]"
+                >
+                  <option value="">Any budget</option>
+                  <option value="400000000">Up to ₹40 lakh</option>
+                  <option value="800000000">Up to ₹80 lakh</option>
+                  <option value="1800000000">Up to ₹1.8 crore</option>
+                </select>
+              </div>
+
+              <Button type="submit" variant="accent" size="md" className="w-full">
+                Search
+              </Button>
             </div>
-          </div>
+          </form>
         </div>
-
-        {/* Floating Search Bar matching page 1 mockup */}
-        <form
-          onSubmit={handleSearch}
-          className="relative z-10 mt-8 lg:-mt-8 mx-auto max-w-5xl rounded-[14px] border border-[#D5DDD9] bg-white p-4 sm:p-5"
-          style={{ boxShadow: "var(--tara-shadow-popover)" }}
-        >
-          <div className="grid gap-4 sm:grid-cols-4 sm:items-end">
-            <div>
-              <label
-                htmlFor="hero-location"
-                className="block text-[12px] font-medium text-[#52635F] mb-1"
-              >
-                Location
-              </label>
-              <select
-                id="hero-location"
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
-                className="h-11 w-full rounded-[8px] border border-[#D5DDD9] bg-white px-3 text-[15px] font-bold text-[#17211F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8863B]"
-              >
-                <option value="ALL">All Hyderabad areas</option>
-                {data?.locations.map((loc) => (
-                  <option key={loc.id} value={loc.name}>
-                    {loc.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label
-                htmlFor="hero-type"
-                className="block text-[12px] font-medium text-[#52635F] mb-1"
-              >
-                Property type
-              </label>
-              <select
-                id="hero-type"
-                value={propertyType}
-                onChange={(e) => setPropertyType(e.target.value)}
-                className="h-11 w-full rounded-[8px] border border-[#D5DDD9] bg-white px-3 text-[15px] font-bold text-[#17211F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8863B]"
-              >
-                <option value="ALL">All types</option>
-                <option value="APARTMENT">2 & 3 BHK apartment</option>
-                <option value="PLOT">HMDA open plot</option>
-                <option value="VILLA">4 BHK villa</option>
-              </select>
-            </div>
-
-            <div>
-              <label
-                htmlFor="hero-budget"
-                className="block text-[12px] font-medium text-[#52635F] mb-1"
-              >
-                Budget
-              </label>
-              <select
-                id="hero-budget"
-                value={budget}
-                onChange={(e) => setBudget(e.target.value)}
-                className="h-11 w-full rounded-[8px] border border-[#D5DDD9] bg-white px-3 text-[15px] font-bold text-[#17211F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8863B]"
-              >
-                <option value="">Any budget</option>
-                <option value="400000000">Up to ₹40 lakh</option>
-                <option value="800000000">Up to ₹80 lakh</option>
-                <option value="1500000000">Up to ₹1.5 crore</option>
-              </select>
-            </div>
-
-            <Button type="submit" variant="accent" size="md" className="w-full">
-              Search
-            </Button>
-          </div>
-        </form>
       </section>
 
-      {/* Featured projects strip */}
+      {/* Featured projects strip with smooth hover elevation */}
       <section className="mx-auto max-w-[1280px] px-4 py-12 sm:px-6 lg:px-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
           <div>
@@ -168,14 +183,14 @@ export function HomePage() {
               Featured projects
             </h2>
             <p className="mt-1 text-[15px] text-[#52635F]">
-              Live pricing and availability directly from our inventory database.
+              Live pricing and availability directly from our real-time inventory database.
             </p>
           </div>
           <Link
             to="/projects"
             className="inline-flex items-center gap-1.5 text-[14px] font-bold text-[#0F4C45] hover:text-[#0A302C]"
           >
-            View all projects <ArrowRight className="h-4 w-4" />
+            View all {data?.items.length ?? ""} projects <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
 
@@ -192,24 +207,21 @@ export function HomePage() {
             ))}
           </div>
         ) : error ? (
-          <ErrorState
-            message="Could not load featured projects."
-            onRetry={() => refetch()}
-          />
+          <ErrorState message="Could not load featured projects." onRetry={() => refetch()} />
         ) : (
           <div className="grid gap-6 md:grid-cols-3">
-            {data?.items.slice(0, 3).map((project) => (
+            {data?.items.slice(0, 6).map((project) => (
               <Link
                 key={project.id}
                 to={`/projects/${project.slug}`}
                 className="group block rounded-[14px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8863B]"
               >
-                <Card
-                  padding="none"
-                  className="overflow-hidden transition-colors duration-150 group-hover:border-[#0F4C45]"
-                >
+                <Card padding="none" className="tara-card-hover overflow-hidden">
                   <div className="aspect-[16/10] overflow-hidden">
-                    <PropertyIllustration theme={project.heroTheme} />
+                    <PropertyIllustration
+                      theme={project.heroTheme}
+                      className="w-full h-full transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+                    />
                   </div>
                   <div className="p-5">
                     <div className="flex items-start justify-between gap-2">
@@ -227,7 +239,7 @@ export function HomePage() {
                       <span className="text-[16px] font-bold text-[#0A302C]">
                         From {formatPriceInr(project.minPricePaise)}
                       </span>
-                      <span className="text-[14px] font-bold text-[#0F4C45]">
+                      <span className="text-[14px] font-bold text-[#0F4C45] transition-transform duration-150 group-hover:translate-x-1">
                         Details →
                       </span>
                     </div>
@@ -242,7 +254,7 @@ export function HomePage() {
       {/* Calm trust pillars */}
       <section className="mx-auto max-w-[1280px] px-4 py-8 sm:px-6 lg:px-8">
         <div className="grid gap-6 md:grid-cols-3">
-          <Card>
+          <Card className="tara-card-hover">
             <ShieldCheck className="h-6 w-6 text-[#0F4C45]" />
             <h3 className="mt-4 text-[18px] font-bold text-[#0A302C]">Verified approvals only</h3>
             <p className="mt-2 text-[14px] leading-6 text-[#52635F]">
@@ -250,15 +262,15 @@ export function HomePage() {
               prices or unverified claims.
             </p>
           </Card>
-          <Card>
+          <Card className="tara-card-hover">
             <MessageSquare className="h-6 w-6 text-[#0F4C45]" />
-            <h3 className="mt-4 text-[18px] font-bold text-[#0A302C]">English & Telugu support</h3>
+            <h3 className="mt-4 text-[18px] font-bold text-[#0A302C]">English &amp; Telugu support</h3>
             <p className="mt-2 text-[14px] leading-6 text-[#52635F]">
               Ask Tara about live flat availability, plot sizes, or weekend site visits in English
               or Telugu anytime.
             </p>
           </Card>
-          <Card>
+          <Card className="tara-card-hover">
             <CheckCircle2 className="h-6 w-6 text-[#0F4C45]" />
             <h3 className="mt-4 text-[18px] font-bold text-[#0A302C]">Consent-first follow-ups</h3>
             <p className="mt-2 text-[14px] leading-6 text-[#52635F]">
