@@ -47,7 +47,7 @@ export function createWhatsAppAdapter(config: {
         const form = new URLSearchParams();
         form.set("To", toFormatted);
         form.set("From", fromFormatted);
-        const sidToUse = options?.contentSid?.trim() || (body.trim() ? "" : defaultContentSid);
+        const sidToUse = options?.contentSid?.trim() || defaultContentSid;
         if (sidToUse) {
           form.set("ContentSid", sidToUse);
         } else {
