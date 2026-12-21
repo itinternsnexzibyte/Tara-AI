@@ -85,19 +85,19 @@ export function CrmLayout() {
         />
       )}
 
-      {/* Deep teal sidebar matching spec page 5 */}
+      {/* Shadow Dark (#101014) SaaS Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-[240px] flex-col bg-[#0A302C] text-white transition-transform duration-150 lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-[240px] flex-col bg-[#101014] border-r border-[#3D3D47]/60 text-white transition-transform duration-150 lg:static lg:translate-x-0 ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <div className="flex h-[68px] items-center justify-between px-5 border-b border-white/10">
+        <div className="flex h-[68px] items-center justify-between px-5 border-b border-[#3D3D47]/60">
           <Link to="/crm" className="font-display text-[20px] font-semibold tracking-[-0.01em] text-white">
             Tara CRM
           </Link>
           <button
             type="button"
-            className="lg:hidden flex h-9 w-9 items-center justify-center rounded-[8px] text-white/80 hover:bg-white/10"
+            className="lg:hidden flex h-9 w-9 items-center justify-center rounded-[8px] text-[#D0D1DB] hover:bg-white/10"
             onClick={() => setSidebarOpen(false)}
             aria-label="Close navigation"
           >
@@ -115,10 +115,10 @@ export function CrmLayout() {
                 end={item.end}
                 onClick={() => setSidebarOpen(false)}
                 className={({ isActive }) =>
-                  `flex items-center gap-3 rounded-[8px] px-3 py-2.5 text-[14px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8863B] ${
+                  `flex items-center gap-3 rounded-[8px] px-3 py-2.5 text-[14px] font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4169E1] ${
                     isActive
-                      ? "bg-[#0F4C45] text-white font-bold"
-                      : "text-[#DDE8E2]/80 hover:bg-white/10 hover:text-white"
+                      ? "bg-[#4169E1] text-white font-bold shadow-[0_6px_18px_-6px_rgba(65,105,225,0.65)]"
+                      : "text-[#D0D1DB] hover:bg-[#18181F] hover:text-white"
                   }`
                 }
               >

@@ -9,16 +9,16 @@ export type HeroTheme =
   | "cedar";
 
 const skyMap: Record<HeroTheme, string> = {
-  lakeview: "#D8E5DF",
-  greenfield: "#EFE3CF",
-  courtyard: "#D7E3EC",
-  orchard: "#E4EBD9",
-  sunrise: "#F2E2D2",
-  cedar: "#DCE7E3",
+  lakeview: "#18181F",
+  greenfield: "#1D1E26",
+  courtyard: "#14161F",
+  orchard: "#1B1C24",
+  sunrise: "#202029",
+  cedar: "#16171E",
 };
 
 /**
- * Calm, architectural illustration matching the Tara Homes design system mockups.
+ * Minimalist dark-mode architectural SVG artwork in #101014, #3D3D47, #D0D1DB, and #4169E1.
  */
 export function PropertyIllustration({
   theme = "lakeview",
@@ -35,17 +35,19 @@ export function PropertyIllustration({
       xmlns="http://www.w3.org/2000/svg"
       className={className}
       role="img"
-      aria-label="Architectural illustration of residential buildings"
+      aria-label="Minimalist architectural illustration of modern residences"
     >
       <rect width="420" height="260" fill={sky} />
-      {/* Subtle sun/arch highlight */}
-      <circle cx="348" cy="54" r="24" fill="#FFFFFF" fillOpacity="0.45" />
+      {/* Subtle royal blue radial halo */}
+      <circle cx="348" cy="54" r="42" fill="#4169E1" fillOpacity="0.16" />
+      <circle cx="348" cy="54" r="18" fill="#D0D1DB" fillOpacity="0.22" />
       {/* Ground */}
-      <rect y="218" width="420" height="42" fill="#5D7E63" />
+      <rect y="218" width="420" height="42" fill="#101014" />
+      <rect y="217" width="420" height="2" fill="#3D3D47" />
 
       {/* Left mid-rise tower */}
-      <rect x="34" y="96" width="94" height="122" fill="#3B7266" />
-      <rect x="30" y="90" width="102" height="6" fill="#B8863B" />
+      <rect x="34" y="96" width="94" height="122" fill="#2A2B34" stroke="#3D3D47" strokeWidth="1" />
+      <rect x="30" y="90" width="102" height="5" fill="#4169E1" />
       {[112, 138, 164, 190].map((y) =>
         [48, 74, 100].map((x) => (
           <rect
@@ -55,14 +57,15 @@ export function PropertyIllustration({
             width="14"
             height="14"
             rx="1.5"
-            fill={(x + y) % 3 === 0 ? "#F4E4C1" : "#D6E8E2"}
+            fill={(x + y) % 3 === 0 ? "#4169E1" : "#D0D1DB"}
+            fillOpacity={(x + y) % 3 === 0 ? "0.9" : "0.75"}
           />
         ))
       )}
 
-      {/* Center signature dark teal tower */}
-      <rect x="142" y="42" width="124" height="176" fill="#0A302C" />
-      <rect x="136" y="36" width="136" height="6" fill="#B8863B" />
+      {/* Center signature shadow-dark tower */}
+      <rect x="142" y="42" width="124" height="176" fill="#101014" stroke="#3D3D47" strokeWidth="1.5" />
+      <rect x="136" y="36" width="136" height="5" fill="#4169E1" />
       {[58, 86, 114, 142, 170].map((y) =>
         [158, 186, 214, 240].map((x) => (
           <rect
@@ -72,15 +75,16 @@ export function PropertyIllustration({
             width="14"
             height="16"
             rx="1.5"
-            fill={(x + y) % 4 === 0 ? "#EBD4A7" : "#DCE9E4"}
+            fill={(x + y) % 4 === 0 ? "#4169E1" : "#E6E6E6"}
+            fillOpacity={(x + y) % 4 === 0 ? "0.95" : "0.85"}
           />
         ))
       )}
-      <rect x="190" y="194" width="28" height="24" fill="#0F4C45" />
+      <rect x="190" y="194" width="28" height="24" fill="#3D3D47" />
 
       {/* Right contemporary block */}
-      <rect x="280" y="116" width="102" height="102" fill="#56877B" />
-      <rect x="276" y="110" width="110" height="6" fill="#B8863B" />
+      <rect x="280" y="116" width="102" height="102" fill="#23242C" stroke="#3D3D47" strokeWidth="1" />
+      <rect x="276" y="110" width="110" height="5" fill="#D0D1DB" />
       {[130, 156, 182].map((y) =>
         [296, 324, 352].map((x) => (
           <rect
@@ -90,16 +94,17 @@ export function PropertyIllustration({
             width="16"
             height="14"
             rx="1.5"
-            fill={(x + y) % 2 === 0 ? "#F2E2BE" : "#DCE9E4"}
+            fill={(x + y) % 2 === 0 ? "#4169E1" : "#D0D1DB"}
+            fillOpacity={(x + y) % 2 === 0 ? "0.85" : "0.7"}
           />
         ))
       )}
 
-      {/* Trees */}
-      <circle cx="24" cy="212" r="18" fill="#3B6148" />
-      <circle cx="134" cy="214" r="14" fill="#2E513C" />
-      <circle cx="272" cy="214" r="15" fill="#2E513C" />
-      <circle cx="394" cy="210" r="20" fill="#3B6148" />
+      {/* Minimalist architectural landscape nodes */}
+      <circle cx="24" cy="212" r="16" fill="#3D3D47" />
+      <circle cx="134" cy="214" r="12" fill="#2A2B34" />
+      <circle cx="272" cy="214" r="13" fill="#2A2B34" />
+      <circle cx="394" cy="210" r="18" fill="#3D3D47" />
     </svg>
   );
 }

@@ -15,7 +15,7 @@ import {
   Users,
 } from "lucide-react";
 import { formatPriceInr } from "@tara/shared";
-import { Badge, Button, Card, PropertyIllustration } from "@tara/ui";
+import { Button, Card } from "@tara/ui";
 import { useAuth } from "../../context/AuthContext.js";
 import { apiFetch } from "../../lib/api.js";
 
@@ -71,13 +71,13 @@ const PLATFORM_PILLARS = [
 ];
 
 const WORKFLOW_STEPS = [
-  "Campaign & Tracked Landing Page",
-  "Enquiry & Explicit Consent",
-  "Unique Lead ID & Deduplication",
-  "Tara AI Voice / Chat / WhatsApp",
-  "Explainable Hot / Warm / Cold Score",
-  "Executive Assignment & Site Visit",
-  "Transactional Booking & Analytics",
+  "Campaign & Landing Page",
+  "Enquiry & Consent",
+  "Unique Lead ID",
+  "Tara AI Voice / WhatsApp",
+  "Hot / Warm / Cold Score",
+  "Site Visit Scheduled",
+  "Booking & Analytics",
 ];
 
 export function LandingPage() {
@@ -90,19 +90,23 @@ export function LandingPage() {
     refetchInterval: 15_000,
   });
 
+  const marqueeItems = liveStats?.corridors?.length
+    ? [...liveStats.corridors, ...liveStats.corridors]
+    : [];
+
   return (
-    <div className="min-h-screen bg-[#F6F7F4] text-[#17211F] overflow-x-hidden">
-      {/* Glassmorphic Landing Header */}
-      <header className="sticky top-0 z-40 border-b border-[#D5DDD9]/80 tara-glass">
+    <div className="min-h-screen bg-[#F4F5F7] text-[#101014] overflow-x-hidden">
+      {/* Dark-Mode Minimalist SaaS Header */}
+      <header className="sticky top-0 z-40 border-b border-[#3D3D47]/60 tara-glass-dark">
         <div className="mx-auto flex h-[72px] max-w-[1280px] items-center justify-between px-4 sm:px-6 lg:px-8">
           <Link to="/" className="flex items-center gap-2.5 group">
-            <span className="flex h-9 w-9 items-center justify-center rounded-[10px] tara-gradient-dark font-display text-[18px] font-semibold text-[#F4E4C1] transition-transform duration-200 group-hover:scale-105">
+            <span className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-[#4169E1] font-display text-[18px] font-semibold text-white transition-transform duration-200 group-hover:scale-105 shadow-[0_6px_20px_-4px_rgba(65,105,225,0.65)]">
               T
             </span>
             <div>
-              <span className="font-display text-[20px] font-semibold text-[#0A302C]">Tara AI</span>
-              <span className="hidden sm:inline ml-2 text-[12px] font-medium text-[#52635F]">
-                Real Estate Lead Generation & CRM
+              <span className="font-display text-[20px] font-semibold text-white">Tara AI</span>
+              <span className="hidden sm:inline ml-2 text-[12px] font-medium text-[#D0D1DB]/75">
+                Real Estate SaaS &amp; AI CRM
               </span>
             </div>
           </Link>
@@ -110,7 +114,12 @@ export function LandingPage() {
           <div className="flex items-center gap-3">
             {user ? (
               <>
-                <Button variant="secondary" size="md" onClick={() => navigate("/home")}>
+                <Button
+                  variant="secondary"
+                  size="md"
+                  className="bg-[#18181F] text-[#E6E6E6] border-[#3D3D47] hover:bg-[#252530] hover:text-white"
+                  onClick={() => navigate("/home")}
+                >
                   Open Website
                 </Button>
                 <Button size="md" onClick={() => navigate("/crm")}>
@@ -119,11 +128,16 @@ export function LandingPage() {
               </>
             ) : (
               <>
-                <Button variant="secondary" size="md" onClick={() => navigate("/login")}>
+                <Button
+                  variant="secondary"
+                  size="md"
+                  className="bg-[#18181F] text-[#E6E6E6] border-[#3D3D47] hover:bg-[#252530] hover:text-white"
+                  onClick={() => navigate("/login")}
+                >
                   Log in
                 </Button>
                 <Button size="md" onClick={() => navigate("/signup")}>
-                  Sign up
+                  Book a Demo
                 </Button>
               </>
             )}
@@ -131,47 +145,46 @@ export function LandingPage() {
         </div>
       </header>
 
-      {/* Animated Ambient Gradient Hero */}
-      <section className="relative tara-hero-mesh border-b border-[#D5DDD9]/70">
-        {/* Decorative ambient gradient orbs */}
+      {/* Dark Shadow (#101014) SaaS Hero with Animated Grid, Aurora Orbs & Live Kanban/Analytics Preview */}
+      <section className="relative tara-saas-hero text-white border-b border-[#3D3D47]/60">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 tara-grid-bg opacity-70" />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-20 left-[8%] h-72 w-72 rounded-full bg-[#0F4C45]/10 blur-3xl tara-aurora"
+          className="pointer-events-none absolute -top-24 left-[10%] h-80 w-80 rounded-full bg-[#4169E1]/25 blur-3xl tara-aurora"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute top-10 right-[6%] h-80 w-80 rounded-full bg-[#B8863B]/15 blur-3xl tara-aurora"
-          style={{ animationDelay: "2s" }}
+          className="pointer-events-none absolute bottom-0 right-[8%] h-80 w-80 rounded-full bg-[#3D3D47]/45 blur-3xl tara-aurora"
+          style={{ animationDelay: "3s" }}
         />
 
-        <div className="relative mx-auto max-w-[1280px] px-4 pt-12 pb-16 sm:px-6 lg:px-8">
-          <div className="grid items-center gap-10 lg:grid-cols-12">
+        <div className="relative mx-auto max-w-[1280px] px-4 pt-14 pb-16 sm:px-6 lg:px-8">
+          <div className="grid items-center gap-12 lg:grid-cols-12">
             <div className="lg:col-span-6 space-y-6">
-              <div className="tara-fade-up inline-flex items-center gap-2 rounded-full border border-[#C8DBD0] bg-white/85 px-3.5 py-1.5 text-[13px] font-semibold text-[#0A302C] backdrop-blur-sm">
+              <div className="tara-fade-up inline-flex items-center gap-2 rounded-full border border-[#3D3D47] bg-[#18181F]/90 px-3.5 py-1.5 text-[13px] font-semibold text-[#D0D1DB]">
                 <span className="relative flex h-2.5 w-2.5">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#0F4C45] opacity-75" />
-                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#0F4C45]" />
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#4169E1] opacity-75" />
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#4169E1]" />
                 </span>
                 <span>
-                  Live Hyderabad Inventory •{" "}
+                  Live Dataset •{" "}
                   {liveStats
-                    ? `${liveStats.activeProjects} Projects • ${liveStats.availableUnits} Units Ready`
-                    : "Connecting live database..."}
+                    ? `${liveStats.activeProjects} Projects • ${liveStats.availableUnits} Units Open`
+                    : "Syncing live database..."}
                 </span>
               </div>
 
-              <h1 className="tara-fade-up tara-delay-1 font-display text-[36px] leading-[44px] sm:text-[52px] sm:leading-[60px] font-semibold tracking-[-0.02em] text-[#0A302C]">
+              <h1 className="tara-fade-up tara-delay-1 font-display text-[36px] leading-[44px] sm:text-[52px] sm:leading-[60px] font-semibold tracking-[-0.02em] text-white">
                 Capture leads, qualify with{" "}
                 <span className="tara-text-gradient">Tara AI</span>, and close site visits faster.
               </h1>
 
-              <p className="tara-fade-up tara-delay-2 max-w-xl text-[16px] leading-[26px] text-[#52635F]">
-                One serene, luxury-grade platform connecting your real estate website, WhatsApp
-                Business, English &amp; Telugu AI voice and chat agent, lead CRM, field sales, and
-                real-time conversion analytics.
+              <p className="tara-fade-up tara-delay-2 max-w-xl text-[16px] leading-[26px] text-[#D0D1DB]">
+                Minimalist, high-velocity real estate OS connecting your property website, WhatsApp
+                Business, English &amp; Telugu AI voice agent, Kanban CRM, and live analytics.
               </p>
 
-              <p className="tara-fade-up tara-delay-2 font-telugu text-[15px] text-[#0F4C45]">
+              <p className="tara-fade-up tara-delay-2 font-telugu text-[15px] text-[#D0D1DB]/85">
                 తెలుగు మరియు ఇంగ్లీష్‌లో మాట్లాడే తార AI సేల్స్ అసిస్టెంట్ — రియల్ ఎస్టేట్ లీడ్స్ నుండి సైట్ విజిట్ వరకు పూర్తి ఆటోమేషన్.
               </p>
 
@@ -185,8 +198,13 @@ export function LandingPage() {
                     >
                       Enter Tara Homes Website
                     </Button>
-                    <Button size="lg" variant="secondary" onClick={() => navigate("/crm")}>
-                      Go to Tara CRM
+                    <Button
+                      size="lg"
+                      variant="secondary"
+                      className="bg-[#18181F] text-[#E6E6E6] border-[#3D3D47] hover:bg-[#252530] hover:text-white"
+                      onClick={() => navigate("/crm")}
+                    >
+                      Open Tara CRM
                     </Button>
                   </>
                 ) : (
@@ -198,118 +216,162 @@ export function LandingPage() {
                     >
                       Sign up &amp; explore website
                     </Button>
-                    <Button size="lg" variant="secondary" onClick={() => navigate("/login")}>
-                      Log in to your account
+                    <Button
+                      size="lg"
+                      variant="secondary"
+                      className="bg-[#18181F] text-[#E6E6E6] border-[#3D3D47] hover:bg-[#252530] hover:text-white"
+                      onClick={() => navigate("/login")}
+                    >
+                      Log in
                     </Button>
                   </>
                 )}
               </div>
 
-              <div className="tara-fade-up tara-delay-4 flex flex-wrap items-center gap-5 pt-2 text-[13px] font-medium text-[#52635F]">
+              <div className="tara-fade-up tara-delay-4 flex flex-wrap items-center gap-5 pt-2 text-[13px] font-medium text-[#D0D1DB]/80">
                 <span className="inline-flex items-center gap-1.5">
-                  <ShieldCheck className="h-4 w-4 text-[#0F4C45]" /> Consent &amp; opt-out enforced
+                  <ShieldCheck className="h-4 w-4 text-[#4169E1]" /> Consent &amp; opt-out enforced
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <Bot className="h-4 w-4 text-[#0F4C45]" /> Zero invented prices
+                  <Bot className="h-4 w-4 text-[#4169E1]" /> Zero invented prices
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="h-4 w-4 text-[#0F4C45]" /> Live PostgreSQL / Prisma data
+                  <CheckCircle2 className="h-4 w-4 text-[#4169E1]" /> Live PostgreSQL / Prisma
                 </span>
               </div>
             </div>
 
-            {/* Floating Glassmorphic Hero Showcase Card */}
+            {/* Live Animated Dark-Mode Kanban & Analytics Preview Widget */}
             <div className="lg:col-span-6 tara-fade-up tara-delay-2">
-              <div className="tara-float rounded-[18px] border border-white/80 tara-glass p-4 shadow-[0_24px_60px_-18px_rgba(10,48,44,0.22)]">
-                <div className="relative aspect-[16/10] overflow-hidden rounded-[12px]">
-                  <PropertyIllustration theme="lakeview" />
-                  <div className="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 rounded-[10px] tara-glass border border-white/70 px-3.5 py-2.5">
-                    <div className="flex items-center gap-2">
-                      <Sparkles className="h-4 w-4 text-[#B8863B]" />
-                      <span className="text-[13px] font-bold text-[#0A302C]">
-                        Real-Time Inventory Pulse
-                      </span>
-                    </div>
-                    <Badge tone="teal">
-                      {liveStats
-                        ? `Starting ${formatPriceInr(liveStats.startingPricePaise)}`
-                        : "Hyderabad Corridors"}
-                    </Badge>
+              <div className="tara-float rounded-[16px] border border-[#3D3D47] bg-[#18181F]/95 p-5 shadow-[0_28px_70px_-16px_rgba(0,0,0,0.65)]">
+                {/* Window bar */}
+                <div className="flex items-center justify-between border-b border-[#3D3D47]/70 pb-3 mb-4">
+                  <div className="flex items-center gap-2">
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#3D3D47]" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#3D3D47]" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#4169E1]" />
+                    <span className="ml-2 text-[12px] font-semibold text-[#D0D1DB]">
+                      Tara CRM • Live Pipeline &amp; Analytics
+                    </span>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#4169E1]/15 border border-[#4169E1]/40 px-2.5 py-0.5 text-[11px] font-semibold text-[#99B5FF]">
+                    <Sparkles className="h-3 w-3" /> Real-time
+                  </span>
+                </div>
+
+                {/* Live KPI Row */}
+                <div className="grid grid-cols-3 gap-3 mb-4">
+                  <div className="rounded-[10px] border border-[#3D3D47]/80 bg-[#101014] p-3">
+                    <p className="text-[11px] text-[#D0D1DB]/70">Live Projects</p>
+                    <p className="mt-1 font-display text-[22px] font-semibold text-white">
+                      {liveStats?.activeProjects ?? 8}
+                    </p>
+                  </div>
+                  <div className="rounded-[10px] border border-[#3D3D47]/80 bg-[#101014] p-3">
+                    <p className="text-[11px] text-[#D0D1DB]/70">Units Available</p>
+                    <p className="mt-1 font-display text-[22px] font-semibold text-white">
+                      {liveStats?.availableUnits ?? 18}
+                    </p>
+                  </div>
+                  <div className="rounded-[10px] border border-[#4169E1]/50 bg-[#4169E1]/10 p-3">
+                    <p className="text-[11px] text-[#D0D1DB]">Active Leads</p>
+                    <p className="mt-1 font-display text-[22px] font-semibold text-white">
+                      {liveStats?.totalEnquiries ?? 10}
+                    </p>
                   </div>
                 </div>
 
-                <div className="mt-4 grid grid-cols-3 gap-3 text-center">
-                  <div className="rounded-[12px] bg-gradient-to-br from-[#DDE8E2]/80 to-[#F6F7F4] p-3 border border-[#C8DBD0]/60">
-                    <p className="font-display text-[22px] font-semibold text-[#0A302C]">
-                      {liveStats?.activeProjects ?? 8}
-                    </p>
-                    <p className="text-[12px] text-[#52635F]">Live Projects</p>
+                {/* Mini Animated Kanban Columns */}
+                <div className="grid grid-cols-3 gap-2.5 mb-4">
+                  {[
+                    { col: "New", items: ["Farah • 3 BHK", "Divya • Plot"] },
+                    { col: "Qualified", items: ["Ravi • ₹80L", "Kiran • ₹1.5 Cr"] },
+                    { col: "Site Visit", items: ["Sana • Ghatkesar", "Suresh • Uppal"] },
+                  ].map((lane) => (
+                    <div
+                      key={lane.col}
+                      className="rounded-[10px] border border-[#3D3D47]/70 bg-[#101014]/90 p-2.5 space-y-2"
+                    >
+                      <p className="text-[11px] font-bold uppercase tracking-wide text-[#D0D1DB]">
+                        {lane.col}
+                      </p>
+                      {lane.items.map((card) => (
+                        <div
+                          key={card}
+                          className="rounded-[7px] border border-[#3D3D47]/80 bg-[#1C1C25] px-2.5 py-2 text-[11px] font-medium text-[#E6E6E6] transition-transform duration-200 hover:-translate-y-0.5 hover:border-[#4169E1]"
+                        >
+                          {card}
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+
+                {/* Animated Minimalist Analytics Bar Strip */}
+                <div className="rounded-[10px] border border-[#3D3D47]/70 bg-[#101014] p-3">
+                  <div className="flex items-center justify-between text-[11px] text-[#D0D1DB]/80 mb-2">
+                    <span>Weekly Lead Velocity</span>
+                    <span className="font-semibold text-[#99B5FF]">
+                      Starting {liveStats ? formatPriceInr(liveStats.startingPricePaise) : "₹25 lakh"}
+                    </span>
                   </div>
-                  <div className="rounded-[12px] bg-gradient-to-br from-[#F7EFE2] to-[#FFFDF9] p-3 border border-[#E8D4B0]/60">
-                    <p className="font-display text-[22px] font-semibold text-[#0A302C]">
-                      {liveStats?.availableUnits ?? "—"}
-                    </p>
-                    <p className="text-[12px] text-[#52635F]">Available Units</p>
-                  </div>
-                  <div className="rounded-[12px] bg-gradient-to-br from-[#DDE8E2]/80 to-[#F6F7F4] p-3 border border-[#C8DBD0]/60">
-                    <p className="font-display text-[22px] font-semibold text-[#0A302C]">
-                      {liveStats?.totalEnquiries ?? "—"}
-                    </p>
-                    <p className="text-[12px] text-[#52635F]">Active Leads</p>
+                  <div className="flex items-end gap-2 h-14">
+                    {[42, 65, 52, 78, 70, 96].map((h, i) => (
+                      <div
+                        key={i}
+                        className={`flex-1 rounded-t-[4px] tara-bar-anim ${
+                          i === 5 ? "bg-[#4169E1]" : "bg-[#3D3D47]"
+                        }`}
+                        style={{ height: `${h}%`, animationDelay: `${i * 220}ms` }}
+                      />
+                    ))}
                   </div>
                 </div>
               </div>
             </div>
           </div>
-
-          {/* Live Real-Time Hyderabad Corridors Strip */}
-          {liveStats && liveStats.corridors.length > 0 && (
-            <div className="mt-12 tara-fade-up tara-delay-4">
-              <p className="text-[12px] font-bold uppercase tracking-wider text-[#52635F] mb-3">
-                Live Hyderabad Corridors (Auto-synced from database)
-              </p>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                {liveStats.corridors.slice(0, 8).map((c) => (
-                  <Link
-                    key={c.slug}
-                    to={`/projects/${c.slug}`}
-                    className="tara-card-hover flex items-center justify-between rounded-[12px] border border-[#D5DDD9] bg-white/90 px-4 py-3"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-[14px] font-bold text-[#0A302C] truncate">{c.name}</p>
-                      <p className="text-[12px] text-[#52635F] truncate">{c.project}</p>
-                    </div>
-                    <div className="text-right shrink-0 ml-2">
-                      <p className="text-[13px] font-bold text-[#0F4C45]">
-                        {formatPriceInr(c.minPricePaise, true)}+
-                      </p>
-                      <p className="text-[11px] text-[#52635F]">{c.availableCount} open</p>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
+
+        {/* Infinite Animated Live Corridor Marquee */}
+        {marqueeItems.length > 0 && (
+          <div className="relative border-t border-[#3D3D47]/70 bg-[#14141B]/90 py-3.5 overflow-hidden">
+            <div className="tara-marquee-track gap-4 px-4">
+              {marqueeItems.map((c, idx) => (
+                <Link
+                  key={`${c.slug}-${idx}`}
+                  to={`/projects/${c.slug}`}
+                  className="inline-flex items-center gap-3 rounded-full border border-[#3D3D47] bg-[#18181F] px-4 py-1.5 text-[13px] text-[#E6E6E6] transition-colors hover:border-[#4169E1] hover:text-white shrink-0"
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#4169E1]" />
+                  <span className="font-bold text-white">{c.name}</span>
+                  <span className="text-[#D0D1DB]/75">{c.project}</span>
+                  <span className="font-semibold text-[#99B5FF]">
+                    {formatPriceInr(c.minPricePaise, true)}+
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
       </section>
 
-      {/* End-to-End Business Workflow Strip */}
-      <section className="border-b border-[#D5DDD9] bg-white py-12">
+      {/* Light Neutral (#E6E6E6 / #FFFFFF) Workflow Strip */}
+      <section className="border-b border-[#D0D1DB] bg-[#E6E6E6]/60 py-12">
         <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
-          <h2 className="font-display text-[26px] font-semibold text-[#0A302C] text-center">
+          <h2 className="font-display text-[26px] font-semibold text-[#101014] text-center">
             End-to-end real estate sales workflow
           </h2>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
             {WORKFLOW_STEPS.map((step, idx) => (
               <div key={step} className="flex items-center gap-2.5">
-                <span className="inline-flex items-center gap-2 rounded-full border border-[#C8DBD0] bg-gradient-to-r from-[#DDE8E2]/80 to-[#F6F7F4] px-4 py-2 text-[13px] font-semibold text-[#0A302C]">
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#0F4C45] text-[11px] font-bold text-white">
+                <span className="inline-flex items-center gap-2 rounded-full border border-[#D0D1DB] bg-white px-4 py-2 text-[13px] font-semibold text-[#101014] shadow-xs transition-transform duration-150 hover:-translate-y-0.5">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#101014] text-[11px] font-bold text-white">
                     {idx + 1}
                   </span>
                   {step}
                 </span>
                 {idx < WORKFLOW_STEPS.length - 1 && (
-                  <span className="text-[#B8863B] font-bold" aria-hidden="true">→</span>
+                  <span className="text-[#3D3D47] font-bold" aria-hidden="true">→</span>
                 )}
               </div>
             ))}
@@ -317,15 +379,15 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* 6 Core Platform Pillars with Hover Lift */}
-      <section className="mx-auto max-w-[1280px] px-4 py-14 sm:px-6 lg:px-8">
+      {/* Minimalist Light Cards Section */}
+      <section className="mx-auto max-w-[1280px] px-4 py-16 sm:px-6 lg:px-8">
         <div className="max-w-2xl">
-          <h2 className="font-display text-[30px] leading-[38px] font-semibold text-[#0A302C]">
-            Everything your real estate sales team needs in one calm system
+          <h2 className="font-display text-[30px] leading-[38px] font-semibold text-[#101014]">
+            Built for dense pipelines, clean analytics, and effortless conversion
           </h2>
-          <p className="mt-2 text-[15px] text-[#52635F]">
-            Sign up or log in to explore the live Tara Homes property website, Tara AI assistant,
-            WhatsApp Business console, Voice Agent, and CRM.
+          <p className="mt-2 text-[15px] text-[#3D3D47]">
+            Neutral slate surfaces keep your data readable while a single royal-blue CTA drives
+            action across website enquiries, WhatsApp, Voice AI, and CRM.
           </p>
         </div>
 
@@ -333,31 +395,37 @@ export function LandingPage() {
           {PLATFORM_PILLARS.map((item) => {
             const Icon = item.icon;
             return (
-              <Card key={item.title} className="tara-card-hover">
-                <div className="flex h-11 w-11 items-center justify-center rounded-[10px] bg-gradient-to-br from-[#DDE8E2] to-[#F7EFE2] text-[#0F4C45]">
+              <Card key={item.title} className="tara-card-hover bg-white border-[#D0D1DB]">
+                <div className="flex h-11 w-11 items-center justify-center rounded-[10px] bg-[#101014] text-white">
                   <Icon className="h-5 w-5" />
                 </div>
-                <h3 className="mt-4 text-[18px] font-bold text-[#0A302C]">{item.title}</h3>
-                <p className="mt-2 text-[14px] leading-6 text-[#52635F]">{item.desc}</p>
+                <h3 className="mt-4 text-[18px] font-bold text-[#101014]">{item.title}</h3>
+                <p className="mt-2 text-[14px] leading-6 text-[#3D3D47]">{item.desc}</p>
               </Card>
             );
           })}
         </div>
 
-        <div className="mt-12 rounded-[18px] tara-gradient-dark p-8 sm:p-10 text-white flex flex-col sm:flex-row items-center justify-between gap-6 shadow-[0_24px_48px_-16px_rgba(10,48,44,0.35)]">
+        {/* Shadow Dark Final CTA Banner */}
+        <div className="mt-14 rounded-[18px] tara-gradient-dark border border-[#3D3D47] p-8 sm:p-10 text-white flex flex-col sm:flex-row items-center justify-between gap-6 shadow-[0_24px_54px_-16px_rgba(16,16,20,0.45)]">
           <div>
             <h3 className="font-display text-[28px] font-semibold">
-              Ready to explore Tara Homes &amp; Tara CRM?
+              Ready to launch Tara Homes &amp; Tara CRM?
             </h3>
-            <p className="mt-1.5 text-[14px] text-[#DDE8E2]/85">
-              Create your account or log in with a demo role to enter the full website and CRM.
+            <p className="mt-1.5 text-[14px] text-[#D0D1DB]">
+              Create an account or log in with a demo role to explore the live platform.
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
-            <Button variant="accent" size="lg" onClick={() => navigate("/signup")}>
-              Create account
+            <Button size="lg" onClick={() => navigate("/signup")}>
+              Book a Demo / Sign up
             </Button>
-            <Button variant="secondary" size="lg" onClick={() => navigate("/login")}>
+            <Button
+              variant="secondary"
+              size="lg"
+              className="bg-[#18181F] text-[#E6E6E6] border-[#3D3D47] hover:bg-[#252530] hover:text-white"
+              onClick={() => navigate("/login")}
+            >
               Log in
             </Button>
           </div>

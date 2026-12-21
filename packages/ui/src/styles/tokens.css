@@ -1,18 +1,18 @@
-/* Tara AI Design System Tokens + Refined Animations & Luxury Gradients */
+/* Tara AI — Minimalist SaaS / Dark-Mode Ready Design System + Rich Animations */
 :root {
-  --tara-ink: #17211F;
-  --tara-ink-muted: #52635F;
-  --tara-teal-700: #0F4C45;
-  --tara-teal-900: #0A302C;
-  --tara-brass-500: #B8863B;
-  --tara-brass-600: #9C6F2E;
-  --tara-paper: #F6F7F4;
+  --tara-dark: #101014;
+  --tara-dark-elevated: #18181F;
+  --tara-slate: #3D3D47;
+  --tara-neutral-200: #D0D1DB;
+  --tara-neutral-100: #E6E6E6;
+  --tara-paper: #F4F5F7;
   --tara-surface: #FFFFFF;
-  --tara-sage-100: #DDE8E2;
-  --tara-sage-200: #C8DBD0;
-  --tara-line: #D5DDD9;
-  --tara-danger: #B23A32;
-  --tara-danger-dark: #8F2C26;
+  --tara-ink: #101014;
+  --tara-ink-muted: #3D3D47;
+  --tara-accent: #4169E1;
+  --tara-accent-hover: #3157CA;
+  --tara-line: #D0D1DB;
+  --tara-danger: #C93B3B;
 
   --tara-font-display: "Lora", Georgia, serif;
   --tara-font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
@@ -22,8 +22,9 @@
   --tara-radius-card: 14px;
   --tara-radius-chip: 9999px;
 
-  --tara-shadow-popover: 0 12px 32px -8px rgba(10, 48, 44, 0.16), 0 4px 12px -4px rgba(10, 48, 44, 0.08);
-  --tara-shadow-lift: 0 20px 44px -16px rgba(10, 48, 44, 0.22), 0 8px 18px -8px rgba(184, 134, 59, 0.12);
+  --tara-shadow-popover: 0 16px 40px -10px rgba(16, 16, 20, 0.28), 0 4px 12px -4px rgba(16, 16, 20, 0.12);
+  --tara-shadow-lift: 0 22px 48px -16px rgba(16, 16, 20, 0.24), 0 8px 20px -10px rgba(65, 105, 225, 0.22);
+  --tara-shadow-blue: 0 10px 28px -6px rgba(65, 105, 225, 0.45);
 }
 
 html {
@@ -44,37 +45,60 @@ html {
   line-height: 1.75;
 }
 
-/* Luxury Architectural Gradients */
-.tara-hero-mesh {
+/* Minimalist SaaS Dark Hero Mesh + Animated Grid */
+.tara-saas-hero {
   background:
-    radial-gradient(62% 58% at 12% 18%, rgba(15, 76, 69, 0.13) 0%, rgba(15, 76, 69, 0) 68%),
-    radial-gradient(50% 52% at 88% 16%, rgba(184, 134, 59, 0.16) 0%, rgba(184, 134, 59, 0) 65%),
-    radial-gradient(55% 48% at 54% 88%, rgba(221, 232, 226, 0.85) 0%, rgba(246, 247, 244, 0) 70%),
-    linear-gradient(180deg, #F8F9F6 0%, #F2F5F1 55%, #F6F7F4 100%);
+    radial-gradient(58% 54% at 15% 15%, rgba(65, 105, 225, 0.22) 0%, rgba(16, 16, 20, 0) 68%),
+    radial-gradient(48% 50% at 86% 20%, rgba(61, 61, 71, 0.55) 0%, rgba(16, 16, 20, 0) 65%),
+    radial-gradient(60% 50% at 50% 95%, rgba(65, 105, 225, 0.14) 0%, rgba(16, 16, 20, 0) 70%),
+    linear-gradient(180deg, #101014 0%, #14141B 60%, #101014 100%);
+}
+
+.tara-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(208, 209, 219, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(208, 209, 219, 0.06) 1px, transparent 1px);
+  background-size: 44px 44px;
+  animation: taraGridShift 22s linear infinite;
 }
 
 .tara-gradient-dark {
-  background: linear-gradient(135deg, #07221F 0%, #0A302C 48%, #0F4C45 100%);
+  background: linear-gradient(135deg, #101014 0%, #1C1C24 52%, #24293D 100%);
 }
 
 .tara-text-gradient {
-  background: linear-gradient(125deg, #0A302C 0%, #0F4C45 52%, #9C6F2E 100%);
+  background: linear-gradient(115deg, #FFFFFF 0%, #D0D1DB 42%, #7AA0FF 76%, #4169E1 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: taraTextShimmer 6s ease-in-out infinite;
+}
+
+.tara-text-gradient-light {
+  background: linear-gradient(120deg, #101014 0%, #3D3D47 50%, #4169E1 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
 .tara-glass {
-  background: rgba(255, 255, 255, 0.82);
+  background: rgba(255, 255, 255, 0.88);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
 }
 
-/* Smooth Architectural Animations */
+.tara-glass-dark {
+  background: rgba(24, 24, 31, 0.78);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+/* Rich Keyframe Animations */
 @keyframes taraFadeUp {
   from {
     opacity: 0;
-    transform: translateY(18px);
+    transform: translateY(22px);
   }
   to {
     opacity: 1;
@@ -87,16 +111,54 @@ html {
     transform: translateY(0px);
   }
   50% {
-    transform: translateY(-7px);
+    transform: translateY(-9px);
   }
 }
 
 @keyframes taraAurora {
   0%, 100% {
     transform: translate(0, 0) scale(1);
+    opacity: 0.75;
   }
   50% {
-    transform: translate(18px, -12px) scale(1.06);
+    transform: translate(26px, -18px) scale(1.1);
+    opacity: 1;
+  }
+}
+
+@keyframes taraGridShift {
+  0% {
+    background-position: 0 0;
+  }
+  100% {
+    background-position: 44px 44px;
+  }
+}
+
+@keyframes taraTextShimmer {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes taraMarquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes taraBarPulse {
+  0%, 100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(0.86);
   }
 }
 
@@ -104,29 +166,48 @@ html {
   animation: taraFadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.tara-delay-1 { animation-delay: 90ms; }
-.tara-delay-2 { animation-delay: 180ms; }
-.tara-delay-3 { animation-delay: 270ms; }
-.tara-delay-4 { animation-delay: 360ms; }
+.tara-delay-1 { animation-delay: 80ms; }
+.tara-delay-2 { animation-delay: 160ms; }
+.tara-delay-3 { animation-delay: 240ms; }
+.tara-delay-4 { animation-delay: 320ms; }
 
 .tara-float {
-  animation: taraFloat 6s ease-in-out infinite;
+  animation: taraFloat 5.5s ease-in-out infinite;
 }
 
 .tara-aurora {
-  animation: taraAurora 11s ease-in-out infinite;
+  animation: taraAurora 10s ease-in-out infinite;
+}
+
+.tara-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: taraMarquee 32s linear infinite;
+}
+
+.tara-marquee-track:hover {
+  animation-play-state: paused;
+}
+
+.tara-bar-anim {
+  transform-origin: bottom;
+  animation: taraBarPulse 3.6s ease-in-out infinite;
 }
 
 .tara-card-hover {
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 180ms ease;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms ease;
 }
 
 .tara-card-hover:hover {
-  transform: translateY(-4px);
+  transform: translateY(-5px);
   box-shadow: var(--tara-shadow-lift);
-  border-color: rgba(15, 76, 69, 0.45);
+  border-color: rgba(65, 105, 225, 0.55);
+}
+
+.tara-btn-glow:hover {
+  box-shadow: var(--tara-shadow-blue);
 }
 
 /* Reduced motion support (WCAG 2.2 AA) */

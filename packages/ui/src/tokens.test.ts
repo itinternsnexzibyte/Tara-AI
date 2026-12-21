@@ -26,23 +26,20 @@ function contrastRatio(hex1: string, hex2: string): number {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-describe("Tara UI design tokens & WCAG 2.2 AA contrast", () => {
-  it("matches exact spec palette hex codes", () => {
-    expect(TARA_TOKENS.colors.ink).toBe("#17211F");
-    expect(TARA_TOKENS.colors.teal700).toBe("#0F4C45");
-    expect(TARA_TOKENS.colors.teal900).toBe("#0A302C");
-    expect(TARA_TOKENS.colors.brass500).toBe("#B8863B");
-    expect(TARA_TOKENS.colors.paper).toBe("#F6F7F4");
-    expect(TARA_TOKENS.colors.sage100).toBe("#DDE8E2");
-    expect(TARA_TOKENS.colors.line).toBe("#D5DDD9");
-    expect(TARA_TOKENS.colors.danger).toBe("#B23A32");
+describe("Tara UI Minimalist SaaS palette & WCAG 2.2 AA contrast", () => {
+  it("matches Minimalist SaaS / Dark-Mode Ready hex tokens", () => {
+    expect(TARA_TOKENS.colors.shadowDark).toBe("#101014");
+    expect(TARA_TOKENS.colors.slateGray).toBe("#3D3D47");
+    expect(TARA_TOKENS.colors.neutral200).toBe("#D0D1DB");
+    expect(TARA_TOKENS.colors.neutral100).toBe("#E6E6E6");
+    expect(TARA_TOKENS.colors.royalBlue).toBe("#4169E1");
   });
 
-  it("passes WCAG 2.2 AA contrast (>= 4.5:1) for primary text and buttons", () => {
-    expect(contrastRatio(TARA_TOKENS.colors.ink, TARA_TOKENS.colors.paper)).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio("#FFFFFF", TARA_TOKENS.colors.teal700)).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio("#FFFFFF", TARA_TOKENS.colors.teal900)).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio("#FFFFFF", TARA_TOKENS.colors.danger)).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(TARA_TOKENS.colors.ink, TARA_TOKENS.colors.brass500)).toBeGreaterThanOrEqual(4.5);
+  it("passes WCAG 2.2 AA contrast (>= 4.5:1) across dark & light surfaces", () => {
+    expect(contrastRatio("#FFFFFF", TARA_TOKENS.colors.shadowDark)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(TARA_TOKENS.colors.neutral100, TARA_TOKENS.colors.shadowDark)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(TARA_TOKENS.colors.shadowDark, TARA_TOKENS.colors.neutral100)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio("#FFFFFF", TARA_TOKENS.colors.royalBlue)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio("#FFFFFF", TARA_TOKENS.colors.slateGray)).toBeGreaterThanOrEqual(4.5);
   });
 });

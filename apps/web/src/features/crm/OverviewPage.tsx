@@ -171,7 +171,7 @@ export function OverviewPage() {
                   {data.leadsPerWeek.map((entry, idx) => (
                     <Cell
                       key={entry.week}
-                      fill={idx === data.leadsPerWeek.length - 1 ? "#B8863B" : "#0F4C45"}
+                      fill={idx === data.leadsPerWeek.length - 1 ? "#4169E1" : "#3D3D47"}
                     />
                   ))}
                 </Bar>

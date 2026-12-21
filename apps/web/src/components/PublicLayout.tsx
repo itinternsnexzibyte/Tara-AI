@@ -16,12 +16,12 @@ export function PublicLayout() {
   ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F6F7F4] text-[#17211F]">
-      <header className="sticky top-0 z-40 border-b border-[#D5DDD9] bg-white/95 backdrop-blur-sm">
+    <div className="min-h-screen flex flex-col bg-[#F4F5F7] text-[#101014]">
+      <header className="sticky top-0 z-40 border-b border-[#3D3D47]/70 tara-glass-dark text-white">
         <div className="mx-auto flex h-[72px] max-w-[1280px] items-center justify-between px-4 sm:px-6 lg:px-8">
           <Link
             to="/home"
-            className="font-display text-[22px] font-semibold tracking-[-0.02em] text-[#0A302C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8863B] rounded-[6px] px-1"
+            className="font-display text-[22px] font-semibold tracking-[-0.02em] text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4169E1] rounded-[6px] px-1"
           >
             Tara Homes
           </Link>
@@ -32,10 +32,10 @@ export function PublicLayout() {
                 key={item.label}
                 to={item.to}
                 className={({ isActive }) =>
-                  `text-[14px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8863B] rounded-[6px] px-1 py-1 ${
+                  `text-[14px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4169E1] rounded-[6px] px-1 py-1 ${
                     isActive && !item.to.includes("?")
-                      ? "text-[#0F4C45] font-bold"
-                      : "text-[#17211F]/80 hover:text-[#0F4C45]"
+                      ? "text-white font-bold"
+                      : "text-[#D0D1DB] hover:text-white"
                   }`
                 }
               >
@@ -47,7 +47,7 @@ export function PublicLayout() {
           <div className="hidden md:flex items-center gap-3">
             <Link
               to="/crm"
-              className="text-[14px] font-medium text-[#52635F] hover:text-[#0F4C45] px-2 py-2 rounded-[8px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8863B]"
+              className="text-[14px] font-medium text-[#D0D1DB] hover:text-white px-2 py-2 rounded-[8px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4169E1]"
             >
               Staff CRM
             </Link>
@@ -58,7 +58,7 @@ export function PublicLayout() {
 
           <button
             type="button"
-            className="md:hidden flex h-11 w-11 items-center justify-center rounded-[8px] border border-[#D5DDD9] text-[#0A302C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8863B]"
+            className="md:hidden flex h-11 w-11 items-center justify-center rounded-[8px] border border-[#3D3D47] text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4169E1]"
             aria-label={mobileOpen ? "Close menu" : "Open menu"}
             aria-expanded={mobileOpen}
             onClick={() => setMobileOpen((v) => !v)}
@@ -68,13 +68,13 @@ export function PublicLayout() {
         </div>
 
         {mobileOpen && (
-          <div className="md:hidden border-t border-[#D5DDD9] bg-white px-4 py-4 space-y-2">
+          <div className="md:hidden border-t border-[#3D3D47] bg-[#101014] px-4 py-4 space-y-2">
             {navLinks.map((item) => (
               <Link
                 key={item.label}
                 to={item.to}
                 onClick={() => setMobileOpen(false)}
-                className="block rounded-[8px] px-3 py-2.5 text-[15px] font-medium text-[#17211F] hover:bg-[#F6F7F4]"
+                className="block rounded-[8px] px-3 py-2.5 text-[15px] font-medium text-[#E6E6E6] hover:bg-[#18181F]"
               >
                 {item.label}
               </Link>
@@ -82,7 +82,7 @@ export function PublicLayout() {
             <Link
               to="/crm"
               onClick={() => setMobileOpen(false)}
-              className="block rounded-[8px] px-3 py-2.5 text-[15px] font-medium text-[#52635F] hover:bg-[#F6F7F4]"
+              className="block rounded-[8px] px-3 py-2.5 text-[15px] font-medium text-[#D0D1DB] hover:bg-[#18181F]"
             >
               Staff CRM
             </Link>

@@ -79,7 +79,7 @@ export function PipelinePage() {
                   setDraggingId(null);
                 }
               }}
-              className="flex min-h-[420px] flex-col rounded-[14px] bg-[#DDE8E2] p-3"
+              className="flex min-h-[420px] flex-col rounded-[14px] bg-[#E6E6E6] border border-[#D0D1DB] p-3"
             >
               <div className="mb-3 flex items-center justify-between px-1">
                 <h2 className="text-[14px] font-bold text-[#0A302C]">

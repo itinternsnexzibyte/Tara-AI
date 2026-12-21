@@ -16,7 +16,7 @@ export function Card({ className, padding = "md", ...props }: CardProps) {
   return (
     <div
       className={cn(
-        "rounded-[14px] border border-[#D5DDD9] bg-white",
+        "rounded-[14px] border border-[#D0D1DB] bg-white",
         padMap[padding],
         className
       )}
@@ -28,13 +28,13 @@ export function Card({ className, padding = "md", ...props }: CardProps) {
 export type BadgeTone = "neutral" | "teal" | "brass" | "hot" | "warm" | "cold" | "danger";
 
 const toneMap: Record<BadgeTone, string> = {
-  neutral: "bg-[#F6F7F4] text-[#17211F] border-[#D5DDD9]",
-  teal: "bg-[#DDE8E2] text-[#0A302C] border-[#C8DBD0]",
-  brass: "bg-[#F7EFE2] text-[#7D571D] border-[#E8D4B0]",
-  hot: "bg-[#FDECEA] text-[#9E2B25] border-[#F6C8C3]",
-  warm: "bg-[#FDF4E3] text-[#8A5D19] border-[#EFE0BC]",
-  cold: "bg-[#EAF0F6] text-[#2B4C6F] border-[#CAD9E8]",
-  danger: "bg-[#B23A32] text-white border-[#B23A32]",
+  neutral: "bg-[#E6E6E6] text-[#101014] border-[#D0D1DB]",
+  teal: "bg-[#EBF0FF] text-[#2848B8] border-[#C5D4FA]",
+  brass: "bg-[#101014] text-[#E6E6E6] border-[#3D3D47]",
+  hot: "bg-[#FDECEC] text-[#A82C2C] border-[#F5C2C2]",
+  warm: "bg-[#F3F4F6] text-[#3D3D47] border-[#D0D1DB]",
+  cold: "bg-[#EBF0FF] text-[#2848B8] border-[#C5D4FA]",
+  danger: "bg-[#C93B3B] text-white border-[#C93B3B]",
 };
 
 export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {

@@ -80,10 +80,10 @@ export function TaraChatPanel({
 
   return (
     <div className="flex h-[560px] flex-col overflow-hidden rounded-[14px] border border-[#D5DDD9] bg-white">
-      {/* Deep teal header matching spec page 4 */}
-      <div className="flex items-center justify-between bg-[#0A302C] px-5 py-4 text-white">
+      {/* Minimalist Dark Header */}
+      <div className="flex items-center justify-between bg-[#101014] px-5 py-4 text-white">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0F4C45] text-[#F4E4C1]">
+          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#4169E1] text-white">
             <Sparkles className="h-4 w-4" aria-hidden="true" />
           </div>
           <div>
@@ -127,8 +127,8 @@ export function TaraChatPanel({
             <div
               className={`max-w-[85%] rounded-[14px] px-4 py-2.5 text-[14px] leading-6 ${
                 m.sender === "CUSTOMER"
-                  ? "bg-[#0F4C45] text-white"
-                  : "bg-[#DDE8E2] text-[#17211F]"
+                  ? "bg-[#4169E1] text-white"
+                  : "bg-[#E6E6E6] text-[#101014]"
               } ${language === "te" ? "font-telugu" : ""}`}
             >
               {m.content}

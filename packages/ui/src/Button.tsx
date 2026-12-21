@@ -15,15 +15,15 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    "bg-[#0F4C45] text-white border border-transparent hover:bg-[#0A302C] disabled:bg-[#D5DDD9] disabled:text-[#52635F]",
+    "bg-[#4169E1] text-white border border-transparent hover:bg-[#3157CA] tara-btn-glow disabled:bg-[#D0D1DB] disabled:text-[#3D3D47]",
   secondary:
-    "bg-white text-[#0F4C45] border border-[#0F4C45] hover:bg-[#DDE8E2]/60 hover:text-[#0A302C] disabled:bg-[#F6F7F4] disabled:text-[#52635F] disabled:border-[#D5DDD9]",
+    "bg-white text-[#101014] border border-[#D0D1DB] hover:bg-[#E6E6E6] hover:border-[#3D3D47] disabled:bg-[#F4F5F7] disabled:text-[#3D3D47]",
   accent:
-    "bg-[#B8863B] text-[#17211F] font-bold border border-transparent hover:bg-[#9C6F2E] hover:text-white disabled:bg-[#D5DDD9] disabled:text-[#52635F]",
+    "bg-[#4169E1] text-white border border-transparent hover:bg-[#3157CA] tara-btn-glow disabled:bg-[#D0D1DB] disabled:text-[#3D3D47]",
   text:
-    "bg-transparent text-[#0F4C45] border border-transparent hover:bg-[#DDE8E2]/60 hover:text-[#0A302C] disabled:text-[#52635F] disabled:bg-transparent",
+    "bg-transparent text-[#3D3D47] border border-transparent hover:bg-[#E6E6E6] hover:text-[#101014] disabled:text-[#3D3D47]/50",
   destructive:
-    "bg-[#B23A32] text-white border border-transparent hover:bg-[#8F2C26] disabled:bg-[#D5DDD9] disabled:text-[#52635F]",
+    "bg-[#C93B3B] text-white border border-transparent hover:bg-[#A82C2C] disabled:bg-[#D0D1DB] disabled:text-[#3D3D47]",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
@@ -32,12 +32,6 @@ const sizeClasses: Record<ButtonSize, string> = {
   lg: "h-[52px] min-w-[44px] px-6 text-[15px] leading-5",
 };
 
-/**
- * Tara AI Button — implements all spec requirements:
- * - Heights: 36 (sm), 44 (md), 52 (lg), min touch target 44x44
- * - 150ms hover darken, active scale 0.98, brass #B8863B keyboard focus ring
- * - Loading spinner & double-click block
- */
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   (
     {
@@ -66,7 +60,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
           "inline-flex items-center justify-center gap-2 rounded-[8px] font-bold tracking-[-0.01em] select-none",
           "transition-all duration-150 ease-out",
           "active:scale-[0.98] disabled:active:scale-100",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8863B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F6F7F4]",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4169E1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#101014]",
           "disabled:cursor-not-allowed",
           variantClasses[variant],
           sizeClasses[size],
