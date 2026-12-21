@@ -432,6 +432,79 @@ extensionsRouter.get(
   })
 );
 
+/* ================= BUSINESS OVERVIEW, MARKETING ROI & AI AGENT INSIGHTS ================= */
+extensionsRouter.get(
+  "/dashboard/insights",
+  requireAuth,
+  requireRoles("ADMIN", "SUPER_ADMIN", "BUSINESS_OWNER", "MANAGER", "MARKETING_MANAGER"),
+  asyncHandler(async (_req, res) => {
+    const [
+      leads,
+      followUpsDue,
+      visitsCount,
+      campaigns,
+      conversations,
+      handedOffConvs,
+      callsCount,
+    ] = await Promise.all([
+      prisma.lead.findMany({
+        where: { archivedAt: null },
+        select: { id: true, stage: true, source: true, campaign: true },
+      }),
+      prisma.followUp.count({ where: { status: "PENDING" } }),
+      prisma.siteVisit.count(),
+      prisma.campaign.findMany({ orderBy: { createdAt: "desc" } }),
+      prisma.conversation.count(),
+      prisma.conversation.count({ where: { status: "HANDED_OFF" } }),
+      prisma.call.count(),
+    ]);
+
+    const countStage = (stages: string[]) => leads.filter((l) => stages.includes(l.stage)).length;
+
+    const marketing = campaigns.map((c) => {
+      const matched = leads.filter(
+        (l) => (c.utmCampaign && l.campaign === c.utmCampaign) || l.source === c.channel
+      );
+      const qualified = matched.filter((l) =>
+        ["QUALIFIED", "VISIT_SCHEDULED", "VISIT_DONE", "NEGOTIATION", "CONVERTED"].includes(l.stage)
+      ).length;
+      const converted = matched.filter((l) => l.stage === "CONVERTED").length;
+      const spend = c.spendPaise || c.budgetPaise;
+      return {
+        id: c.id,
+        name: c.name,
+        channel: c.channel,
+        leadsCount: matched.length,
+        qualifiedRate: matched.length ? Math.round((qualified / matched.length) * 100) : null,
+        conversionRate: matched.length ? Math.round((converted / matched.length) * 100) : null,
+        spendPaise: spend > 0 ? spend : null,
+        cplPaise: spend > 0 && matched.length > 0 ? Math.round(spend / matched.length) : null,
+      };
+    });
+
+    res.json({
+      businessOverview: {
+        totalLeads: leads.length,
+        newLeads: countStage(["NEW"]),
+        aiEngaged: countStage(["AI_ENGAGED"]),
+        qualified: countStage(["QUALIFIED", "VISIT_SCHEDULED", "VISIT_DONE", "NEGOTIATION", "CONVERTED"]),
+        followUpsDue,
+        visits: visitsCount,
+        converted: countStage(["CONVERTED"]),
+        lost: countStage(["LOST"]),
+      },
+      marketing,
+      aiAgent: {
+        conversations,
+        handedOffConversations: handedOffConvs,
+        escalationRate: conversations ? Math.round((handedOffConvs / conversations) * 100) : null,
+        callsLogged: callsCount,
+        pendingFollowUps: followUpsDue,
+      },
+    });
+  })
+);
+
 /* ================= AI AD COPY & MULTILINGUAL TEMPLATES ================= */
 const adCopySchema = z.object({
   projectId: z.string().min(1),

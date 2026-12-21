@@ -1,29 +1,10 @@
-import React from "react";
+import React, { Suspense, lazy } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import type { Role } from "@tara/shared";
+import { Skeleton } from "@tara/ui";
 import { CrmLayout } from "./components/CrmLayout.js";
 import { PublicLayout } from "./components/PublicLayout.js";
 import { useAuth } from "./context/AuthContext.js";
-import { LeadDetailPage } from "./features/crm/LeadDetailPage.js";
-import { LeadsPage } from "./features/crm/LeadsPage.js";
-import { LoginPage } from "./features/crm/LoginPage.js";
-import { MarketingPage } from "./features/crm/MarketingPage.js";
-import {
-  CallsPage,
-  FollowUpsPage,
-  KnowledgePage,
-  PropertiesAdminPage,
-  ReportsPage,
-  SiteVisitsPage,
-} from "./features/crm/OperationsPages.js";
-import { PipelinePage } from "./features/crm/PipelinePage.js";
-import { SalesPage, SettingsPage } from "./features/crm/SalesAndSettingsPages.js";
-import { UsersPage } from "./features/crm/UsersPage.js";
-import { VoiceAgentPage } from "./features/crm/VoiceAgentPage.js";
-import { WhatsAppPage } from "./features/crm/WhatsAppPage.js";
-import { AdminDashboardPage } from "./features/dashboards/AdminDashboardPage.js";
-import { ExecutiveDashboardPage } from "./features/dashboards/ExecutiveDashboardPage.js";
-import { ManagerDashboardPage } from "./features/dashboards/ManagerDashboardPage.js";
 import {
   AboutPage,
   ContactPage,
@@ -36,6 +17,73 @@ import { LandingPage } from "./features/public/LandingPage.js";
 import { ProjectDetailPage } from "./features/public/ProjectDetailPage.js";
 import { ProjectsPage } from "./features/public/ProjectsPage.js";
 import { getRoleDashboardPath } from "./lib/roleRoutes.js";
+
+const LeadDetailPage = lazy(() =>
+  import("./features/crm/LeadDetailPage.js").then((m) => ({ default: m.LeadDetailPage }))
+);
+const LeadsPage = lazy(() =>
+  import("./features/crm/LeadsPage.js").then((m) => ({ default: m.LeadsPage }))
+);
+const LoginPage = lazy(() =>
+  import("./features/crm/LoginPage.js").then((m) => ({ default: m.LoginPage }))
+);
+const MarketingPage = lazy(() =>
+  import("./features/crm/MarketingPage.js").then((m) => ({ default: m.MarketingPage }))
+);
+const CallsPage = lazy(() =>
+  import("./features/crm/OperationsPages.js").then((m) => ({ default: m.CallsPage }))
+);
+const FollowUpsPage = lazy(() =>
+  import("./features/crm/OperationsPages.js").then((m) => ({ default: m.FollowUpsPage }))
+);
+const KnowledgePage = lazy(() =>
+  import("./features/crm/OperationsPages.js").then((m) => ({ default: m.KnowledgePage }))
+);
+const PropertiesAdminPage = lazy(() =>
+  import("./features/crm/OperationsPages.js").then((m) => ({ default: m.PropertiesAdminPage }))
+);
+const ReportsPage = lazy(() =>
+  import("./features/crm/OperationsPages.js").then((m) => ({ default: m.ReportsPage }))
+);
+const SiteVisitsPage = lazy(() =>
+  import("./features/crm/OperationsPages.js").then((m) => ({ default: m.SiteVisitsPage }))
+);
+const PipelinePage = lazy(() =>
+  import("./features/crm/PipelinePage.js").then((m) => ({ default: m.PipelinePage }))
+);
+const SalesPage = lazy(() =>
+  import("./features/crm/SalesAndSettingsPages.js").then((m) => ({ default: m.SalesPage }))
+);
+const SettingsPage = lazy(() =>
+  import("./features/crm/SalesAndSettingsPages.js").then((m) => ({ default: m.SettingsPage }))
+);
+const UsersPage = lazy(() =>
+  import("./features/crm/UsersPage.js").then((m) => ({ default: m.UsersPage }))
+);
+const VoiceAgentPage = lazy(() =>
+  import("./features/crm/VoiceAgentPage.js").then((m) => ({ default: m.VoiceAgentPage }))
+);
+const WhatsAppPage = lazy(() =>
+  import("./features/crm/WhatsAppPage.js").then((m) => ({ default: m.WhatsAppPage }))
+);
+const HoldsConsolePage = lazy(() =>
+  import("./features/crm/ExtensionConsoles.js").then((m) => ({ default: m.HoldsConsolePage }))
+);
+const LandingPagesConsolePage = lazy(() =>
+  import("./features/crm/ExtensionConsoles.js").then((m) => ({ default: m.LandingPagesConsolePage }))
+);
+const InsightsDashboardPage = lazy(() =>
+  import("./features/crm/ExtensionConsoles.js").then((m) => ({ default: m.InsightsDashboardPage }))
+);
+const AdminDashboardPage = lazy(() =>
+  import("./features/dashboards/AdminDashboardPage.js").then((m) => ({ default: m.AdminDashboardPage }))
+);
+const ExecutiveDashboardPage = lazy(() =>
+  import("./features/dashboards/ExecutiveDashboardPage.js").then((m) => ({ default: m.ExecutiveDashboardPage }))
+);
+const ManagerDashboardPage = lazy(() =>
+  import("./features/dashboards/ManagerDashboardPage.js").then((m) => ({ default: m.ManagerDashboardPage }))
+);
 
 function RoleGuard({ allowed, children }: { allowed: Role[]; children: React.ReactElement }) {
   const { user } = useAuth();
@@ -54,6 +102,7 @@ function RoleDashboardRedirect() {
 
 export function App() {
   return (
+    <Suspense fallback={<div className="p-8"><Skeleton className="h-64 w-full" /></div>}>
     <Routes>
       {/* Main Landing Page -> Signup / Login -> Website */}
       <Route path="/" element={<LandingPage />} />
@@ -127,6 +176,30 @@ export function App() {
             </RoleGuard>
           }
         />
+        <Route
+          path="landing-pages"
+          element={
+            <RoleGuard allowed={["ADMIN", "MANAGER"]}>
+              <LandingPagesConsolePage />
+            </RoleGuard>
+          }
+        />
+        <Route
+          path="holds"
+          element={
+            <RoleGuard allowed={["ADMIN", "MANAGER"]}>
+              <HoldsConsolePage />
+            </RoleGuard>
+          }
+        />
+        <Route
+          path="insights"
+          element={
+            <RoleGuard allowed={["ADMIN", "MANAGER"]}>
+              <InsightsDashboardPage />
+            </RoleGuard>
+          }
+        />
         <Route path="sales" element={<SalesPage />} />
         <Route
           path="properties"
@@ -172,5 +245,6 @@ export function App() {
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </Suspense>
   );
 }

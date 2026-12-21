@@ -9,6 +9,11 @@ export function MarketingPage() {
   const [utmSource, setUtmSource] = useState("meta_ads");
   const [utmCampaign, setUtmCampaign] = useState("hyderabad_weekend_launch");
   const [copied, setCopied] = useState(false);
+  const [adLang, setAdLang] = useState<"en" | "te">("en");
+  const [adChannel, setAdChannel] = useState<"META_ADS" | "GOOGLE_ADS" | "WHATSAPP" | "INSTAGRAM">("META_ADS");
+  const [generatedCopy, setGeneratedCopy] = useState<string | null>(null);
+  const [adMode, setAdMode] = useState<string | null>(null);
+  const [generating, setGenerating] = useState(false);
 
   const { data, isLoading } = useQuery({
     queryKey: ["crm-marketing-analytics"],
@@ -103,18 +108,64 @@ export function MarketingPage() {
           </div>
         </Card>
 
-        {/* Ad Copy Helper */}
+        {/* Live AI Ad Copy Generator (Grounded in Verified DB Facts) */}
         <Card className="lg:col-span-6 space-y-3">
-          <h2 className="text-[18px] font-bold text-[#0A302C]">Approved Ad Copy Preview</h2>
-          <div className="rounded-[10px] bg-[#DDE8E2]/60 p-4 text-[14px] leading-6 text-[#0A302C]">
-            <p className="font-bold">{activeProject?.name ?? "Tara Homes"} — Book a Weekend Walkthrough</p>
-            <p className="mt-1">
-              HMDA / RERA approved homes around Hyderabad with live transparent pricing and instant
-              English & Telugu assistance from Tara AI. Reserve your weekend site visit today.
-            </p>
-            <p className="mt-2 font-telugu text-[#0F4C45]">
-              హైదరాబాద్‌లో HMDA / RERA అనుమతి పొందిన ప్రాజెక్ట్ — ఈ వారాంతం సైట్ విజిట్ బుక్ చేసుకోండి!
-            </p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-[18px] font-bold text-[#0A302C]">AI Ad Copy Generator</h2>
+            {adMode && <Badge tone="neutral">{adMode}</Badge>}
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Select
+              label="Language"
+              value={adLang}
+              onChange={(e) => setAdLang(e.target.value as "en" | "te")}
+            >
+              <option value="en">English</option>
+              <option value="te">Telugu (తెలుగు)</option>
+            </Select>
+            <Select
+              label="Channel"
+              value={adChannel}
+              onChange={(e) =>
+                setAdChannel(e.target.value as "META_ADS" | "GOOGLE_ADS" | "WHATSAPP" | "INSTAGRAM")
+              }
+            >
+              <option value="META_ADS">Meta Ads</option>
+              <option value="GOOGLE_ADS">Google Ads</option>
+              <option value="WHATSAPP">WhatsApp</option>
+              <option value="INSTAGRAM">Instagram</option>
+            </Select>
+          </div>
+          <Button
+            loading={generating}
+            onClick={async () => {
+              if (!activeProject) return;
+              setGenerating(true);
+              try {
+                const res = await apiFetch<{ copy: string; mode: string }>("/api/marketing/ad-copy", {
+                  method: "POST",
+                  body: JSON.stringify({
+                    projectId: activeProject.projectId,
+                    language: adLang,
+                    channel: adChannel,
+                  }),
+                });
+                setGeneratedCopy(res.copy);
+                setAdMode(res.mode);
+              } finally {
+                setGenerating(false);
+              }
+            }}
+          >
+            Generate Verified Ad Copy
+          </Button>
+          <div className="rounded-[10px] bg-[#F4F5F7] border border-[#D0D1DB] p-4 text-[14px] leading-6 text-[#101014]">
+            {generatedCopy ?? (
+              <p className="text-[#52635F]">
+                Select a project, language, and channel to generate ad copy strictly from
+                admin-verified project facts and live pricing.
+              </p>
+            )}
           </div>
         </Card>
       </div>

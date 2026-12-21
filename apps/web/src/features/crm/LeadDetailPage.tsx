@@ -2,7 +2,14 @@ import React, { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, CalendarCheck, PhoneCall, ShieldAlert } from "lucide-react";
-import { getLeadTemperature, LEAD_STAGES, LEAD_STAGE_LABELS } from "@tara/shared";
+import {
+  getLeadTemperature,
+  LEAD_PRIORITIES,
+  LEAD_STAGES,
+  LEAD_STAGE_LABELS,
+  LOST_REASONS,
+  LOST_REASON_LABELS,
+} from "@tara/shared";
 import { Badge, Button, Card, ErrorState, Input, Select, Skeleton, Textarea } from "@tara/ui";
 import { useAuth } from "../../context/AuthContext.js";
 import { apiFetch } from "../../lib/api.js";
@@ -227,6 +234,53 @@ export function LeadDetailPage() {
                 </option>
               ))}
             </Select>
+
+            {lead.stage === "LOST" && (
+              <Select
+                label="Lost reason"
+                value={(lead as { lostReason?: string | null }).lostReason || "OTHER"}
+                onChange={(e) => patchMutation.mutate({ lostReason: e.target.value })}
+              >
+                {LOST_REASONS.map((r) => (
+                  <option key={r} value={r}>
+                    {LOST_REASON_LABELS[r]}
+                  </option>
+                ))}
+              </Select>
+            )}
+
+            <Select
+              label="Priority"
+              value={(lead as { priority?: string }).priority || "NORMAL"}
+              onChange={(e) => patchMutation.mutate({ priority: e.target.value })}
+            >
+              {LEAD_PRIORITIES.map((p) => (
+                <option key={p} value={p}>
+                  {p}
+                </option>
+              ))}
+            </Select>
+
+            <div className="flex flex-wrap gap-2 pt-1">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() =>
+                  patchMutation.mutate({
+                    dndRegistered: !(lead as { dndRegistered?: boolean }).dndRegistered,
+                  })
+                }
+              >
+                {(lead as { dndRegistered?: boolean }).dndRegistered ? "DND: Active" : "Mark DND"}
+              </Button>
+              <Button
+                variant="destructive"
+                size="sm"
+                onClick={() => patchMutation.mutate({ archived: true })}
+              >
+                Archive Lead
+              </Button>
+            </div>
 
             {user?.role !== "EXECUTIVE" && usersData && (
               <Select
