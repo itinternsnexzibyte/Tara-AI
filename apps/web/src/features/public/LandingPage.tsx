@@ -196,10 +196,6 @@ export function LandingPage() {
                 Business, English &amp; Telugu AI voice agent, Kanban CRM, and live analytics.
               </p>
 
-              <p className="tara-fade-up tara-delay-2 font-telugu text-[15px] text-[#D0D1DB]/85">
-                తెలుగు మరియు ఇంగ్లీష్‌లో మాట్లాడే తార AI సేల్స్ అసిస్టెంట్ — రియల్ ఎస్టేట్ లీడ్స్ నుండి సైట్ విజిట్ వరకు పూర్తి ఆటోమేషన్.
-              </p>
-
               <div className="tara-fade-up tara-delay-3 flex flex-wrap items-center gap-3 pt-1">
                 {user ? (
                   <>

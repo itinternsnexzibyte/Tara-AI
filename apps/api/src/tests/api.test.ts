@@ -98,4 +98,22 @@ describe("Tara API integration tests", () => {
 
     await prisma.conversation.delete({ where: { id: sessionId } });
   });
+
+  it("advances smoothly through Saturday -> Sunday 11 AM without repeating questions", async () => {
+    const sessionId = `sess_flow_${Date.now()}`;
+    const r1 = await request(app)
+      .post(`/api/chat/sessions/${sessionId}/messages`)
+      .send({ content: "Saturday" });
+    expect(r1.status).toBe(200);
+
+    const r2 = await request(app)
+      .post(`/api/chat/sessions/${sessionId}/messages`)
+      .send({ content: "Sunday 11 AM" });
+    expect(r2.status).toBe(200);
+    expect(r2.body.reply).not.toBe(r1.body.reply);
+    expect(r2.body.reply.toLowerCase()).toContain("sunday 11 am");
+    expect(r2.body.reply.toLowerCase()).toContain("mobile number");
+
+    await prisma.conversation.delete({ where: { id: sessionId } });
+  });
 });
