@@ -383,8 +383,13 @@ export async function processSignedWebhook(input: {
   }
 
   const eventId =
-    String(input.payload.id || input.payload.eventId || "") ||
-    `${input.provider}:${Date.now()}`;
+    String(
+      input.payload.MessageSid ||
+        input.payload.SmsSid ||
+        input.payload.id ||
+        input.payload.eventId ||
+        ""
+    ) || `${input.provider}:${Date.now()}`;
 
   const existing = await prisma.webhookEvent.findUnique({
     where: { providerEventId: eventId },
@@ -402,6 +407,46 @@ export async function processSignedWebhook(input: {
       status: "PROCESSED",
     },
   });
+
+  // Persist inbound Twilio SMS / WhatsApp replies & handle STOP opt-outs
+  const rawFrom = typeof input.payload.From === "string" ? input.payload.From.trim() : "";
+  const rawBodyText = typeof input.payload.Body === "string" ? input.payload.Body.trim() : "";
+  if (rawFrom && rawBodyText) {
+    const isWhatsApp = rawFrom.startsWith("whatsapp:");
+    const phone = rawFrom.replace(/^whatsapp:/i, "");
+    const channel = isWhatsApp ? "WHATSAPP" : "SMS";
+
+    const lead = await prisma.lead.findFirst({ where: { phone } });
+    if (lead) {
+      let conv = await prisma.conversation.findFirst({
+        where: { leadId: lead.id, channel },
+      });
+      if (!conv) {
+        conv = await prisma.conversation.create({
+          data: { leadId: lead.id, projectId: lead.projectId, channel, status: "ACTIVE" },
+        });
+      }
+      await prisma.message.create({
+        data: {
+          conversationId: conv.id,
+          sender: "USER",
+          content: rawBodyText,
+          providerId: eventId,
+        },
+      });
+      if (/^(stop|unsubscribe|cancel|quit)$/i.test(rawBodyText)) {
+        await prisma.lead.update({ where: { id: lead.id }, data: { optedOut: true } });
+        await prisma.activity.create({
+          data: {
+            leadId: lead.id,
+            type: "OPT_OUT",
+            actor: "Webhook",
+            payloadJson: JSON.stringify({ channel, reason: rawBodyText }),
+          },
+        });
+      }
+    }
+  }
 
   return { duplicate: false, eventId: event.providerEventId };
 }

@@ -29,6 +29,7 @@ const sendWhatsAppSchema = z.object({
   leadId: z.string().min(1),
   message: z.string().trim().min(2).max(2000),
   templateName: z.string().trim().max(80).optional(),
+  channel: z.enum(["WHATSAPP", "SMS"]).default("WHATSAPP"),
 });
 
 const aiAgentConfigSchema = z.object({
@@ -236,16 +237,19 @@ tdsRouter.post(
       twilioWhatsAppFrom: env.TWILIO_WHATSAPP_FROM,
       twilioDefaultContentSid: env.TWILIO_CONTENT_SID,
     });
-    const sendResult = await wa.sendText(lead.phone, input.message, {
-      contentSid: input.templateName?.startsWith("HX") ? input.templateName : undefined,
-    });
+    const sendResult =
+      input.channel === "SMS"
+        ? await wa.sendSms(lead.phone, input.message)
+        : await wa.sendText(lead.phone, input.message, {
+            contentSid: input.templateName?.startsWith("HX") ? input.templateName : undefined,
+          });
 
     let conv = await prisma.conversation.findFirst({
-      where: { leadId: lead.id, channel: "WHATSAPP" },
+      where: { leadId: lead.id, channel: input.channel },
     });
     if (!conv) {
       conv = await prisma.conversation.create({
-        data: { leadId: lead.id, projectId: lead.projectId, channel: "WHATSAPP", status: "ACTIVE" },
+        data: { leadId: lead.id, projectId: lead.projectId, channel: input.channel, status: "ACTIVE" },
       });
     }
 
@@ -261,9 +265,13 @@ tdsRouter.post(
     await prisma.activity.create({
       data: {
         leadId: lead.id,
-        type: "WHATSAPP_MESSAGE",
+        type: input.channel === "SMS" ? "SMS_MESSAGE" : "WHATSAPP_MESSAGE",
         actor: req.user!.name,
-        payloadJson: JSON.stringify({ status: sendResult.status, preview: input.message.slice(0, 80) }),
+        payloadJson: JSON.stringify({
+          channel: input.channel,
+          status: sendResult.status,
+          preview: input.message.slice(0, 80),
+        }),
       },
     });
 

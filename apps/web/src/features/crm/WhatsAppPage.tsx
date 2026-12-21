@@ -30,6 +30,7 @@ const WHATSAPP_TEMPLATES = [
 export function WhatsAppPage() {
   const qc = useQueryClient();
   const [selectedLeadId, setSelectedLeadId] = useState("");
+  const [channel, setChannel] = useState<"WHATSAPP" | "SMS">("WHATSAPP");
   const [templateId, setTemplateId] = useState(WHATSAPP_TEMPLATES[0]!.id);
   const [message, setMessage] = useState(WHATSAPP_TEMPLATES[0]!.body);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
@@ -74,13 +75,15 @@ export function WhatsAppPage() {
           leadId: selectedLeadId || leads?.items.find((l) => !l.optedOut)?.id,
           message,
           templateName: templateId,
+          channel,
         }),
       }),
     onSuccess: (res) => {
+      const label = channel === "SMS" ? "SMS" : "WhatsApp message";
       setStatusNotice(
         res.provider.status === "SENT"
-          ? "WhatsApp message sent via Official Cloud API and logged to timeline."
-          : `Message logged (${res.provider.status}): ${res.provider.error || "Configure WHATSAPP_TOKEN & WHATSAPP_PHONE_ID in .env for live dispatch."}`
+          ? `${label} sent via Twilio and logged to timeline.`
+          : `${label} logged (${res.provider.status}): ${res.provider.error || "Configure Twilio or Meta credentials in .env for live dispatch."}`
       );
       qc.invalidateQueries({ queryKey: ["crm-wa-conversations"] });
     },
@@ -89,7 +92,9 @@ export function WhatsAppPage() {
 
   if (isLoading) return <Skeleton className="h-72" />;
 
-  const waConversations = (conversations?.items ?? []).filter((c) => c.channel === "WHATSAPP");
+  const waConversations = (conversations?.items ?? []).filter(
+    (c) => c.channel === "WHATSAPP" || c.channel === "SMS"
+  );
 
   return (
     <div className="space-y-6">
@@ -121,6 +126,15 @@ export function WhatsAppPage() {
             <MessageCircle className="h-5 w-5 text-[#0F4C45]" />
             <h2 className="text-[18px] font-bold text-[#0A302C]">Send approved template</h2>
           </div>
+
+          <Select
+            label="Delivery channel"
+            value={channel}
+            onChange={(e) => setChannel(e.target.value as "WHATSAPP" | "SMS")}
+          >
+            <option value="WHATSAPP">WhatsApp (Twilio / Meta Cloud API)</option>
+            <option value="SMS">SMS (Twilio Programmable SMS)</option>
+          </Select>
 
           <Select
             label="Recipient lead (consent-checked)"
@@ -165,31 +179,36 @@ export function WhatsAppPage() {
               rightIcon={<Send className="h-4 w-4" />}
               onClick={() => sendMutation.mutate()}
             >
-              Send WhatsApp
+              {channel === "SMS" ? "Send SMS" : "Send WhatsApp"}
             </Button>
           </div>
         </Card>
 
         {/* Conversation History */}
         <Card className="lg:col-span-6 space-y-4">
-          <h2 className="text-[18px] font-bold text-[#0A302C]">WhatsApp Conversation History</h2>
+          <h2 className="text-[18px] font-bold text-[#0A302C]">WhatsApp & SMS History</h2>
           <p className="text-[12px] font-mono text-[#52635F]">
-            Webhook intake: POST /api/webhooks/whatsapp (HMAC-SHA256 verified)
+            Webhook intake: POST /api/webhooks/whatsapp (JSON & Twilio form-encoded)
           </p>
 
           {waConversations.length === 0 ? (
             <EmptyState
-              title="No WhatsApp conversations logged yet"
-              description="Send a template on the left or connect your Meta WhatsApp Business webhook to record live threads."
+              title="No WhatsApp or SMS conversations logged yet"
+              description="Send a WhatsApp template or SMS on the left, or connect your Twilio webhook to record live threads."
             />
           ) : (
             <div className="space-y-3 max-h-[380px] overflow-y-auto">
               {waConversations.map((conv) => (
                 <div key={conv.id} className="rounded-[10px] border border-[#D5DDD9] p-3.5">
-                  <div className="flex items-center justify-between">
-                    <p className="text-[14px] font-bold text-[#0A302C]">
-                      {conv.lead?.name || "Customer"}
-                    </p>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <p className="text-[14px] font-bold text-[#0A302C]">
+                        {conv.lead?.name || "Customer"}
+                      </p>
+                      <Badge tone={conv.channel === "SMS" ? "neutral" : "teal"}>
+                        {conv.channel}
+                      </Badge>
+                    </div>
                     <span className="text-[12px] text-[#52635F]">{conv.lead?.phone}</span>
                   </div>
                   <div className="mt-2 space-y-1.5">

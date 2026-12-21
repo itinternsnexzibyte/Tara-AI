@@ -36,6 +36,15 @@ export function createApp() {
       },
     })
   );
+  app.use(
+    express.urlencoded({
+      extended: false,
+      limit: "2mb",
+      verify: (req, _res, buf) => {
+        (req as unknown as { rawBody?: string }).rawBody = buf.toString("utf8");
+      },
+    })
+  );
 
   app.get("/api/health", async (_req, res) => {
     try {

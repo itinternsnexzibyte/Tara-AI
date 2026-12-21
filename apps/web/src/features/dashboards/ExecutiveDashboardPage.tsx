@@ -84,6 +84,7 @@ export function ExecutiveDashboardPage() {
   const [noteLead, setNoteLead] = useState<ExecLead | null>(null);
   const [noteText, setNoteText] = useState("");
   const [waLead, setWaLead] = useState<ExecLead | null>(null);
+  const [waChannel, setWaChannel] = useState<"WHATSAPP" | "SMS">("WHATSAPP");
   const [waText, setWaText] = useState("");
   const [visitLead, setVisitLead] = useState<ExecLead | null>(null);
   const [visitSlot, setVisitSlot] = useState(() =>
@@ -138,16 +139,17 @@ export function ExecutiveDashboardPage() {
       if (!waLead.hasConsent) throw new Error("Customer consent is required before messaging.");
       return apiFetch<{ provider: { status: string; error?: string } }>("/api/whatsapp/send", {
         method: "POST",
-        body: JSON.stringify({ leadId: waLead.id, message: waText }),
+        body: JSON.stringify({ leadId: waLead.id, message: waText, channel: waChannel }),
       });
     },
     onSuccess: (res) => {
+      const label = waChannel === "SMS" ? "SMS" : "WhatsApp";
       setWaLead(null);
       setWaText("");
       setNotice(
         res.provider.status === "SENT"
-          ? "WhatsApp message sent and logged."
-          : `WhatsApp logged (${res.provider.status}): ${res.provider.error || "Check provider config."}`
+          ? `${label} message sent and logged.`
+          : `${label} logged (${res.provider.status}): ${res.provider.error || "Check provider config."}`
       );
       refreshAll();
     },
@@ -551,11 +553,11 @@ export function ExecutiveDashboardPage() {
         </form>
       </Dialog>
 
-      {/* Send WhatsApp Dialog */}
+      {/* Send WhatsApp / SMS Dialog */}
       <Dialog
         open={Boolean(waLead)}
         onClose={() => setWaLead(null)}
-        title={`Send WhatsApp — ${waLead?.name ?? ""}`}
+        title={`Send ${waChannel === "SMS" ? "SMS" : "WhatsApp"} — ${waLead?.name ?? ""}`}
       >
         <form
           className="space-y-4"
@@ -564,6 +566,22 @@ export function ExecutiveDashboardPage() {
             sendWhatsApp.mutate();
           }}
         >
+          <div className="flex gap-2">
+            {(["WHATSAPP", "SMS"] as const).map((ch) => (
+              <button
+                key={ch}
+                type="button"
+                onClick={() => setWaChannel(ch)}
+                className={`rounded-[8px] px-3 py-1.5 text-[12px] font-semibold transition-colors ${
+                  waChannel === ch
+                    ? "bg-[var(--brand-primary)] text-white"
+                    : "border border-[var(--border-default)] text-[var(--text-secondary)]"
+                }`}
+              >
+                {ch === "SMS" ? "SMS (Twilio)" : "WhatsApp"}
+              </button>
+            ))}
+          </div>
           <Textarea
             label="Message (consent & opt-out checked)"
             required
@@ -575,7 +593,7 @@ export function ExecutiveDashboardPage() {
               Cancel
             </Button>
             <Button type="submit" loading={sendWhatsApp.isPending}>
-              Send WhatsApp
+              {waChannel === "SMS" ? "Send SMS" : "Send WhatsApp"}
             </Button>
           </div>
         </form>

@@ -10,6 +10,7 @@ export interface WhatsAppAdapter {
   isConfigured(): boolean;
   providerName(): "twilio" | "meta" | "none";
   sendText(toE164: string, body: string, options?: { contentSid?: string }): Promise<WhatsAppSendResult>;
+  sendSms(toE164: string, body: string): Promise<WhatsAppSendResult>;
 }
 
 export function createWhatsAppAdapter(config: {
@@ -120,6 +121,55 @@ export function createWhatsAppAdapter(config: {
         status: "PROVIDER_NOT_CONFIGURED",
         error:
           "WhatsApp provider is not configured. Set Twilio (TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_WHATSAPP_FROM) or Meta Cloud API credentials in .env.",
+      };
+    },
+
+    async sendSms(toE164: string, body: string): Promise<WhatsAppSendResult> {
+      if (!hasTwilio) {
+        return {
+          configured: false,
+          status: "PROVIDER_NOT_CONFIGURED",
+          error:
+            "Twilio SMS is not configured. Set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, and TWILIO_WHATSAPP_FROM in .env.",
+        };
+      }
+
+      const toFormatted = toE164.replace(/^whatsapp:/i, "");
+      const fromFormatted = twilioFrom.replace(/^whatsapp:/i, "");
+
+      const form = new URLSearchParams();
+      form.set("To", toFormatted);
+      form.set("From", fromFormatted);
+      form.set("Body", body);
+
+      const basic = Buffer.from(`${twilioSid}:${twilioToken}`).toString("base64");
+      const res = await fetch(
+        `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(twilioSid)}/Messages.json`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Basic ${basic}`,
+            "Content-Type": "application/x-www-form-urlencoded",
+          },
+          body: form.toString(),
+        }
+      );
+
+      const text = await res.text();
+      if (!res.ok) {
+        return {
+          configured: true,
+          provider: "twilio",
+          status: "FAILED",
+          error: `Twilio SMS error (${res.status}): ${text.slice(0, 240)}`,
+        };
+      }
+      const data = JSON.parse(text) as { sid?: string };
+      return {
+        configured: true,
+        provider: "twilio",
+        status: "SENT",
+        providerMessageId: data.sid,
       };
     },
   };
