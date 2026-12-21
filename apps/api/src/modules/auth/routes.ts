@@ -23,10 +23,11 @@ const registerSchema = z.object({
 const COOKIE_NAME = "tara_refresh";
 
 function cookieOptions() {
+  const isProd = env.NODE_ENV === "production";
   return {
     httpOnly: true,
-    sameSite: "lax" as const,
-    secure: env.NODE_ENV === "production",
+    sameSite: (isProd ? "none" : "lax") as "none" | "lax",
+    secure: isProd,
     path: "/api/auth",
     maxAge: 7 * 24 * 60 * 60 * 1000,
   };
