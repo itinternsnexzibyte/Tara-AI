@@ -229,8 +229,14 @@ tdsRouter.post(
     const wa = createWhatsAppAdapter({
       token: env.WHATSAPP_TOKEN,
       phoneId: env.WHATSAPP_PHONE_ID,
+      twilioAccountSid: env.TWILIO_ACCOUNT_SID,
+      twilioAuthToken: env.TWILIO_AUTH_TOKEN,
+      twilioWhatsAppFrom: env.TWILIO_WHATSAPP_FROM,
+      twilioDefaultContentSid: env.TWILIO_CONTENT_SID,
     });
-    const sendResult = await wa.sendText(lead.phone, input.message);
+    const sendResult = await wa.sendText(lead.phone, input.message, {
+      contentSid: input.templateName?.startsWith("HX") ? input.templateName : undefined,
+    });
 
     let conv = await prisma.conversation.findFirst({
       where: { leadId: lead.id, channel: "WHATSAPP" },
@@ -269,7 +275,14 @@ tdsRouter.get(
   requireAuth,
   asyncHandler(async (_req, res) => {
     const llm = createLlmAdapter({ apiKey: env.LLM_API_KEY, model: env.LLM_MODEL });
-    const wa = createWhatsAppAdapter({ token: env.WHATSAPP_TOKEN, phoneId: env.WHATSAPP_PHONE_ID });
+    const wa = createWhatsAppAdapter({
+      token: env.WHATSAPP_TOKEN,
+      phoneId: env.WHATSAPP_PHONE_ID,
+      twilioAccountSid: env.TWILIO_ACCOUNT_SID,
+      twilioAuthToken: env.TWILIO_AUTH_TOKEN,
+      twilioWhatsAppFrom: env.TWILIO_WHATSAPP_FROM,
+      twilioDefaultContentSid: env.TWILIO_CONTENT_SID,
+    });
     const voice = createVoiceAdapter({ apiKey: env.VOICE_API_KEY });
 
     res.json({
