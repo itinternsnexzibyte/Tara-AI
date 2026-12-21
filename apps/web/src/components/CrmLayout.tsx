@@ -1,0 +1,226 @@
+import React, { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Link, NavLink, Navigate, Outlet } from "react-router-dom";
+import {
+  BarChart3,
+  Bell,
+  BookOpen,
+  Building2,
+  CalendarCheck,
+  Clock,
+  Kanban,
+  LayoutDashboard,
+  LogOut,
+  Megaphone,
+  Menu,
+  MessageCircle,
+  Mic,
+  PhoneCall,
+  ReceiptIndianRupee,
+  Settings,
+  UserCog,
+  Users,
+  X,
+} from "lucide-react";
+import { Skeleton } from "@tara/ui";
+import { useAuth } from "../context/AuthContext.js";
+import { apiFetch } from "../lib/api.js";
+
+const navItems = [
+  { to: "/crm", label: "Overview", icon: LayoutDashboard, end: true },
+  { to: "/crm/leads", label: "Leads", icon: Users },
+  { to: "/crm/pipeline", label: "Pipeline", icon: Kanban },
+  { to: "/crm/voice-agent", label: "Tara Voice AI", icon: Mic },
+  { to: "/crm/whatsapp", label: "WhatsApp", icon: MessageCircle },
+  { to: "/crm/calls", label: "Call Logs", icon: PhoneCall },
+  { to: "/crm/follow-ups", label: "Follow-ups", icon: Clock },
+  { to: "/crm/site-visits", label: "Site visits", icon: CalendarCheck },
+  { to: "/crm/marketing", label: "Marketing", icon: Megaphone },
+  { to: "/crm/sales", label: "Sales", icon: ReceiptIndianRupee },
+  { to: "/crm/properties", label: "Properties", icon: Building2 },
+  { to: "/crm/knowledge", label: "AI Knowledge", icon: BookOpen },
+  { to: "/crm/reports", label: "Reports", icon: BarChart3 },
+  { to: "/crm/users", label: "Team", icon: UserCog },
+  { to: "/crm/settings", label: "Settings", icon: Settings },
+];
+
+export function CrmLayout() {
+  const { user, loading, logout } = useAuth();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+
+  const { data: notifications } = useQuery({
+    queryKey: ["crm-notifications"],
+    queryFn: () =>
+      apiFetch<{
+        count: number;
+        items: Array<{ id: string; title: string; subtitle: string; href: string }>;
+      }>("/api/notifications"),
+    enabled: Boolean(user),
+    refetchInterval: 30_000,
+  });
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#F6F7F4] p-8">
+        <div className="w-full max-w-md space-y-4">
+          <Skeleton className="h-10 w-48" />
+          <Skeleton className="h-32 w-full" />
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <Navigate to="/crm/login" replace />;
+  }
+
+  return (
+    <div className="min-h-screen flex bg-[#F6F7F4] text-[#17211F]">
+      {/* Mobile overlay */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-[#0A302C]/50 lg:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
+      {/* Deep teal sidebar matching spec page 5 */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 flex w-[240px] flex-col bg-[#0A302C] text-white transition-transform duration-150 lg:static lg:translate-x-0 ${
+          sidebarOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
+        <div className="flex h-[68px] items-center justify-between px-5 border-b border-white/10">
+          <Link to="/crm" className="font-display text-[20px] font-semibold tracking-[-0.01em] text-white">
+            Tara CRM
+          </Link>
+          <button
+            type="button"
+            className="lg:hidden flex h-9 w-9 items-center justify-center rounded-[8px] text-white/80 hover:bg-white/10"
+            onClick={() => setSidebarOpen(false)}
+            aria-label="Close navigation"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <nav className="flex-1 space-y-1 px-3 py-4 overflow-y-auto" aria-label="CRM navigation">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                onClick={() => setSidebarOpen(false)}
+                className={({ isActive }) =>
+                  `flex items-center gap-3 rounded-[8px] px-3 py-2.5 text-[14px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8863B] ${
+                    isActive
+                      ? "bg-[#0F4C45] text-white font-bold"
+                      : "text-[#DDE8E2]/80 hover:bg-white/10 hover:text-white"
+                  }`
+                }
+              >
+                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{item.label}</span>
+              </NavLink>
+            );
+          })}
+        </nav>
+
+        <div className="border-t border-white/10 p-4 space-y-3">
+          <div>
+            <p className="text-[14px] font-bold text-white truncate">{user.name}</p>
+            <p className="text-[12px] text-[#DDE8E2]/70">{user.role}</p>
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <Link
+              to="/"
+              className="text-[12px] font-medium text-[#DDE8E2]/80 hover:text-white underline underline-offset-2"
+            >
+              Public site
+            </Link>
+            <button
+              type="button"
+              onClick={() => logout()}
+              className="inline-flex items-center gap-1.5 rounded-[8px] px-2.5 py-1.5 text-[12px] font-medium text-[#DDE8E2] hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8863B]"
+            >
+              <LogOut className="h-3.5 w-3.5" /> Sign out
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      {/* Main workspace */}
+      <div className="flex flex-1 flex-col min-w-0">
+        <header className="sticky top-0 z-30 flex h-[60px] items-center justify-between border-b border-[#D5DDD9] bg-white px-4 lg:px-8">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Open menu"
+              className="lg:hidden flex h-11 w-11 items-center justify-center rounded-[8px] border border-[#D5DDD9] text-[#0A302C]"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+            <span className="lg:hidden font-display text-[18px] font-semibold text-[#0A302C]">
+              Tara CRM
+            </span>
+            <span className="hidden lg:inline text-[13px] text-[#52635F]">
+              Signed in as <strong className="text-[#0A302C]">{user.name}</strong> ({user.role})
+            </span>
+          </div>
+
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setNotifOpen((v) => !v)}
+              aria-label="Open notifications"
+              className="relative flex h-11 w-11 items-center justify-center rounded-[8px] border border-[#D5DDD9] text-[#0A302C] hover:bg-[#F6F7F4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8863B]"
+            >
+              <Bell className="h-5 w-5" />
+              {(notifications?.count ?? 0) > 0 && (
+                <span className="absolute -right-1 -top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#B8863B] px-1 text-[11px] font-bold text-[#17211F]">
+                  {notifications!.count}
+                </span>
+              )}
+            </button>
+
+            {notifOpen && (
+              <div
+                className="absolute right-0 mt-2 w-80 rounded-[14px] border border-[#D5DDD9] bg-white p-3 z-50"
+                style={{ boxShadow: "var(--tara-shadow-popover)" }}
+              >
+                <p className="px-2 py-1 text-[13px] font-bold text-[#0A302C]">
+                  Live alerts ({notifications?.count ?? 0})
+                </p>
+                <div className="mt-1 max-h-72 overflow-y-auto divide-y divide-[#D5DDD9]">
+                  {!notifications?.items.length ? (
+                    <p className="p-3 text-[13px] text-[#52635F]">No pending alerts.</p>
+                  ) : (
+                    notifications.items.map((n) => (
+                      <Link
+                        key={n.id}
+                        to={n.href}
+                        onClick={() => setNotifOpen(false)}
+                        className="block rounded-[8px] px-2 py-2.5 hover:bg-[#F6F7F4]"
+                      >
+                        <p className="text-[13px] font-semibold text-[#0A302C]">{n.title}</p>
+                        <p className="text-[12px] text-[#52635F]">{n.subtitle}</p>
+                      </Link>
+                    ))
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        </header>
+
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1360px] w-full mx-auto">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+}

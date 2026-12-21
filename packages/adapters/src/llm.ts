@@ -1,0 +1,90 @@
+export interface LlmMessage {
+  role: "system" | "user" | "assistant";
+  content: string;
+}
+
+export interface LlmCompletionResult {
+  content: string;
+  provider: "openai-compatible" | "deterministic-grounded";
+  model: string;
+}
+
+export interface LlmAdapter {
+  isConfigured(): boolean;
+  complete(messages: LlmMessage[]): Promise<LlmCompletionResult>;
+  embed(text: string): Promise<number[] | null>;
+}
+
+export function cosineSimilarity(a: number[], b: number[]): number {
+  if (a.length === 0 || a.length !== b.length) return 0;
+  let dot = 0;
+  let magA = 0;
+  let magB = 0;
+  for (let i = 0; i < a.length; i++) {
+    dot += a[i]! * b[i]!;
+    magA += a[i]! * a[i]!;
+    magB += b[i]! * b[i]!;
+  }
+  const denom = Math.sqrt(magA) * Math.sqrt(magB);
+  return denom === 0 ? 0 : dot / denom;
+}
+
+export function createLlmAdapter(config: {
+  apiKey?: string;
+  baseUrl?: string;
+  model?: string;
+  embeddingModel?: string;
+}): LlmAdapter {
+  const apiKey = config.apiKey?.trim() ?? "";
+  const baseUrl = (config.baseUrl?.trim() || "https://api.openai.com/v1").replace(/\/$/, "");
+  const model = config.model?.trim() || "gpt-4o-mini";
+  const embeddingModel = config.embeddingModel?.trim() || "text-embedding-3-small";
+
+  return {
+    isConfigured: () => Boolean(apiKey),
+    async embed(text: string): Promise<number[] | null> {
+      if (!apiKey) return null;
+      const res = await fetch(`${baseUrl}/embeddings`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({ model: embeddingModel, input: text.slice(0, 8000) }),
+      });
+      if (!res.ok) return null;
+      const data = (await res.json()) as { data?: Array<{ embedding?: number[] }> };
+      return data.data?.[0]?.embedding ?? null;
+    },
+    async complete(messages: LlmMessage[]): Promise<LlmCompletionResult> {
+      if (!apiKey) {
+        throw new Error("LLM_API_KEY is not configured");
+      }
+      const res = await fetch(`${baseUrl}/chat/completions`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          model,
+          messages,
+          temperature: 0.2,
+          max_tokens: 400,
+        }),
+      });
+      if (!res.ok) {
+        const text = await res.text();
+        throw new Error(`LLM provider error (${res.status}): ${text.slice(0, 200)}`);
+      }
+      const data = (await res.json()) as {
+        choices?: Array<{ message?: { content?: string } }>;
+      };
+      const content = data.choices?.[0]?.message?.content?.trim();
+      if (!content) {
+        throw new Error("LLM provider returned empty response");
+      }
+      return { content, provider: "openai-compatible", model };
+    },
+  };
+}

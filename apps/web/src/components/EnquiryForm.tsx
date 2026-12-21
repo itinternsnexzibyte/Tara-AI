@@ -1,0 +1,230 @@
+import React, { useState } from "react";
+import { CheckCircle2 } from "lucide-react";
+import { Button, Input, Select, Textarea } from "@tara/ui";
+import { apiFetch, ApiClientError } from "../lib/api.js";
+
+export interface EnquiryFormProps {
+  projectId?: string;
+  projectName?: string;
+  defaultLocation?: string;
+  onSuccess?: () => void;
+}
+
+export function EnquiryForm({
+  projectId,
+  projectName,
+  defaultLocation = "",
+  onSuccess,
+}: EnquiryFormProps) {
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [preferredLocation, setPreferredLocation] = useState(defaultLocation);
+  const [configuration, setConfiguration] = useState("3 BHK");
+  const [budgetText, setBudgetText] = useState("₹60–80 lakh");
+  const [timeline, setTimeline] = useState("Within 3 months");
+  const [preferredVisitDate, setPreferredVisitDate] = useState("");
+  const [message, setMessage] = useState("");
+  const [consent, setConsent] = useState(false);
+
+  const [submitting, setSubmitting] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [submitted, setSubmitted] = useState<{ leadId: string; merged: boolean } | null>(null);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const errs: Record<string, string> = {};
+    if (name.trim().length < 2) errs.name = "Please enter your full name.";
+    if (phone.replace(/\D/g, "").length < 10) errs.phone = "Enter a valid 10-digit mobile number.";
+    if (!consent) errs.consentGranted = "Please confirm communication consent to submit.";
+
+    if (Object.keys(errs).length > 0) {
+      setFieldErrors(errs);
+      return;
+    }
+
+    setFieldErrors({});
+    setFormError(null);
+    setSubmitting(true);
+
+    try {
+      const res = await apiFetch<{ lead: { id: string }; merged: boolean }>(
+        "/api/public/enquiries",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            name: name.trim(),
+            phone: phone.trim(),
+            email: email.trim(),
+            projectId,
+            preferredLocation: preferredLocation.trim() || undefined,
+            configuration,
+            budgetText,
+            timeline,
+            preferredVisitDate: preferredVisitDate || undefined,
+            message: message.trim() || undefined,
+            consentGranted: true,
+          }),
+        }
+      );
+      setSubmitted({ leadId: res.lead.id, merged: res.merged });
+      onSuccess?.();
+    } catch (err) {
+      if (err instanceof ApiClientError) {
+        setFormError(err.message);
+        if (err.fields) setFieldErrors(err.fields);
+      } else {
+        setFormError("Unable to submit enquiry. Please try again.");
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  if (submitted) {
+    return (
+      <div className="rounded-[14px] border border-[#C8DBD0] bg-[#DDE8E2]/50 p-6 text-center">
+        <CheckCircle2 className="mx-auto h-10 w-10 text-[#0F4C45]" />
+        <h3 className="mt-3 font-display text-[22px] font-semibold text-[#0A302C]">
+          Enquiry received
+        </h3>
+        <p className="mt-2 text-[14px] text-[#52635F]">
+          {submitted.merged
+            ? "We updated your existing enquiry with your latest preferences. Our sales team will follow up shortly."
+            : "Thank you! Your enquiry has been recorded with your consent. Our team will reach out in English or Telugu."}
+        </p>
+        <p className="mt-2 text-[12px] font-medium text-[#0F4C45]">
+          Reference ID: {submitted.leadId.slice(0, 10)}
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      {projectName && (
+        <div className="rounded-[8px] bg-[#DDE8E2]/60 px-3.5 py-2.5 text-[14px] font-medium text-[#0A302C]">
+          Enquiring about: <span className="font-bold">{projectName}</span>
+        </div>
+      )}
+
+      {formError && (
+        <div role="alert" className="rounded-[8px] border border-[#F6C8C3] bg-[#FDECEA] px-3.5 py-2.5 text-[14px] text-[#B23A32]">
+          {formError}
+        </div>
+      )}
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Input
+          label="Full name"
+          required
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Ravi Kumar"
+          error={fieldErrors.name}
+        />
+        <Input
+          label="Mobile number"
+          required
+          type="tel"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          placeholder="98480 12345"
+          error={fieldErrors.phone}
+        />
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Input
+          label="Email (optional)"
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="ravi@example.com"
+          error={fieldErrors.email}
+        />
+        <Input
+          label="Preferred location"
+          value={preferredLocation}
+          onChange={(e) => setPreferredLocation(e.target.value)}
+          placeholder="Narapally, Ghatkesar, Kompally..."
+        />
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Select
+          label="Configuration"
+          value={configuration}
+          onChange={(e) => setConfiguration(e.target.value)}
+        >
+          <option value="2 BHK">2 BHK apartment</option>
+          <option value="3 BHK">3 BHK apartment</option>
+          <option value="Open plot">Open plot</option>
+          <option value="4 BHK Villa">4 BHK villa</option>
+        </Select>
+
+        <Select
+          label="Budget"
+          value={budgetText}
+          onChange={(e) => setBudgetText(e.target.value)}
+        >
+          <option value="₹25–45 lakh">₹25–45 lakh</option>
+          <option value="₹45–60 lakh">₹45–60 lakh</option>
+          <option value="₹60–80 lakh">₹60–80 lakh</option>
+          <option value="₹80 lakh–1.2 crore">₹80 lakh–1.2 crore</option>
+          <option value="₹1.2–2 crore">₹1.2–2 crore</option>
+        </Select>
+
+        <Select
+          label="Purchase timeline"
+          value={timeline}
+          onChange={(e) => setTimeline(e.target.value)}
+        >
+          <option value="Immediate">Immediate</option>
+          <option value="Within 3 months">Within 3 months</option>
+          <option value="3–6 months">3–6 months</option>
+          <option value="Just exploring">Just exploring</option>
+        </Select>
+      </div>
+
+      <Input
+        label="Preferred site visit date (optional)"
+        type="date"
+        value={preferredVisitDate}
+        onChange={(e) => setPreferredVisitDate(e.target.value)}
+      />
+
+      <Textarea
+        label="Notes or questions (optional)"
+        value={message}
+        onChange={(e) => setMessage(e.target.value)}
+        placeholder="Let us know your preferred facing, floor, or language (English / Telugu)."
+      />
+
+      <div className="space-y-1">
+        <label className="flex items-start gap-3 cursor-pointer text-[14px] leading-5 text-[#17211F]">
+          <input
+            type="checkbox"
+            checked={consent}
+            onChange={(e) => setConsent(e.target.checked)}
+            className="mt-0.5 h-5 w-5 rounded border-[#D5DDD9] accent-[#0F4C45] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8863B]"
+          />
+          <span>
+            I consent to Tara Homes contacting me by phone, WhatsApp, or email regarding this
+            enquiry. I can opt out at any time.
+          </span>
+        </label>
+        {fieldErrors.consentGranted && (
+          <p role="alert" className="text-[13px] font-medium text-[#B23A32]">
+            {fieldErrors.consentGranted}
+          </p>
+        )}
+      </div>
+
+      <Button type="submit" size="lg" loading={submitting} className="w-full sm:w-auto">
+        Book a site visit
+      </Button>
+    </form>
+  );
+}

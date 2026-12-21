@@ -1,0 +1,322 @@
+// Local development SQLite schema (identical models to schema.prisma for zero-Docker local dev)
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String         @id @default(cuid())
+  email        String         @unique
+  name         String
+  phone        String?
+  passwordHash String
+  role         String         @default("EXECUTIVE")
+  active       Boolean        @default(true)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  refreshTokens RefreshToken[]
+  ownedLeads    Lead[]         @relation("LeadOwner")
+  followUps     FollowUp[]     @relation("FollowUpOwner")
+  siteVisits    SiteVisit[]    @relation("SiteVisitOwner")
+  auditLogs     AuditLog[]
+}
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Location {
+  id        String    @id @default(cuid())
+  name      String    @unique
+  city      String    @default("Hyderabad")
+  createdAt DateTime  @default(now())
+  projects  Project[]
+}
+
+model Project {
+  id             String           @id @default(cuid())
+  slug           String           @unique
+  name           String
+  locationId     String
+  address        String
+  propertyType   String
+  status         String           @default("ONGOING")
+  approvals      String
+  description    String
+  highlightsJson String           @default("[]")
+  amenitiesJson  String           @default("[]")
+  minPricePaise  Int
+  maxPricePaise  Int
+  minAreaSqft    Int
+  maxAreaSqft    Int
+  configurations String
+  brochureUrl    String?
+  heroTheme      String           @default("lakeview")
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  location        Location         @relation(fields: [locationId], references: [id])
+  units           Unit[]
+  leads           Lead[]
+  siteVisits      SiteVisit[]
+  knowledgeChunks KnowledgeChunk[]
+
+  @@index([locationId])
+  @@index([propertyType, status])
+}
+
+model Unit {
+  id         String   @id @default(cuid())
+  projectId  String
+  number     String
+  config     String
+  floor      Int?
+  areaSqft   Int
+  pricePaise Int
+  facing     String?
+  status     String   @default("AVAILABLE")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, number])
+  @@index([projectId, status])
+}
+
+model Lead {
+  id                String         @id @default(cuid())
+  phone             String
+  name              String
+  email             String?
+  source            String         @default("WEBSITE")
+  campaign          String?
+  stage             String         @default("NEW")
+  score             Int            @default(0)
+  scoreReason       String?
+  projectId         String?
+  preferredLocation String?
+  propertyType      String?
+  configuration     String?
+  budgetText        String?
+  timeline          String?
+  aiSummary         String?
+  optedOut          Boolean        @default(false)
+  ownerId           String?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  project       Project?       @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  owner         User?          @relation("LeadOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  consents      Consent[]
+  activities    Activity[]
+  conversations Conversation[]
+  calls         Call[]
+  followUps     FollowUp[]
+  siteVisits    SiteVisit[]
+
+  @@unique([phone, projectId])
+  @@index([stage])
+  @@index([ownerId])
+  @@index([phone])
+}
+
+model Consent {
+  id        String   @id @default(cuid())
+  leadId    String
+  channel   String
+  granted   Boolean
+  source    String
+  createdAt DateTime @default(now())
+
+  lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([leadId, channel])
+}
+
+model Activity {
+  id          String   @id @default(cuid())
+  leadId      String
+  type        String
+  payloadJson String   @default("{}")
+  actor       String
+  createdAt   DateTime @default(now())
+
+  lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([leadId, createdAt])
+}
+
+model Conversation {
+  id         String    @id @default(cuid())
+  leadId     String?
+  projectId  String?
+  channel    String    @default("WEB_CHAT")
+  providerId String?
+  language   String    @default("en")
+  status     String    @default("ACTIVE")
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  lead     Lead?     @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  messages Message[]
+
+  @@index([leadId])
+}
+
+model Message {
+  id             String   @id @default(cuid())
+  conversationId String
+  sender         String
+  content        String
+  toolCallsJson  String?
+  providerId     String?
+  createdAt      DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+}
+
+model Call {
+  id             String   @id @default(cuid())
+  leadId         String
+  providerCallId String?
+  language       String   @default("en")
+  status         String   @default("QUEUED")
+  durationSec    Int?
+  transcript     String?
+  summary        String?
+  outcome        String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([leadId])
+}
+
+model FollowUp {
+  id        String   @id @default(cuid())
+  leadId    String
+  ownerId   String?
+  title     String
+  channel   String   @default("VOICE")
+  dueAt     DateTime
+  status    String   @default("PENDING")
+  outcome   String?
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  lead  Lead  @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  owner User? @relation("FollowUpOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+
+  @@index([dueAt, status])
+  @@index([leadId])
+}
+
+model SiteVisit {
+  id        String   @id @default(cuid())
+  leadId    String
+  projectId String
+  ownerId   String?
+  slotAt    DateTime
+  status    String   @default("SCHEDULED")
+  outcome   String?
+  feedback  String?
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  lead    Lead    @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  owner   User?   @relation("SiteVisitOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+
+  @@index([slotAt, status])
+  @@index([leadId])
+}
+
+model KnowledgeChunk {
+  id            String   @id @default(cuid())
+  projectId     String
+  title         String
+  category      String
+  text          String
+  embeddingJson String?
+  approved      Boolean  @default(false)
+  version       Int      @default(1)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, approved])
+}
+
+model WebhookEvent {
+  id              String    @id @default(cuid())
+  provider        String
+  providerEventId String    @unique
+  payloadJson     String
+  processedAt     DateTime?
+  status          String    @default("RECEIVED")
+  createdAt       DateTime  @default(now())
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  action     String
+  entityType String
+  entityId   String?
+  detailJson String   @default("{}")
+  createdAt  DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
+
+model Campaign {
+  id          String   @id @default(cuid())
+  name        String
+  channel     String
+  projectId   String?
+  budgetPaise Int      @default(0)
+  status      String   @default("ACTIVE")
+  utmCampaign String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Sale {
+  id          String   @id @default(cuid())
+  leadId      String
+  projectId   String
+  unitId      String?
+  executiveId String?
+  amountPaise Int
+  status      String   @default("BOOKED")
+  notes       String?
+  closedAt    DateTime @default(now())
+  createdAt   DateTime @default(now())
+
+  @@index([leadId])
+  @@index([projectId])
+}

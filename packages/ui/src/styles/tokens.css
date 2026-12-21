@@ -1,0 +1,53 @@
+/* Tara AI Design System Tokens (Section 2 of spec.pdf) */
+:root {
+  --tara-ink: #17211F;
+  --tara-ink-muted: #52635F;
+  --tara-teal-700: #0F4C45;
+  --tara-teal-900: #0A302C;
+  --tara-brass-500: #B8863B;
+  --tara-brass-600: #9C6F2E;
+  --tara-paper: #F6F7F4;
+  --tara-surface: #FFFFFF;
+  --tara-sage-100: #DDE8E2;
+  --tara-sage-200: #C8DBD0;
+  --tara-line: #D5DDD9;
+  --tara-danger: #B23A32;
+  --tara-danger-dark: #8F2C26;
+
+  --tara-font-display: "Lora", Georgia, serif;
+  --tara-font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --tara-font-telugu: "Noto Sans Telugu", "DM Sans", sans-serif;
+
+  --tara-radius-control: 8px;
+  --tara-radius-card: 14px;
+  --tara-radius-chip: 9999px;
+
+  --tara-shadow-popover: 0 12px 32px -8px rgba(10, 48, 44, 0.16), 0 4px 12px -4px rgba(10, 48, 44, 0.08);
+}
+
+html {
+  background-color: var(--tara-paper);
+  color: var(--tara-ink);
+  font-family: var(--tara-font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.font-display {
+  font-family: var(--tara-font-display);
+}
+
+.font-telugu {
+  font-family: var(--tara-font-telugu);
+  line-height: 1.75;
+}
+
+/* Reduced motion support (WCAG 2.2 AA) */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
