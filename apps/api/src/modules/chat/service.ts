@@ -1,7 +1,7 @@
 import { createLlmAdapter } from "@tara/adapters";
 import { prisma } from "@tara/db";
 import { calculateLeadScore, formatPriceInr } from "@tara/shared";
-import { env } from "../../config.js";
+import { env, logger } from "../../config.js";
 
 const SYSTEM_PROMPT_TEMPLATE = `You are TARA AI, an AI sales assistant for Hyderabad Properties. Say you are an AI at the start.
 Reply in the customer's language (English or Telugu). Ask one question at a time.
@@ -234,39 +234,45 @@ export async function handleTaraChatMessage(input: {
     model: env.LLM_MODEL,
   });
 
-  let replyText: string;
+  let replyText = "";
   let suggestedReplies: string[] = [];
 
   if (llm.isConfigured()) {
-    const contextBlock = JSON.stringify({
-      project: project
-        ? {
-            name: project.name,
-            location: project.location.name,
-            approvals: project.approvals,
-            priceRange: `${formatPriceInr(project.minPricePaise)} to ${formatPriceInr(project.maxPricePaise)}`,
-            configurations: project.configurations,
-          }
-        : null,
-      approvedKnowledge: knowledge,
-      liveAvailableUnits: availability,
-    });
+    try {
+      const contextBlock = JSON.stringify({
+        project: project
+          ? {
+              name: project.name,
+              location: project.location.name,
+              approvals: project.approvals,
+              priceRange: `${formatPriceInr(project.minPricePaise)} to ${formatPriceInr(project.maxPricePaise)}`,
+              configurations: project.configurations,
+            }
+          : null,
+        approvedKnowledge: knowledge,
+        liveAvailableUnits: availability,
+      });
 
-    const history = conversation.messages.slice(-8).map((m) => ({
-      role: (m.sender === "CUSTOMER" ? "user" : "assistant") as "user" | "assistant",
-      content: m.content,
-    }));
+      const history = conversation.messages.slice(-8).map((m) => ({
+        role: (m.sender === "CUSTOMER" ? "user" : "assistant") as "user" | "assistant",
+        content: m.content,
+      }));
 
-    const completion = await llm.complete([
-      {
-        role: "system",
-        content: `${SYSTEM_PROMPT_TEMPLATE}\n\nVerified database & approved knowledge (ONLY cite facts from here):\n${contextBlock}`,
-      },
-      ...history,
-      { role: "user", content: input.content },
-    ]);
-    replyText = completion.content;
-  } else {
+      const completion = await llm.complete([
+        {
+          role: "system",
+          content: `${SYSTEM_PROMPT_TEMPLATE}\n\nVerified database & approved knowledge (ONLY cite facts from here):\n${contextBlock}`,
+        },
+        ...history,
+        { role: "user", content: input.content },
+      ]);
+      replyText = completion.content;
+    } catch (err) {
+      logger.warn({ err }, "LLM provider call failed; falling back to grounded DB RAG response");
+    }
+  }
+
+  if (!replyText) {
     // Deterministic grounded RAG response (strictly uses verified DB + approved chunks only)
     const isFirstTurn = conversation.messages.length === 0;
     const introEn = isFirstTurn ? "Hello! I am TARA AI, an AI sales assistant for Hyderabad Properties. " : "";

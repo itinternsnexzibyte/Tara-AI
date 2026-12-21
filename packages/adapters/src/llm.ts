@@ -66,6 +66,7 @@ export function createLlmAdapter(config: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${apiKey}`,
         },
+        signal: AbortSignal.timeout(10_000),
         body: JSON.stringify({
           model,
           messages,
