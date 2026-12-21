@@ -52,6 +52,10 @@ leadsRouter.get(
       stage: req.query.stage as string | undefined,
       source: req.query.source as string | undefined,
       ownerId: req.query.ownerId as string | undefined,
+      projectId: req.query.projectId as string | undefined,
+      from: req.query.from as string | undefined,
+      to: req.query.to as string | undefined,
+      temperature: req.query.temperature as string | undefined,
       search: req.query.search as string | undefined,
     });
     res.json(data);

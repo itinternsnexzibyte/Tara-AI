@@ -21,6 +21,7 @@
     "db:seed": "pnpm --filter @tara/db seed"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "typescript": "^5.8.2",
     "vitest": "^3.1.1"
   },

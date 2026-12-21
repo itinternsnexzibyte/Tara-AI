@@ -12,14 +12,14 @@ export interface SessionUser {
 interface AuthContextValue {
   user: SessionUser | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<SessionUser>;
   register: (input: {
     name: string;
     email: string;
     phone?: string;
     password: string;
     role?: Role;
-  }) => Promise<void>;
+  }) => Promise<SessionUser>;
   logout: () => Promise<void>;
 }
 
@@ -44,13 +44,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .finally(() => setLoading(false));
   }, []);
 
-  async function login(email: string, password: string) {
+  async function login(email: string, password: string): Promise<SessionUser> {
     const res = await apiFetch<{ accessToken: string; user: SessionUser }>("/api/auth/login", {
       method: "POST",
       body: JSON.stringify({ email, password }),
     });
     setAccessToken(res.accessToken);
     setUser(res.user);
+    return res.user;
   }
 
   async function register(input: {
@@ -59,13 +60,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     phone?: string;
     password: string;
     role?: Role;
-  }) {
+  }): Promise<SessionUser> {
     const res = await apiFetch<{ accessToken: string; user: SessionUser }>("/api/auth/register", {
       method: "POST",
       body: JSON.stringify(input),
     });
     setAccessToken(res.accessToken);
     setUser(res.user);
+    return res.user;
   }
 
   async function logout() {

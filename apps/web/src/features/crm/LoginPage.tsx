@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import { ShieldCheck } from "lucide-react";
 import { Button, Card, Input, TaraLogo } from "@tara/ui";
 import { useAuth } from "../../context/AuthContext.js";
+import { getRoleDashboardPath } from "../../lib/roleRoutes.js";
 
 export function LoginPage() {
   const { user, login } = useAuth();
@@ -13,7 +14,7 @@ export function LoginPage() {
   const [loading, setLoading] = useState(false);
 
   if (user) {
-    return <Navigate to="/crm" replace />;
+    return <Navigate to={getRoleDashboardPath(user.role)} replace />;
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -21,8 +22,8 @@ export function LoginPage() {
     setError(null);
     setLoading(true);
     try {
-      await login(email, password);
-      navigate("/crm", { replace: true });
+      const signedIn = await login(email, password);
+      navigate(getRoleDashboardPath(signedIn.role), { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Sign in failed.");
     } finally {

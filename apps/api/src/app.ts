@@ -10,6 +10,7 @@ import { env } from "./config.js";
 import { errorHandler } from "./middleware/error.js";
 import { authRouter } from "./modules/auth/routes.js";
 import { chatRouter } from "./modules/chat/routes.js";
+import { dashboardRouter } from "./modules/dashboard/routes.js";
 import { leadsRouter } from "./modules/leads/routes.js";
 import { operationsRouter } from "./modules/operations/routes.js";
 import { projectsRouter } from "./modules/projects/routes.js";
@@ -48,6 +49,7 @@ export function createApp() {
   app.use("/uploads", express.static(path.resolve(process.cwd(), "uploads")));
 
   app.use("/api/auth", authRouter);
+  app.use("/api", dashboardRouter);
   app.use("/api", projectsRouter);
   app.use("/api", leadsRouter);
   app.use("/api", chatRouter);

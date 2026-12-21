@@ -15,15 +15,20 @@ model User {
   phone        String?
   passwordHash String
   role         String         @default("EXECUTIVE")
+  managerId    String?
   active       Boolean        @default(true)
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
 
+  manager       User?          @relation("ManagerTeam", fields: [managerId], references: [id], onDelete: SetNull)
+  teamMembers   User[]         @relation("ManagerTeam")
   refreshTokens RefreshToken[]
   ownedLeads    Lead[]         @relation("LeadOwner")
   followUps     FollowUp[]     @relation("FollowUpOwner")
   siteVisits    SiteVisit[]    @relation("SiteVisitOwner")
   auditLogs     AuditLog[]
+
+  @@index([managerId])
 }
 
 model RefreshToken {

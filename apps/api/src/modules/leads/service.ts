@@ -12,6 +12,12 @@ import type { z } from "zod";
 import { logger } from "../../config.js";
 import type { AuthUser } from "../../middleware/auth.js";
 import { AppError } from "../../middleware/error.js";
+import {
+  assertCanAccessLead,
+  assertCanAssignOwner,
+  buildLeadAccessWhere,
+  getManagerTeamIds,
+} from "../access/scope.js";
 
 async function pickRoundRobinExecutive(): Promise<string | null> {
   const execs = await prisma.user.findMany({
@@ -158,16 +164,6 @@ export async function ingestPublicEnquiry(input: z.infer<typeof publicEnquirySch
   return { lead: created, merged: false };
 }
 
-/**
- * RBAC scope: EXECUTIVE sees only their own leads; ADMIN/MANAGER see all.
- */
-function buildVisibilityWhere(user: AuthUser) {
-  if (user.role === "EXECUTIVE") {
-    return { ownerId: user.id };
-  }
-  return {};
-}
-
 export async function listLeads(
   user: AuthUser,
   filters: {
@@ -176,24 +172,72 @@ export async function listLeads(
     stage?: string;
     source?: string;
     ownerId?: string;
+    projectId?: string;
+    from?: string;
+    to?: string;
+    temperature?: string;
     search?: string;
   }
 ) {
-  const where: Record<string, unknown> = { ...buildVisibilityWhere(user) };
-  if (filters.stage && filters.stage !== "ALL") where.stage = filters.stage;
-  if (filters.source && filters.source !== "ALL") where.source = filters.source;
+  const scopeWhere = await buildLeadAccessWhere(user);
+  const andConditions: Record<string, unknown>[] = [];
+  if (Object.keys(scopeWhere).length > 0) andConditions.push(scopeWhere);
+
+  if (filters.stage && filters.stage !== "ALL") andConditions.push({ stage: filters.stage });
+  if (filters.source && filters.source !== "ALL") andConditions.push({ source: filters.source });
+  if (filters.projectId && filters.projectId !== "ALL") {
+    andConditions.push({ projectId: filters.projectId });
+  }
+  if (filters.from || filters.to) {
+    const IST_MS = 5.5 * 60 * 60 * 1000;
+    const range: { gte?: Date; lte?: Date } = {};
+    if (filters.from) {
+      const [y, m, d] = filters.from.split("-").map(Number);
+      if (y && m && d) range.gte = new Date(Date.UTC(y, m - 1, d, 0, 0, 0, 0) - IST_MS);
+    }
+    if (filters.to) {
+      const [y, m, d] = filters.to.split("-").map(Number);
+      if (y && m && d) range.lte = new Date(Date.UTC(y, m - 1, d, 23, 59, 59, 999) - IST_MS);
+    }
+    andConditions.push({ createdAt: range });
+  }
+  if (filters.temperature) {
+    const t = filters.temperature.toLowerCase();
+    if (t === "hot") andConditions.push({ score: { gte: 70 } });
+    else if (t === "warm") andConditions.push({ score: { gte: 40, lt: 70 } });
+    else if (t === "cold") andConditions.push({ score: { lt: 40 } });
+  }
   if (filters.ownerId && filters.ownerId !== "ALL" && user.role !== "EXECUTIVE") {
-    where.ownerId = filters.ownerId;
+    if (filters.ownerId === "UNASSIGNED") {
+      andConditions.push({ ownerId: null });
+    } else {
+      if (user.role === "MANAGER") {
+        const teamIds = await getManagerTeamIds(user.id);
+        if (!teamIds.includes(filters.ownerId)) {
+          throw new AppError(403, "FORBIDDEN", "Cannot filter by an executive outside your team.");
+        }
+      }
+      andConditions.push({ ownerId: filters.ownerId });
+    }
   }
   if (filters.search?.trim()) {
     const q = filters.search.trim();
-    where.OR = [
-      { name: { contains: q } },
-      { phone: { contains: q } },
-      { preferredLocation: { contains: q } },
-      { configuration: { contains: q } },
-    ];
+    andConditions.push({
+      OR: [
+        { name: { contains: q } },
+        { phone: { contains: q } },
+        { preferredLocation: { contains: q } },
+        { configuration: { contains: q } },
+      ],
+    });
   }
+
+  const where =
+    andConditions.length === 0
+      ? {}
+      : andConditions.length === 1
+        ? andConditions[0]!
+        : { AND: andConditions };
 
   const [items, total] = await Promise.all([
     prisma.lead.findMany({
@@ -239,9 +283,7 @@ export async function getLeadById(user: AuthUser, leadId: string) {
   });
 
   if (!lead) throw new AppError(404, "LEAD_NOT_FOUND", "Lead not found.");
-  if (user.role === "EXECUTIVE" && lead.ownerId !== user.id) {
-    throw new AppError(403, "FORBIDDEN", "You can only access leads assigned to you.");
-  }
+  await assertCanAccessLead(user, lead);
   return lead;
 }
 
@@ -337,11 +379,9 @@ export async function updateLead(
 ) {
   const existing = await prisma.lead.findUnique({ where: { id: leadId } });
   if (!existing) throw new AppError(404, "LEAD_NOT_FOUND", "Lead not found.");
-  if (user.role === "EXECUTIVE" && existing.ownerId !== user.id) {
-    throw new AppError(403, "FORBIDDEN", "You can only update leads assigned to you.");
-  }
-  if (input.ownerId !== undefined && user.role === "EXECUTIVE") {
-    throw new AppError(403, "FORBIDDEN", "Only managers and admins can reassign leads.");
+  await assertCanAccessLead(user, existing);
+  if (input.ownerId !== undefined) {
+    await assertCanAssignOwner(user, input.ownerId);
   }
 
   const updated = await prisma.lead.update({

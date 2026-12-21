@@ -12,9 +12,10 @@ import type { z } from "zod";
 import { env } from "../../config.js";
 import type { AuthUser } from "../../middleware/auth.js";
 import { AppError } from "../../middleware/error.js";
+import { assertCanAccessLead, buildOwnerAccessWhere } from "../access/scope.js";
 
 export async function listFollowUps(user: AuthUser) {
-  const where = user.role === "EXECUTIVE" ? { ownerId: user.id } : {};
+  const where = await buildOwnerAccessWhere(user);
   return prisma.followUp.findMany({
     where,
     include: {
@@ -28,6 +29,7 @@ export async function listFollowUps(user: AuthUser) {
 export async function createFollowUp(user: AuthUser, input: z.infer<typeof createFollowUpSchema>) {
   const lead = await prisma.lead.findUnique({ where: { id: input.leadId } });
   if (!lead) throw new AppError(404, "LEAD_NOT_FOUND", "Lead not found.");
+  await assertCanAccessLead(user, lead);
   if (lead.optedOut) {
     throw new AppError(400, "LEAD_OPTED_OUT", "Cannot schedule follow-up for an opted-out lead.");
   }
@@ -77,7 +79,7 @@ export async function updateFollowUp(
 }
 
 export async function listSiteVisits(user: AuthUser) {
-  const where = user.role === "EXECUTIVE" ? { ownerId: user.id } : {};
+  const where = await buildOwnerAccessWhere(user);
   return prisma.siteVisit.findMany({
     where,
     include: {
@@ -162,6 +164,7 @@ export async function queueOutboundCall(user: AuthUser, input: z.infer<typeof qu
     include: { consents: { where: { granted: true } } },
   });
   if (!lead) throw new AppError(404, "LEAD_NOT_FOUND", "Lead not found.");
+  await assertCanAccessLead(user, lead);
   if (lead.optedOut) {
     throw new AppError(400, "LEAD_OPTED_OUT", "Opted-out leads can never be contacted.");
   }

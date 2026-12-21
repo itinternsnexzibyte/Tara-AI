@@ -6,6 +6,7 @@ import { formatPriceInr, LEAD_SOURCES } from "@tara/shared";
 import { env } from "../../config.js";
 import { requireAuth, requireRoles } from "../../middleware/auth.js";
 import { AppError, asyncHandler } from "../../middleware/error.js";
+import { assertCanAccessLead, buildLeadAccessWhere } from "../access/scope.js";
 
 const createCampaignSchema = z.object({
   name: z.string().trim().min(2).max(160),
@@ -219,6 +220,7 @@ tdsRouter.post(
       include: { consents: { where: { granted: true } } },
     });
     if (!lead) throw new AppError(404, "LEAD_NOT_FOUND", "Lead not found.");
+    await assertCanAccessLead(req.user!, lead);
     if (lead.optedOut) {
       throw new AppError(400, "LEAD_OPTED_OUT", "Opted-out leads cannot receive WhatsApp messages.");
     }
@@ -411,7 +413,7 @@ tdsRouter.get(
   "/reports/export",
   requireAuth,
   asyncHandler(async (req, res) => {
-    const where = req.user!.role === "EXECUTIVE" ? { ownerId: req.user!.id } : {};
+    const where = await buildLeadAccessWhere(req.user!);
     const leads = await prisma.lead.findMany({
       where,
       include: {

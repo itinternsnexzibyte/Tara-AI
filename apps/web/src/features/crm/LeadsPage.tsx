@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Plus, Upload } from "lucide-react";
 import { getLeadTemperature, LEAD_STAGES, LEAD_STAGE_LABELS } from "@tara/shared";
 import {
@@ -34,20 +34,41 @@ interface LeadRow {
 
 export function LeadsPage() {
   const qc = useQueryClient();
-  const [search, setSearch] = useState("");
-  const [stage, setStage] = useState("ALL");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [search, setSearch] = useState(searchParams.get("search") || "");
+  const stage = searchParams.get("stage") || "ALL";
+  const source = searchParams.get("source") || "ALL";
+  const projectId = searchParams.get("projectId") || "ALL";
+  const ownerId = searchParams.get("ownerId") || "ALL";
+  const from = searchParams.get("from") || "";
+  const to = searchParams.get("to") || "";
+  const temperature = searchParams.get("temperature") || "";
+
   const [importOpen, setImportOpen] = useState(false);
   const [csvText, setCsvText] = useState(
     "name,phone,preferredLocation,configuration,budgetText\nHarish Reddy,9848099111,Narapally,3 BHK,₹82 lakh\nDeepa Iyer,9848099222,Ghatkesar,Open plot,₹28 lakh"
   );
   const [importSummary, setImportSummary] = useState<string | null>(null);
 
+  const setStage = (nextStage: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (nextStage === "ALL") next.delete("stage");
+    else next.set("stage", nextStage);
+    setSearchParams(next, { replace: true });
+  };
+
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ["crm-leads", search, stage],
+    queryKey: ["crm-leads", search, stage, source, projectId, ownerId, from, to, temperature],
     queryFn: () => {
       const p = new URLSearchParams({ limit: "50" });
       if (search.trim()) p.set("search", search.trim());
       if (stage !== "ALL") p.set("stage", stage);
+      if (source !== "ALL") p.set("source", source);
+      if (projectId !== "ALL") p.set("projectId", projectId);
+      if (ownerId !== "ALL") p.set("ownerId", ownerId);
+      if (from) p.set("from", from);
+      if (to) p.set("to", to);
+      if (temperature) p.set("temperature", temperature);
       return apiFetch<{ items: LeadRow[]; pagination: { total: number } }>(`/api/leads?${p}`);
     },
   });

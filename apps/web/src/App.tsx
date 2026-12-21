@@ -1,7 +1,9 @@
 import React from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
+import type { Role } from "@tara/shared";
 import { CrmLayout } from "./components/CrmLayout.js";
 import { PublicLayout } from "./components/PublicLayout.js";
+import { useAuth } from "./context/AuthContext.js";
 import { LeadDetailPage } from "./features/crm/LeadDetailPage.js";
 import { LeadsPage } from "./features/crm/LeadsPage.js";
 import { LoginPage } from "./features/crm/LoginPage.js";
@@ -14,12 +16,14 @@ import {
   ReportsPage,
   SiteVisitsPage,
 } from "./features/crm/OperationsPages.js";
-import { OverviewPage } from "./features/crm/OverviewPage.js";
 import { PipelinePage } from "./features/crm/PipelinePage.js";
 import { SalesPage, SettingsPage } from "./features/crm/SalesAndSettingsPages.js";
 import { UsersPage } from "./features/crm/UsersPage.js";
 import { VoiceAgentPage } from "./features/crm/VoiceAgentPage.js";
 import { WhatsAppPage } from "./features/crm/WhatsAppPage.js";
+import { AdminDashboardPage } from "./features/dashboards/AdminDashboardPage.js";
+import { ExecutiveDashboardPage } from "./features/dashboards/ExecutiveDashboardPage.js";
+import { ManagerDashboardPage } from "./features/dashboards/ManagerDashboardPage.js";
 import {
   AboutPage,
   ContactPage,
@@ -30,6 +34,22 @@ import { HomePage } from "./features/public/HomePage.js";
 import { LandingPage } from "./features/public/LandingPage.js";
 import { ProjectDetailPage } from "./features/public/ProjectDetailPage.js";
 import { ProjectsPage } from "./features/public/ProjectsPage.js";
+import { getRoleDashboardPath } from "./lib/roleRoutes.js";
+
+function RoleGuard({ allowed, children }: { allowed: Role[]; children: React.ReactElement }) {
+  const { user } = useAuth();
+  if (!user) return <Navigate to="/crm/login" replace />;
+  if (!allowed.includes(user.role)) {
+    return <Navigate to={getRoleDashboardPath(user.role)} replace />;
+  }
+  return children;
+}
+
+function RoleDashboardRedirect() {
+  const { user } = useAuth();
+  if (!user) return <Navigate to="/crm/login" replace />;
+  return <Navigate to={getRoleDashboardPath(user.role)} replace />;
+}
 
 export function App() {
   return (
@@ -49,25 +69,101 @@ export function App() {
         <Route path="/design-system" element={<DesignSystemPage />} />
       </Route>
 
-      {/* CRM Auth & Workspace */}
+      {/* CRM Auth & Role-Based Dashboards */}
       <Route path="/crm/login" element={<LoginPage />} />
+      <Route element={<CrmLayout />}>
+        <Route
+          path="/admin"
+          element={
+            <RoleGuard allowed={["ADMIN"]}>
+              <AdminDashboardPage />
+            </RoleGuard>
+          }
+        />
+        <Route
+          path="/manager"
+          element={
+            <RoleGuard allowed={["ADMIN", "MANAGER"]}>
+              <ManagerDashboardPage />
+            </RoleGuard>
+          }
+        />
+        <Route
+          path="/my-day"
+          element={
+            <RoleGuard allowed={["ADMIN", "MANAGER", "EXECUTIVE"]}>
+              <ExecutiveDashboardPage />
+            </RoleGuard>
+          }
+        />
+      </Route>
+
       <Route path="/crm" element={<CrmLayout />}>
-        <Route index element={<OverviewPage />} />
+        <Route index element={<RoleDashboardRedirect />} />
         <Route path="leads" element={<LeadsPage />} />
         <Route path="leads/:id" element={<LeadDetailPage />} />
         <Route path="pipeline" element={<PipelinePage />} />
-        <Route path="voice-agent" element={<VoiceAgentPage />} />
+        <Route
+          path="voice-agent"
+          element={
+            <RoleGuard allowed={["ADMIN", "MANAGER"]}>
+              <VoiceAgentPage />
+            </RoleGuard>
+          }
+        />
         <Route path="whatsapp" element={<WhatsAppPage />} />
         <Route path="calls" element={<CallsPage />} />
         <Route path="follow-ups" element={<FollowUpsPage />} />
         <Route path="site-visits" element={<SiteVisitsPage />} />
-        <Route path="marketing" element={<MarketingPage />} />
+        <Route
+          path="marketing"
+          element={
+            <RoleGuard allowed={["ADMIN", "MANAGER"]}>
+              <MarketingPage />
+            </RoleGuard>
+          }
+        />
         <Route path="sales" element={<SalesPage />} />
-        <Route path="properties" element={<PropertiesAdminPage />} />
-        <Route path="knowledge" element={<KnowledgePage />} />
-        <Route path="reports" element={<ReportsPage />} />
-        <Route path="users" element={<UsersPage />} />
-        <Route path="settings" element={<SettingsPage />} />
+        <Route
+          path="properties"
+          element={
+            <RoleGuard allowed={["ADMIN", "MANAGER"]}>
+              <PropertiesAdminPage />
+            </RoleGuard>
+          }
+        />
+        <Route
+          path="knowledge"
+          element={
+            <RoleGuard allowed={["ADMIN", "MANAGER"]}>
+              <KnowledgePage />
+            </RoleGuard>
+          }
+        />
+        <Route
+          path="reports"
+          element={
+            <RoleGuard allowed={["ADMIN", "MANAGER"]}>
+              <ReportsPage />
+            </RoleGuard>
+          }
+        />
+        <Route
+          path="users"
+          element={
+            <RoleGuard allowed={["ADMIN"]}>
+              <UsersPage />
+            </RoleGuard>
+          }
+        />
+        <Route
+          path="settings"
+          element={
+            <RoleGuard allowed={["ADMIN"]}>
+              <SettingsPage />
+            </RoleGuard>
+          }
+        />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />

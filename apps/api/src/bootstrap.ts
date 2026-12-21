@@ -39,7 +39,7 @@ export async function ensureDatabaseSeeded(): Promise<void> {
       },
     });
 
-    await prisma.user.upsert({
+    const mgr = await prisma.user.upsert({
       where: { email: "manager.tara@gmail.com" },
       update: {},
       create: {
@@ -53,13 +53,14 @@ export async function ensureDatabaseSeeded(): Promise<void> {
 
     const exec = await prisma.user.upsert({
       where: { email: "executive.tara@gmail.com" },
-      update: {},
+      update: { managerId: mgr.id },
       create: {
         email: "executive.tara@gmail.com",
         name: "Tara Executive",
         phone: "+919000020003",
         passwordHash: execHash,
         role: "EXECUTIVE",
+        managerId: mgr.id,
       },
     });
 

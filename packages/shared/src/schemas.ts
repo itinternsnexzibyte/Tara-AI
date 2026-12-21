@@ -217,3 +217,14 @@ export const envSchema = z.object({
 
 export type EnvConfig = z.infer<typeof envSchema>;
 export const roleSchema = z.enum(ROLES);
+
+export const dashboardFilterSchema = z.object({
+  from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  projectId: z.string().optional(),
+  source: z.enum(LEAD_SOURCES).optional(),
+  ownerId: z.string().optional(),
+  granularity: z.enum(["weekly", "monthly"]).default("weekly"),
+});
+
+export type DashboardFilters = z.infer<typeof dashboardFilterSchema>;

@@ -41,7 +41,7 @@ async function main() {
     },
   });
 
-  await prisma.user.upsert({
+  const sampleManager = await prisma.user.upsert({
     where: { email: "manager.tara@gmail.com" },
     update: { passwordHash: sampleManagerHash, role: "MANAGER", active: true },
     create: {
@@ -55,13 +55,19 @@ async function main() {
 
   const sampleExec = await prisma.user.upsert({
     where: { email: "executive.tara@gmail.com" },
-    update: { passwordHash: sampleExecHash, role: "EXECUTIVE", active: true },
+    update: {
+      passwordHash: sampleExecHash,
+      role: "EXECUTIVE",
+      managerId: sampleManager.id,
+      active: true,
+    },
     create: {
       email: "executive.tara@gmail.com",
       name: "Tara Executive",
       phone: "+919000020003",
       passwordHash: sampleExecHash,
       role: "EXECUTIVE",
+      managerId: sampleManager.id,
     },
   });
 
@@ -105,25 +111,27 @@ async function main() {
 
   const exec1 = await prisma.user.upsert({
     where: { email: "priya@tarahomes.in" },
-    update: {},
+    update: { managerId: sampleManager.id },
     create: {
       email: "priya@tarahomes.in",
       name: "Priya Nair",
       phone: "+919000010003",
       passwordHash: execHash,
       role: "EXECUTIVE",
+      managerId: sampleManager.id,
     },
   });
 
   const exec2 = await prisma.user.upsert({
     where: { email: "karthik@tarahomes.in" },
-    update: {},
+    update: { managerId: manager.id },
     create: {
       email: "karthik@tarahomes.in",
       name: "Karthik Varma",
       phone: "+919000010004",
       passwordHash: execHash,
       role: "EXECUTIVE",
+      managerId: manager.id,
     },
   });
 
@@ -791,6 +799,141 @@ async function main() {
           },
         });
       }
+    }
+  }
+
+  // 5. Ensure dashboard demo records (unassigned leads, overdue + today's follow-ups, sample calls)
+  const unassignedCount = await prisma.lead.count({ where: { ownerId: null } });
+  if (unassignedCount === 0 && projectBySlug["lakeview-residency"] && projectBySlug["greenfield-plots"]) {
+    const u1 = await prisma.lead.create({
+      data: {
+        name: "Nikhil Varma",
+        phone: "+919848022001",
+        email: "nikhil.varma.demo@example.com",
+        source: "META_ADS",
+        stage: "NEW",
+        score: 78,
+        scoreReason: "Budget ₹82L (+30), Narapally 3 BHK (+20), 2 months (+28)",
+        projectId: projectBySlug["lakeview-residency"],
+        preferredLocation: "Narapally",
+        propertyType: "APARTMENT",
+        configuration: "3 BHK",
+        budgetText: "₹82 lakh",
+        timeline: "2 months",
+        aiSummary: "Hot Meta Ads enquiry requesting east-facing 3 BHK floor plan and weekend visit.",
+        ownerId: null,
+      },
+    });
+    const u2 = await prisma.lead.create({
+      data: {
+        name: "Padma Latha",
+        phone: "+919848022002",
+        email: "padma.latha.demo@example.com",
+        source: "WEBSITE",
+        stage: "NEW",
+        score: 52,
+        scoreReason: "Budget ₹32L (+30), Ghatkesar plot (+22)",
+        projectId: projectBySlug["greenfield-plots"],
+        preferredLocation: "Ghatkesar",
+        propertyType: "PLOT",
+        configuration: "Open plot",
+        budgetText: "₹32 lakh",
+        timeline: "3 months",
+        aiSummary: "Asked about HMDA layout approval and spot registration in Ghatkesar.",
+        ownerId: null,
+      },
+    });
+    for (const ul of [u1, u2]) {
+      await prisma.consent.create({
+        data: { leadId: ul.id, channel: "ALL", granted: true, source: ul.source },
+      });
+      await prisma.activity.create({
+        data: {
+          leadId: ul.id,
+          type: "CREATED",
+          actor: "System",
+          payloadJson: JSON.stringify({ source: ul.source, stage: "NEW" }),
+        },
+      });
+    }
+  }
+
+  // Ensure at least 1 LOST lead exists for Admin KPI card
+  const lostCount = await prisma.lead.count({ where: { stage: "LOST" } });
+  if (lostCount === 0 && projectBySlug["orchard-heights"]) {
+    const lostLead = await prisma.lead.create({
+      data: {
+        name: "Ramesh Goud",
+        phone: "+919848022003",
+        source: "IMPORT",
+        stage: "LOST",
+        score: 25,
+        scoreReason: "Budget below project range",
+        projectId: projectBySlug["orchard-heights"],
+        preferredLocation: "Uppal",
+        configuration: "2 BHK",
+        budgetText: "₹38 lakh",
+        timeline: "6+ months",
+        aiSummary: "Looking below current inventory price range.",
+        ownerId: exec1.id,
+      },
+    });
+    await prisma.consent.create({
+      data: { leadId: lostLead.id, channel: "ALL", granted: true, source: "IMPORT" },
+    });
+  }
+
+  // Ensure sampleExec has overdue + today's follow-ups and a site visit today for /my-day
+  const sampleExecLeads = await prisma.lead.findMany({
+    where: { ownerId: sampleExec.id },
+    take: 2,
+  });
+  if (sampleExecLeads.length > 0) {
+    const existingOverdue = await prisma.followUp.count({
+      where: { ownerId: sampleExec.id, status: "PENDING", dueAt: { lt: new Date() } },
+    });
+    if (existingOverdue === 0) {
+      await prisma.followUp.create({
+        data: {
+          leadId: sampleExecLeads[0]!.id,
+          ownerId: sampleExec.id,
+          title: `Overdue callback — ${sampleExecLeads[0]!.name}`,
+          channel: "VOICE",
+          dueAt: new Date(Date.now() - 18 * 3_600_000),
+          status: "PENDING",
+        },
+      });
+      await prisma.followUp.create({
+        data: {
+          leadId: (sampleExecLeads[1] ?? sampleExecLeads[0])!.id,
+          ownerId: sampleExec.id,
+          title: `Today's WhatsApp brochure check-in — ${(sampleExecLeads[1] ?? sampleExecLeads[0])!.name}`,
+          channel: "WHATSAPP",
+          dueAt: new Date(Date.now() + 2 * 3_600_000),
+          status: "PENDING",
+        },
+      });
+    }
+    const existingCalls = await prisma.call.count();
+    if (existingCalls === 0) {
+      await prisma.call.createMany({
+        data: [
+          {
+            leadId: sampleExecLeads[0]!.id,
+            language: "en",
+            status: "COMPLETED",
+            durationSec: 142,
+            summary: "Confirmed 3 BHK interest and weekend visit preference.",
+            outcome: "Answered — Qualified",
+          },
+          {
+            leadId: (sampleExecLeads[1] ?? sampleExecLeads[0])!.id,
+            language: "te",
+            status: "FAILED",
+            outcome: "No answer — retry scheduled",
+          },
+        ],
+      });
     }
   }
 

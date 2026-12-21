@@ -4,6 +4,7 @@ import { ShieldCheck } from "lucide-react";
 import type { Role } from "@tara/shared";
 import { Button, Card, Input, Select, TaraLogo } from "@tara/ui";
 import { useAuth } from "../../context/AuthContext.js";
+import { getRoleDashboardPath } from "../../lib/roleRoutes.js";
 
 export function SignupPage() {
   const { register } = useAuth();
@@ -112,7 +113,7 @@ export function MainLoginPage() {
   const navigate = useNavigate();
   const [email, setEmail] = useState("admin.tara@gmail.com");
   const [password, setPassword] = useState("Admin@1234");
-  const [destination, setDestination] = useState<"/home" | "/crm">("/home");
+  const [destination, setDestination] = useState<"dashboard" | "/home">("dashboard");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -121,8 +122,10 @@ export function MainLoginPage() {
     setError(null);
     setLoading(true);
     try {
-      await login(email, password);
-      navigate(destination, { replace: true });
+      const signedIn = await login(email, password);
+      navigate(destination === "/home" ? "/home" : getRoleDashboardPath(signedIn.role), {
+        replace: true,
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Invalid email or password.");
     } finally {
@@ -167,10 +170,10 @@ export function MainLoginPage() {
             <Select
               label="Open after login"
               value={destination}
-              onChange={(e) => setDestination(e.target.value as "/home" | "/crm")}
+              onChange={(e) => setDestination(e.target.value as "dashboard" | "/home")}
             >
-              <option value="/home">Tara Homes Website (Projects &amp; Tara AI)</option>
-              <option value="/crm">Tara CRM Dashboard (Leads, WhatsApp, Voice AI)</option>
+              <option value="dashboard">My Role Dashboard (/admin, /manager, /my-day)</option>
+              <option value="/home">Hyderabad Properties Website</option>
             </Select>
             <Button type="submit" size="lg" loading={loading} className="w-full">
               Log in

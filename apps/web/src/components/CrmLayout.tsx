@@ -22,26 +22,36 @@ import {
   Users,
   X,
 } from "lucide-react";
+import type { Role } from "@tara/shared";
 import { Skeleton, TaraLogo } from "@tara/ui";
 import { useAuth } from "../context/AuthContext.js";
 import { apiFetch } from "../lib/api.js";
+import { getRoleDashboardPath } from "../lib/roleRoutes.js";
 
-const navItems = [
-  { to: "/crm", label: "Overview", icon: LayoutDashboard, end: true },
-  { to: "/crm/leads", label: "Leads", icon: Users },
-  { to: "/crm/pipeline", label: "Pipeline", icon: Kanban },
-  { to: "/crm/voice-agent", label: "Tara Voice AI", icon: Mic },
-  { to: "/crm/whatsapp", label: "WhatsApp", icon: MessageCircle },
-  { to: "/crm/calls", label: "Call Logs", icon: PhoneCall },
-  { to: "/crm/follow-ups", label: "Follow-ups", icon: Clock },
-  { to: "/crm/site-visits", label: "Site visits", icon: CalendarCheck },
-  { to: "/crm/marketing", label: "Marketing", icon: Megaphone },
-  { to: "/crm/sales", label: "Sales", icon: ReceiptIndianRupee },
-  { to: "/crm/properties", label: "Properties", icon: Building2 },
-  { to: "/crm/knowledge", label: "AI Knowledge", icon: BookOpen },
-  { to: "/crm/reports", label: "Reports", icon: BarChart3 },
-  { to: "/crm/users", label: "Team", icon: UserCog },
-  { to: "/crm/settings", label: "Settings", icon: Settings },
+const navItems: Array<{
+  to: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  roles: Role[];
+  end?: boolean;
+}> = [
+  { to: "/admin", label: "Admin Dashboard", icon: LayoutDashboard, roles: ["ADMIN"], end: true },
+  { to: "/manager", label: "Manager Dashboard", icon: LayoutDashboard, roles: ["ADMIN", "MANAGER"], end: true },
+  { to: "/my-day", label: "My Day", icon: LayoutDashboard, roles: ["ADMIN", "MANAGER", "EXECUTIVE"], end: true },
+  { to: "/crm/leads", label: "Leads", icon: Users, roles: ["ADMIN", "MANAGER", "EXECUTIVE"] },
+  { to: "/crm/pipeline", label: "Pipeline", icon: Kanban, roles: ["ADMIN", "MANAGER", "EXECUTIVE"] },
+  { to: "/crm/voice-agent", label: "Tara Voice AI", icon: Mic, roles: ["ADMIN", "MANAGER"] },
+  { to: "/crm/whatsapp", label: "WhatsApp", icon: MessageCircle, roles: ["ADMIN", "MANAGER", "EXECUTIVE"] },
+  { to: "/crm/calls", label: "Call Logs", icon: PhoneCall, roles: ["ADMIN", "MANAGER", "EXECUTIVE"] },
+  { to: "/crm/follow-ups", label: "Follow-ups", icon: Clock, roles: ["ADMIN", "MANAGER", "EXECUTIVE"] },
+  { to: "/crm/site-visits", label: "Site visits", icon: CalendarCheck, roles: ["ADMIN", "MANAGER", "EXECUTIVE"] },
+  { to: "/crm/marketing", label: "Marketing", icon: Megaphone, roles: ["ADMIN", "MANAGER"] },
+  { to: "/crm/sales", label: "Sales", icon: ReceiptIndianRupee, roles: ["ADMIN", "MANAGER", "EXECUTIVE"] },
+  { to: "/crm/properties", label: "Properties", icon: Building2, roles: ["ADMIN", "MANAGER"] },
+  { to: "/crm/knowledge", label: "AI Knowledge", icon: BookOpen, roles: ["ADMIN", "MANAGER"] },
+  { to: "/crm/reports", label: "Reports", icon: BarChart3, roles: ["ADMIN", "MANAGER"] },
+  { to: "/crm/users", label: "Team & Roles", icon: UserCog, roles: ["ADMIN"] },
+  { to: "/crm/settings", label: "Settings", icon: Settings, roles: ["ADMIN"] },
 ];
 
 export function CrmLayout() {
@@ -92,7 +102,7 @@ export function CrmLayout() {
         }`}
       >
         <div className="flex h-[68px] items-center justify-between px-5 border-b border-[#3D3D47]/60">
-          <Link to="/crm" className="flex items-center gap-2.5 font-display text-[20px] font-semibold tracking-[-0.01em] text-white">
+          <Link to={getRoleDashboardPath(user.role)} className="flex items-center gap-2.5 font-display text-[20px] font-semibold tracking-[-0.01em] text-white">
             <TaraLogo size={32} />
             <span>Tara CRM</span>
           </Link>
@@ -107,27 +117,29 @@ export function CrmLayout() {
         </div>
 
         <nav className="flex-1 space-y-1 px-3 py-4 overflow-y-auto" aria-label="CRM navigation">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                onClick={() => setSidebarOpen(false)}
-                className={({ isActive }) =>
-                  `flex items-center gap-3 rounded-[8px] px-3 py-2.5 text-[14px] font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4169E1] ${
-                    isActive
-                      ? "bg-[#4169E1] text-white font-bold shadow-[0_6px_18px_-6px_rgba(65,105,225,0.65)]"
-                      : "text-[#D0D1DB] hover:bg-[#18181F] hover:text-white"
-                  }`
-                }
-              >
-                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{item.label}</span>
-              </NavLink>
-            );
-          })}
+          {navItems
+            .filter((item) => item.roles.includes(user.role))
+            .map((item) => {
+              const Icon = item.icon;
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.end}
+                  onClick={() => setSidebarOpen(false)}
+                  className={({ isActive }) =>
+                    `flex items-center gap-3 rounded-[8px] px-3 py-2.5 text-[14px] font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4169E1] ${
+                      isActive
+                        ? "bg-[#4169E1] text-white font-bold shadow-[0_6px_18px_-6px_rgba(65,105,225,0.65)]"
+                        : "text-[#D0D1DB] hover:bg-[#18181F] hover:text-white"
+                    }`
+                  }
+                >
+                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{item.label}</span>
+                </NavLink>
+              );
+            })}
         </nav>
 
         <div className="border-t border-white/10 p-4 space-y-3">
