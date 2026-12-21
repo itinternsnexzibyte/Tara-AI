@@ -16,7 +16,6 @@ import {
   type HeroTheme,
 } from "@tara/ui";
 import { EnquiryForm } from "../../components/EnquiryForm.js";
-import { TaraChatPanel } from "../../components/TaraChatPanel.js";
 import { SeoHead } from "../../components/SeoHead.js";
 import { apiFetch } from "../../lib/api.js";
 
@@ -180,7 +179,7 @@ export function ProjectDetailPage() {
 
       {/* Main split matching page 4 bottom mockup */}
       <div className="grid gap-8 lg:grid-cols-12 items-start">
-        <div className="min-w-0 lg:col-span-7 space-y-6">
+        <div className="min-w-0 lg:col-span-8 space-y-6">
           <div className="overflow-hidden rounded-[14px] border border-[#D5DDD9] aspect-[16/10]">
             <PropertyIllustration theme={project.heroTheme} />
           </div>
@@ -404,9 +403,24 @@ export function ProjectDetailPage() {
           </div>
         </div>
 
-        {/* Right Tara AI Chat Panel */}
-        <div id="tara-chat" className="min-w-0 lg:col-span-5 lg:sticky lg:top-[92px]">
-          <TaraChatPanel projectId={project.id} projectName={project.name} />
+        {/* Right Site Visit & Quick Enquiry Card (TARA AI lives only as the bottom-right widget) */}
+        <div className="min-w-0 lg:col-span-4 lg:sticky lg:top-[92px]">
+          <Card className="space-y-4">
+            <div>
+              <h2 className="font-display text-[22px] font-semibold text-[#101014]">
+                Interested in {project.name}?
+              </h2>
+              <p className="mt-1 text-[13px] text-[#3D3D47]">
+                Book a guided walkthrough or request verified floor plans and live unit pricing.
+              </p>
+            </div>
+            <EnquiryForm
+              projectId={project.id}
+              projectName={project.name}
+              defaultLocation={project.location.name}
+              compact
+            />
+          </Card>
         </div>
       </div>
 

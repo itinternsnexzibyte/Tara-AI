@@ -85,6 +85,19 @@ const ManagerDashboardPage = lazy(() =>
   import("./features/dashboards/ManagerDashboardPage.js").then((m) => ({ default: m.ManagerDashboardPage }))
 );
 
+function WebsiteAuthGuard({ children }: { children: React.ReactElement }) {
+  const { user, loading } = useAuth();
+  if (loading) {
+    return (
+      <div className="mx-auto max-w-[1280px] p-8">
+        <Skeleton className="h-72 w-full" />
+      </div>
+    );
+  }
+  if (!user) return <Navigate to="/login" replace />;
+  return children;
+}
+
 function RoleGuard({ allowed, children }: { allowed: Role[]; children: React.ReactElement }) {
   const { user } = useAuth();
   if (!user) return <Navigate to="/crm/login" replace />;
@@ -109,17 +122,60 @@ export function App() {
       <Route path="/signup" element={<SignupPage />} />
       <Route path="/login" element={<MainLoginPage />} />
 
-      {/* Public Real Estate Website */}
+      {/* Gated Real Estate Website (requires account / login) */}
       <Route element={<PublicLayout />}>
-        <Route path="/home" element={<HomePage />} />
-        <Route path="/projects" element={<ProjectsPage />} />
-        <Route path="/projects/:slug" element={<ProjectDetailPage />} />
+        <Route
+          path="/home"
+          element={
+            <WebsiteAuthGuard>
+              <HomePage />
+            </WebsiteAuthGuard>
+          }
+        />
+        <Route
+          path="/projects"
+          element={
+            <WebsiteAuthGuard>
+              <ProjectsPage />
+            </WebsiteAuthGuard>
+          }
+        />
+        <Route
+          path="/projects/:slug"
+          element={
+            <WebsiteAuthGuard>
+              <ProjectDetailPage />
+            </WebsiteAuthGuard>
+          }
+        />
+        <Route
+          path="/about"
+          element={
+            <WebsiteAuthGuard>
+              <AboutPage />
+            </WebsiteAuthGuard>
+          }
+        />
+        <Route
+          path="/contact"
+          element={
+            <WebsiteAuthGuard>
+              <ContactPage />
+            </WebsiteAuthGuard>
+          }
+        />
+        <Route
+          path="/design-system"
+          element={
+            <WebsiteAuthGuard>
+              <DesignSystemPage />
+            </WebsiteAuthGuard>
+          }
+        />
+        {/* Shareable external links */}
         <Route path="/lp/:slug" element={<CampaignLandingPage />} />
         <Route path="/share/:token" element={<FamilySharePage />} />
         <Route path="/visit-pass/:visitId" element={<VisitPassPage />} />
-        <Route path="/about" element={<AboutPage />} />
-        <Route path="/contact" element={<ContactPage />} />
-        <Route path="/design-system" element={<DesignSystemPage />} />
       </Route>
 
       {/* CRM Auth & Role-Based Dashboards */}

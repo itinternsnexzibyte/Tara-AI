@@ -91,7 +91,7 @@ export function HomePage() {
                   size="lg"
                   variant="secondary"
                   className="bg-[#18181F] text-[#E6E6E6] border-[#3D3D47] hover:bg-[#252530] hover:text-white"
-                  onClick={() => navigate("/projects/lakeview-residency#tara-chat")}
+                  onClick={() => window.dispatchEvent(new CustomEvent("tara:open-chat"))}
                 >
                   Talk to Tara
                 </Button>

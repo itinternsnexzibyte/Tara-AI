@@ -142,7 +142,7 @@ export function MainLoginPage() {
             <span>Hyderabad Properties</span>
           </Link>
           <p className="mt-1.5 text-[14px] text-[#3D3D47]">
-            Log in to enter Hyderabad Properties or Staff CRM
+            Log in or create an account to access Hyderabad Properties &amp; Staff CRM
           </p>
         </div>
 

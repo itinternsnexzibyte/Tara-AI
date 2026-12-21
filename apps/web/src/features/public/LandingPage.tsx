@@ -105,7 +105,7 @@ export function LandingPage() {
       {/* Dark-Mode Minimalist SaaS Header */}
       <header className="sticky top-0 z-40 border-b border-[#3D3D47]/60 tara-glass-dark">
         <div className="mx-auto flex h-[72px] max-w-[1280px] items-center justify-between px-4 sm:px-6 lg:px-8">
-          <Link to="/" className="flex items-center gap-2.5 group">
+          <Link to={user ? "/home" : "/login"} className="flex items-center gap-2.5 group">
             <TaraLogo
               size={38}
               className="transition-transform duration-200 group-hover:scale-105 shadow-[0_6px_20px_-4px_rgba(65,105,225,0.55)] rounded-[10px]"
@@ -121,11 +121,12 @@ export function LandingPage() {
           </Link>
 
           <nav className="hidden lg:flex items-center gap-6 text-[14px] font-medium text-[#D0D1DB]" aria-label="Landing navigation">
-            <Link to="/projects" className="hover:text-white transition-colors">Projects</Link>
-            <Link to="/projects?propertyType=PLOT" className="hover:text-white transition-colors">Plots</Link>
-            <Link to="/projects?propertyType=APARTMENT" className="hover:text-white transition-colors">Apartments</Link>
-            <Link to="/about" className="hover:text-white transition-colors">About</Link>
-            <Link to="/contact" className="hover:text-white transition-colors">Contact</Link>
+            <Link to="/" className="text-white font-semibold hover:text-white transition-colors">Home</Link>
+            <Link to={user ? "/projects" : "/login"} className="hover:text-white transition-colors">Projects</Link>
+            <Link to={user ? "/projects?propertyType=PLOT" : "/login"} className="hover:text-white transition-colors">Plots</Link>
+            <Link to={user ? "/projects?propertyType=APARTMENT" : "/login"} className="hover:text-white transition-colors">Apartments</Link>
+            <Link to={user ? "/about" : "/login"} className="hover:text-white transition-colors">About</Link>
+            <Link to={user ? "/contact" : "/login"} className="hover:text-white transition-colors">Contact</Link>
           </nav>
 
           <div className="flex items-center gap-3">
@@ -444,6 +445,27 @@ export function LandingPage() {
           </div>
         </div>
       </section>
+
+      <footer className="border-t border-[#D0D1DB] bg-white">
+        <div className="mx-auto flex max-w-[1280px] flex-col sm:flex-row items-center justify-between gap-4 px-4 py-6 sm:px-6 lg:px-8 text-[13px] text-[#3D3D47]">
+          <p>© {new Date().getFullYear()} Hyderabad Properties. Powered by TARA AI.</p>
+          <a
+            href="https://www.nexzibyte.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2.5 rounded-[10px] border border-[#D0D1DB] bg-white px-3.5 py-2 text-[13px] font-semibold text-[#101014] transition-all duration-150 hover:border-[#4169E1] hover:shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4169E1]"
+            aria-label="Powered by Nexzibyte Solutions (opens nexzibyte.com)"
+          >
+            <span className="text-[#52635F] font-medium">Powered by</span>
+            <img
+              src="/images/nexzibyte-logo.png"
+              alt="Nexzibyte Solutions Pvt Ltd"
+              className="h-8 w-auto object-contain"
+            />
+          </a>
+          <p>Consent-first communications • English &amp; Telugu</p>
+        </div>
+      </footer>
 
       <FloatingTaraBot />
     </div>

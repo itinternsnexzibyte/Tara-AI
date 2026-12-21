@@ -9,6 +9,7 @@ export interface EnquiryFormProps {
   defaultLocation?: string;
   source?: string;
   landingPageId?: string;
+  compact?: boolean;
   onSuccess?: () => void;
 }
 
@@ -18,6 +19,7 @@ export function EnquiryForm({
   defaultLocation = "",
   source = "WEBSITE",
   landingPageId,
+  compact = false,
   onSuccess,
 }: EnquiryFormProps) {
   const [name, setName] = useState("");
@@ -158,7 +160,7 @@ export function EnquiryForm({
         />
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className={`grid gap-4 ${compact ? "grid-cols-1" : "sm:grid-cols-3"}`}>
         <Select
           label="Configuration"
           value={configuration}

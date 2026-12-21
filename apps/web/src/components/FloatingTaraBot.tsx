@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { MessageSquare, X } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { X } from "lucide-react";
 import { TaraLogo } from "@tara/ui";
 import { TaraChatPanel } from "./TaraChatPanel.js";
 
@@ -14,6 +14,12 @@ export function FloatingTaraBot({
   projectName?: string;
 }) {
   const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    const onOpen = () => setOpen(true);
+    window.addEventListener("tara:open-chat", onOpen);
+    return () => window.removeEventListener("tara:open-chat", onOpen);
+  }, []);
 
   return (
     <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-3">

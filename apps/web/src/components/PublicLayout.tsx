@@ -3,12 +3,15 @@ import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { Menu, X } from "lucide-react";
 import { Button, TaraLogo } from "@tara/ui";
 import { FloatingTaraBot } from "./FloatingTaraBot.js";
+import { useAuth } from "../context/AuthContext.js";
 
 export function PublicLayout() {
+  const { user, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const navigate = useNavigate();
 
   const navLinks = [
+    { to: "/", label: "Home" },
     { to: "/projects", label: "Projects" },
     { to: "/projects?propertyType=PLOT", label: "Plots" },
     { to: "/projects?propertyType=APARTMENT", label: "Apartments" },
@@ -53,6 +56,18 @@ export function PublicLayout() {
             >
               Staff CRM
             </Link>
+            {user && (
+              <button
+                type="button"
+                onClick={async () => {
+                  await logout();
+                  navigate("/", { replace: true });
+                }}
+                className="text-[14px] font-medium text-[#D0D1DB] hover:text-white px-2 py-2 rounded-[8px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4169E1]"
+              >
+                Log out
+              </button>
+            )}
             <Button size="md" onClick={() => navigate("/contact?intent=visit")}>
               Book a site visit
             </Button>
@@ -88,6 +103,19 @@ export function PublicLayout() {
             >
               Staff CRM
             </Link>
+            {user && (
+              <button
+                type="button"
+                onClick={async () => {
+                  setMobileOpen(false);
+                  await logout();
+                  navigate("/", { replace: true });
+                }}
+                className="block w-full text-left rounded-[8px] px-3 py-2.5 text-[15px] font-medium text-[#D0D1DB] hover:bg-[#18181F]"
+              >
+                Log out
+              </button>
+            )}
             <div className="pt-2">
               <Button
                 className="w-full"
@@ -143,6 +171,20 @@ export function PublicLayout() {
           </div>
           <div className="mt-10 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-[#D0D1DB] pt-6 text-[13px] text-[#3D3D47]">
             <p>© {new Date().getFullYear()} Hyderabad Properties. Powered by TARA AI.</p>
+            <a
+              href="https://www.nexzibyte.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2.5 rounded-[10px] border border-[#D0D1DB] bg-white px-3.5 py-2 text-[13px] font-semibold text-[#101014] transition-all duration-150 hover:border-[#4169E1] hover:shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4169E1]"
+              aria-label="Powered by Nexzibyte Solutions (opens nexzibyte.com)"
+            >
+              <span className="text-[#52635F] font-medium">Powered by</span>
+              <img
+                src="/images/nexzibyte-logo.png"
+                alt="Nexzibyte Solutions Pvt Ltd"
+                className="h-8 w-auto object-contain"
+              />
+            </a>
             <p>WCAG 2.2 AA • Consent-first communications</p>
           </div>
         </div>

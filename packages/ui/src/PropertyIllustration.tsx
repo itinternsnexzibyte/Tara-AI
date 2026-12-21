@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 
 export type HeroTheme =
   | "lakeview"
@@ -7,6 +7,15 @@ export type HeroTheme =
   | "orchard"
   | "sunrise"
   | "cedar";
+
+const photoAltMap: Record<HeroTheme, string> = {
+  lakeview: "Modern lake-facing apartment residences with landscaped courtyard in Hyderabad",
+  greenfield: "Planned gated open residential plot layout with wide avenue roads in Hyderabad",
+  courtyard: "Contemporary 4 BHK gated community courtyard villas with private lawns in Hyderabad",
+  orchard: "High-rise residential apartment towers with gardens and clubhouse pool in Hyderabad",
+  sunrise: "Premium gated residential enclave with tree-lined boulevard in Hyderabad",
+  cedar: "Eco-friendly mid-rise apartments with greenery balconies and walking park in Hyderabad",
+};
 
 const skyMap: Record<HeroTheme, string> = {
   lakeview: "#18181F",
@@ -18,7 +27,8 @@ const skyMap: Record<HeroTheme, string> = {
 };
 
 /**
- * Minimalist dark-mode architectural SVG artwork in #101014, #3D3D47, #D0D1DB, and #4169E1.
+ * Displays the real architectural photograph for each Hyderabad property theme,
+ * with a clean SVG fallback only if the image asset is unavailable.
  */
 export function PropertyIllustration({
   theme = "lakeview",
@@ -27,7 +37,22 @@ export function PropertyIllustration({
   theme?: HeroTheme;
   className?: string;
 }) {
-  const sky = skyMap[theme] ?? skyMap.lakeview;
+  const [imgFailed, setImgFailed] = useState(false);
+  const safeTheme: HeroTheme = theme in photoAltMap ? theme : "lakeview";
+
+  if (!imgFailed) {
+    return (
+      <img
+        src={`/images/projects/${safeTheme}.jpg`}
+        alt={photoAltMap[safeTheme]}
+        loading="lazy"
+        onError={() => setImgFailed(true)}
+        className={`object-cover ${className}`}
+      />
+    );
+  }
+
+  const sky = skyMap[safeTheme];
   return (
     <svg
       viewBox="0 0 420 260"
