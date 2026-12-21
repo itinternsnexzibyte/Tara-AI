@@ -110,14 +110,9 @@ export function LandingPage() {
               size={38}
               className="transition-transform duration-200 group-hover:scale-105 shadow-[0_6px_20px_-4px_rgba(65,105,225,0.55)] rounded-[10px]"
             />
-            <div>
-              <span className="font-display text-[20px] font-semibold text-white">
-                Hyderabad Properties
-              </span>
-              <span className="hidden xl:inline ml-2 text-[12px] font-medium text-[#D0D1DB]/75">
-                Powered by TARA AI
-              </span>
-            </div>
+            <span className="font-display text-[20px] font-semibold text-white">
+              Hyderabad Properties
+            </span>
           </Link>
 
           <nav className="hidden lg:flex items-center gap-6 text-[14px] font-medium text-[#D0D1DB]" aria-label="Landing navigation">
