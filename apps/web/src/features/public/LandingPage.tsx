@@ -15,7 +15,7 @@ import {
   Users,
 } from "lucide-react";
 import { formatPriceInr } from "@tara/shared";
-import { Button, Card } from "@tara/ui";
+import { Button, Card, TaraLogo } from "@tara/ui";
 import { useAuth } from "../../context/AuthContext.js";
 import { apiFetch } from "../../lib/api.js";
 
@@ -100,9 +100,10 @@ export function LandingPage() {
       <header className="sticky top-0 z-40 border-b border-[#3D3D47]/60 tara-glass-dark">
         <div className="mx-auto flex h-[72px] max-w-[1280px] items-center justify-between px-4 sm:px-6 lg:px-8">
           <Link to="/" className="flex items-center gap-2.5 group">
-            <span className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-[#4169E1] font-display text-[18px] font-semibold text-white transition-transform duration-200 group-hover:scale-105 shadow-[0_6px_20px_-4px_rgba(65,105,225,0.65)]">
-              T
-            </span>
+            <TaraLogo
+              size={38}
+              className="transition-transform duration-200 group-hover:scale-105 shadow-[0_6px_20px_-4px_rgba(65,105,225,0.55)] rounded-[10px]"
+            />
             <div>
               <span className="font-display text-[20px] font-semibold text-white">Tara AI</span>
               <span className="hidden sm:inline ml-2 text-[12px] font-medium text-[#D0D1DB]/75">

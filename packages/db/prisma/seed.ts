@@ -24,7 +24,57 @@ const prisma = new PrismaClient();
 async function main() {
   console.log("[seed] Seeding fictional development data for Tara Homes & Tara CRM...");
 
-  // 1. Users (Admin, Manager, 2 Executives for RBAC & ownership tests)
+  // 1. Users (Requested Sample Accounts + RBAC test accounts)
+  const sampleAdminHash = await argon2.hash("Admin@1234");
+  const sampleManagerHash = await argon2.hash("Manager@1234");
+  const sampleExecHash = await argon2.hash("Executive@1234");
+
+  await prisma.user.upsert({
+    where: { email: "admin.tara@gmail.com" },
+    update: { passwordHash: sampleAdminHash, role: "ADMIN", active: true },
+    create: {
+      email: "admin.tara@gmail.com",
+      name: "Tara Admin",
+      phone: "+919000020001",
+      passwordHash: sampleAdminHash,
+      role: "ADMIN",
+    },
+  });
+
+  await prisma.user.upsert({
+    where: { email: "manager.tara@gmail.com" },
+    update: { passwordHash: sampleManagerHash, role: "MANAGER", active: true },
+    create: {
+      email: "manager.tara@gmail.com",
+      name: "Tara Sales Manager",
+      phone: "+919000020002",
+      passwordHash: sampleManagerHash,
+      role: "MANAGER",
+    },
+  });
+
+  const sampleExec = await prisma.user.upsert({
+    where: { email: "executive.tara@gmail.com" },
+    update: { passwordHash: sampleExecHash, role: "EXECUTIVE", active: true },
+    create: {
+      email: "executive.tara@gmail.com",
+      name: "Tara Executive",
+      phone: "+919000020003",
+      passwordHash: sampleExecHash,
+      role: "EXECUTIVE",
+    },
+  });
+
+  // Also ensure sampleExec owns at least 2 seeded leads if none yet
+  const execLeadCount = await prisma.lead.count({ where: { ownerId: sampleExec.id } });
+  if (execLeadCount === 0) {
+    const firstTwo = await prisma.lead.findMany({ take: 2, orderBy: { createdAt: "desc" } });
+    for (const l of firstTwo) {
+      await prisma.lead.update({ where: { id: l.id }, data: { ownerId: sampleExec.id } });
+    }
+  }
+
+  // Legacy RBAC test users (used by automated Vitest ownership isolation tests)
   const adminHash = await argon2.hash("Admin@12345");
   const managerHash = await argon2.hash("Manager@12345");
   const execHash = await argon2.hash("Exec@12345");

@@ -22,7 +22,7 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { Skeleton } from "@tara/ui";
+import { Skeleton, TaraLogo } from "@tara/ui";
 import { useAuth } from "../context/AuthContext.js";
 import { apiFetch } from "../lib/api.js";
 
@@ -92,8 +92,9 @@ export function CrmLayout() {
         }`}
       >
         <div className="flex h-[68px] items-center justify-between px-5 border-b border-[#3D3D47]/60">
-          <Link to="/crm" className="font-display text-[20px] font-semibold tracking-[-0.01em] text-white">
-            Tara CRM
+          <Link to="/crm" className="flex items-center gap-2.5 font-display text-[20px] font-semibold tracking-[-0.01em] text-white">
+            <TaraLogo size={32} />
+            <span>Tara CRM</span>
           </Link>
           <button
             type="button"

@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { Menu, X } from "lucide-react";
-import { Button } from "@tara/ui";
+import { Button, TaraLogo } from "@tara/ui";
 
 export function PublicLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -21,9 +21,10 @@ export function PublicLayout() {
         <div className="mx-auto flex h-[72px] max-w-[1280px] items-center justify-between px-4 sm:px-6 lg:px-8">
           <Link
             to="/home"
-            className="font-display text-[22px] font-semibold tracking-[-0.02em] text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4169E1] rounded-[6px] px-1"
+            className="flex items-center gap-2.5 font-display text-[22px] font-semibold tracking-[-0.02em] text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4169E1] rounded-[6px] px-1"
           >
-            Tara Homes
+            <TaraLogo size={34} />
+            <span>Tara Homes</span>
           </Link>
 
           <nav className="hidden md:flex items-center gap-7" aria-label="Primary navigation">
