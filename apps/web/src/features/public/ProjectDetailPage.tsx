@@ -169,6 +169,19 @@ export function ProjectDetailPage() {
       <SeoHead
         title={`${project.name} — ${project.location.name}`}
         description={`${project.name} in ${project.location.name}: ${project.configurations}, ${project.minAreaSqft}–${project.maxAreaSqft} sq ft. Live unit availability and verified documentation status.`}
+        jsonLd={{
+          "@context": "https://schema.org",
+          "@type": "Residence",
+          name: project.name,
+          description: project.description,
+          address: {
+            "@type": "PostalAddress",
+            streetAddress: project.address,
+            addressLocality: project.location.name,
+            addressRegion: "Telangana",
+            addressCountry: "IN",
+          },
+        }}
       />
       <Link
         to="/projects"

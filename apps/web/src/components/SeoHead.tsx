@@ -1,6 +1,14 @@
 import { useEffect } from "react";
 
-export function SeoHead({ title, description }: { title: string; description?: string }) {
+export function SeoHead({
+  title,
+  description,
+  jsonLd,
+}: {
+  title: string;
+  description?: string;
+  jsonLd?: Record<string, unknown>;
+}) {
   useEffect(() => {
     document.title = `${title} | Hyderabad Properties`;
     if (description) {
@@ -12,6 +20,20 @@ export function SeoHead({ title, description }: { title: string; description?: s
       }
       meta.setAttribute("content", description);
     }
-  }, [title, description]);
+
+    const scriptId = "tara-json-ld";
+    let script = document.getElementById(scriptId) as HTMLScriptElement | null;
+    if (jsonLd) {
+      if (!script) {
+        script = document.createElement("script");
+        script.id = scriptId;
+        script.type = "application/ld+json";
+        document.head.appendChild(script);
+      }
+      script.textContent = JSON.stringify(jsonLd);
+    } else if (script) {
+      script.remove();
+    }
+  }, [title, description, jsonLd]);
   return null;
 }

@@ -41,6 +41,7 @@ const navItems: Array<{
   { to: "/crm/leads", label: "Leads", icon: Users, roles: ["ADMIN", "MANAGER", "EXECUTIVE"] },
   { to: "/crm/pipeline", label: "Pipeline", icon: Kanban, roles: ["ADMIN", "MANAGER", "EXECUTIVE"] },
   { to: "/crm/voice-agent", label: "Tara Voice AI", icon: Mic, roles: ["ADMIN", "MANAGER"] },
+  { to: "/crm/ai-department", label: "AI Department", icon: LayoutDashboard, roles: ["ADMIN", "MANAGER"] },
   { to: "/crm/whatsapp", label: "WhatsApp", icon: MessageCircle, roles: ["ADMIN", "MANAGER", "EXECUTIVE"] },
   { to: "/crm/calls", label: "Call Logs", icon: PhoneCall, roles: ["ADMIN", "MANAGER", "EXECUTIVE"] },
   { to: "/crm/follow-ups", label: "Follow-ups", icon: Clock, roles: ["ADMIN", "MANAGER", "EXECUTIVE"] },

@@ -9,6 +9,7 @@ import helmet from "helmet";
 import { prisma } from "@tara/db";
 import { env } from "./config.js";
 import { errorHandler } from "./middleware/error.js";
+import { aiDepartmentRouter } from "./modules/ai-department/routes.js";
 import { authRouter } from "./modules/auth/routes.js";
 import { chatRouter } from "./modules/chat/routes.js";
 import { dashboardRouter } from "./modules/dashboard/routes.js";
@@ -77,6 +78,7 @@ export function createApp() {
   app.use("/api", usersAndMediaRouter);
   app.use("/api", tdsRouter);
   app.use("/api", extensionsRouter);
+  app.use("/api", aiDepartmentRouter);
 
   app.use("/api", (_req, res) => {
     res.status(404).json({ code: "NOT_FOUND", message: "API endpoint not found." });

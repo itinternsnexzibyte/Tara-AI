@@ -1,0 +1,9 @@
+# Hyderabad Properties — Powered by TARA AI
+
+> Residential plots, apartments, and villas across Hyderabad growth corridors, with live unit inventory and admin-verified approval records.
+
+## Key Pages
+- Landing & Overview: /
+- Property Listings: /projects
+- Dynamic Live AI Feed: /api/llms.txt
+- XML Sitemap: /api/sitemap.xml

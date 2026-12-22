@@ -66,6 +66,9 @@ const VoiceAgentPage = lazy(() =>
 const WhatsAppPage = lazy(() =>
   import("./features/crm/WhatsAppPage.js").then((m) => ({ default: m.WhatsAppPage }))
 );
+const AiDepartmentPage = lazy(() =>
+  import("./features/crm/AiDepartmentPage.js").then((m) => ({ default: m.AiDepartmentPage }))
+);
 const HoldsConsolePage = lazy(() =>
   import("./features/crm/ExtensionConsoles.js").then((m) => ({ default: m.HoldsConsolePage }))
 );
@@ -217,6 +220,14 @@ export function App() {
           element={
             <RoleGuard allowed={["ADMIN", "MANAGER"]}>
               <VoiceAgentPage />
+            </RoleGuard>
+          }
+        />
+        <Route
+          path="ai-department"
+          element={
+            <RoleGuard allowed={["ADMIN", "MANAGER"]}>
+              <AiDepartmentPage />
             </RoleGuard>
           }
         />
