@@ -213,6 +213,8 @@ export function SettingsPage() {
     budgetLakhs: "2",
     utmCampaign: "",
   });
+  const [llmTestResult, setLlmTestResult] = useState<string | null>(null);
+  const [testingLlm, setTestingLlm] = useState(false);
 
   const { data: integrations, isLoading } = useQuery({
     queryKey: ["crm-integrations"],
@@ -293,6 +295,33 @@ export function SettingsPage() {
         <div className="flex flex-wrap gap-2">
           <Button
             variant="secondary"
+            loading={testingLlm}
+            onClick={async () => {
+              setTestingLlm(true);
+              try {
+                const res = await apiFetch<{
+                  ok: boolean;
+                  status: string;
+                  model?: string;
+                  sample?: string;
+                  message?: string;
+                }>("/api/integrations/test-llm", { method: "POST" });
+                setLlmTestResult(
+                  res.ok
+                    ? `Connected (${res.model}): ${res.sample}`
+                    : `${res.status}: ${res.message}`
+                );
+              } catch (err) {
+                setLlmTestResult(err instanceof Error ? err.message : "Could not test LLM.");
+              } finally {
+                setTestingLlm(false);
+              }
+            }}
+          >
+            Test LLM Key
+          </Button>
+          <Button
+            variant="secondary"
             leftIcon={<Download className="h-4 w-4" />}
             onClick={downloadCsvReport}
           >
@@ -303,6 +332,12 @@ export function SettingsPage() {
           </Button>
         </div>
       </div>
+
+      {llmTestResult && (
+        <div className="rounded-[10px] border border-[#4169E1]/30 bg-[#EEF2FF] px-4 py-3 text-[13px] font-medium text-[#101014]">
+          {llmTestResult}
+        </div>
+      )}
 
       {/* Provider integrations status */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

@@ -284,7 +284,11 @@ tdsRouter.get(
   "/integrations",
   requireAuth,
   asyncHandler(async (_req, res) => {
-    const llm = createLlmAdapter({ apiKey: env.LLM_API_KEY, model: env.LLM_MODEL });
+    const llm = createLlmAdapter({
+      apiKey: env.LLM_API_KEY,
+      baseUrl: env.LLM_BASE_URL,
+      model: env.LLM_MODEL,
+    });
     const wa = createWhatsAppAdapter({
       token: env.WHATSAPP_TOKEN,
       phoneId: env.WHATSAPP_PHONE_ID,
@@ -310,7 +314,9 @@ tdsRouter.get(
           category: "AI Engine",
           configured: llm.isConfigured(),
           status: llm.isConfigured() ? "CONNECTED" : "GROUNDED_FALLBACK",
-          note: llm.isConfigured() ? "Live LLM API active" : "Set LLM_API_KEY in .env for live LLM responses",
+          note: llm.isConfigured()
+            ? "Live LLM API active (via LLM_API_KEY or OPENAI_API_KEY)"
+            : "Set LLM_API_KEY (or OPENAI_API_KEY) in Render Environment / .env for live LLM responses",
         },
         {
           id: "whatsapp",
@@ -346,6 +352,40 @@ tdsRouter.get(
         },
       ],
     });
+  })
+);
+
+tdsRouter.post(
+  "/integrations/test-llm",
+  requireAuth,
+  requireRoles("ADMIN", "SUPER_ADMIN", "BUSINESS_OWNER"),
+  asyncHandler(async (_req, res) => {
+    const llm = createLlmAdapter({
+      apiKey: env.LLM_API_KEY,
+      baseUrl: env.LLM_BASE_URL,
+      model: env.LLM_MODEL,
+    });
+    if (!llm.isConfigured()) {
+      res.json({
+        ok: false,
+        status: "NOT_CONFIGURED",
+        message: "Neither LLM_API_KEY nor OPENAI_API_KEY is set in server environment variables.",
+      });
+      return;
+    }
+    try {
+      const reply = await llm.complete([
+        { role: "system", content: "Reply with OK in 2 words." },
+        { role: "user", content: "Ping" },
+      ]);
+      res.json({ ok: true, status: "CONNECTED", model: reply.model, sample: reply.content });
+    } catch (err) {
+      res.json({
+        ok: false,
+        status: "ERROR",
+        message: err instanceof Error ? err.message : "LLM API request failed.",
+      });
+    }
   })
 );
 

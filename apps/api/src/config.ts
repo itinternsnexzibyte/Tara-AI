@@ -17,7 +17,11 @@ if (fs.existsSync(rootEnv)) {
   }
 }
 
-export const env: EnvConfig = envSchema.parse(process.env);
+const parsedEnv = envSchema.parse(process.env);
+export const env: EnvConfig = {
+  ...parsedEnv,
+  LLM_API_KEY: parsedEnv.LLM_API_KEY || parsedEnv.OPENAI_API_KEY || "",
+};
 
 export const logger = pino({
   level: env.NODE_ENV === "test" ? "silent" : env.NODE_ENV === "production" ? "info" : "debug",

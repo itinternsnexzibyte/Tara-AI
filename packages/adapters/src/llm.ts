@@ -36,8 +36,21 @@ export function createLlmAdapter(config: {
   embeddingModel?: string;
 }): LlmAdapter {
   const apiKey = config.apiKey?.trim() ?? "";
-  const baseUrl = (config.baseUrl?.trim() || "https://api.openai.com/v1").replace(/\/$/, "");
-  const model = config.model?.trim() || "gpt-4o-mini";
+  const isGeminiKey = apiKey.startsWith("AIza");
+  const rawBaseUrl = config.baseUrl?.trim() || "";
+  const baseUrl = (
+    rawBaseUrl && rawBaseUrl !== "https://api.openai.com/v1"
+      ? rawBaseUrl
+      : isGeminiKey
+        ? "https://generativelanguage.googleapis.com/v1beta/openai"
+        : "https://api.openai.com/v1"
+  ).replace(/\/$/, "");
+  const model =
+    config.model?.trim() && !(isGeminiKey && config.model?.trim() === "gpt-4o-mini")
+      ? config.model.trim()
+      : isGeminiKey
+        ? "gemini-2.0-flash"
+        : "gpt-4o-mini";
   const embeddingModel = config.embeddingModel?.trim() || "text-embedding-3-small";
 
   return {
