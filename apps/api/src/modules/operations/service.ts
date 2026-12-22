@@ -1,4 +1,4 @@
-import { createVoiceAdapter, verifyHmacSignature } from "@tara/adapters";
+import { createLlmAdapter, createVoiceAdapter, verifyHmacSignature } from "@tara/adapters";
 import { prisma } from "@tara/db";
 import type {
   createFollowUpSchema,
@@ -261,12 +261,29 @@ export async function createKnowledgeChunk(
   user: AuthUser,
   input: z.infer<typeof createKnowledgeChunkSchema>
 ) {
+  let embeddingJson: string | null = null;
+  if (env.LLM_API_KEY) {
+    try {
+      const llm = createLlmAdapter({
+        apiKey: env.LLM_API_KEY,
+        baseUrl: env.LLM_BASE_URL,
+        model: env.LLM_MODEL,
+        embeddingModel: env.EMBEDDING_MODEL,
+      });
+      const vec = await llm.embed(`${input.title}\n${input.category}\n${input.text}`);
+      if (vec) embeddingJson = JSON.stringify(vec);
+    } catch {
+      // Non-blocking: lexical RAG continues if embedding provider fails
+    }
+  }
+
   const chunk = await prisma.knowledgeChunk.create({
     data: {
       projectId: input.projectId,
       title: input.title,
       category: input.category,
       text: input.text,
+      embeddingJson,
       approved: false,
       version: 1,
     },

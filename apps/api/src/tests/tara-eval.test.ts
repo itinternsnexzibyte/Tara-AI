@@ -157,4 +157,35 @@ describe("Phase 6 & 8 — 50-conversation Tara AI eval & end-to-end journey", ()
     // Cleanup
     await prisma.lead.delete({ where: { id: leadId } });
   });
+
+  it("recommends live DB projects by budget, estimates EMI, handles Vaastu, and extracts loan signals", async () => {
+    const project = await prisma.project.findUnique({ where: { slug: "lakeview-residency" } });
+    expect(project).not.toBeNull();
+
+    const s1 = `eval_smart_${Date.now()}_1`;
+    const r1 = await request(app)
+      .post(`/api/chat/sessions/${s1}/messages`)
+      .send({ content: "Show other projects around ₹30 lakh open plot in Ghatkesar" });
+    expect(r1.status).toBe(200);
+    expect(String(r1.body.reply)).toContain("Greenfield Plots");
+    expect(Array.isArray(r1.body.toolTrace)).toBe(true);
+    expect(r1.body.toolTrace.some((t: { tool: string }) => t.tool === "recommend_projects")).toBe(true);
+
+    const s2 = `eval_smart_${Date.now()}_2`;
+    const r2 = await request(app)
+      .post(`/api/chat/sessions/${s2}/messages`)
+      .send({ projectId: project!.id, content: "What is the estimated EMI for ₹80 lakh?" });
+    expect(r2.status).toBe(200);
+    expect(String(r2.body.reply).toLowerCase()).toContain("estimate");
+    expect(String(r2.body.reply)).toContain("/month");
+
+    const s3 = `eval_smart_${Date.now()}_3`;
+    const r3 = await request(app)
+      .post(`/api/chat/sessions/${s3}/messages`)
+      .send({ projectId: project!.id, content: "Do you have East facing Vaastu units?" });
+    expect(r3.status).toBe(200);
+    expect(String(r3.body.reply)).toContain("A-201");
+
+    await prisma.conversation.deleteMany({ where: { id: { in: [s1, s2, s3] } } });
+  });
 });

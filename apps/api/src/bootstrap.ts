@@ -288,15 +288,39 @@ export async function ensureDatabaseSeeded(): Promise<void> {
           });
         }
 
-        await prisma.knowledgeChunk.create({
-          data: {
-            projectId: p.id,
-            title: `${item.name} Approved Pricing & RERA`,
-            category: "PRICING",
-            text: `${item.name} in ${item.loc} (${item.approvals}) offers ${item.cfg} starting from ₹${item.minP} lakh.`,
-            approved: true,
-            version: 1,
-          },
+        await prisma.knowledgeChunk.createMany({
+          data: [
+            {
+              projectId: p.id,
+              title: `${item.name} Approved Pricing & RERA`,
+              category: "PRICING",
+              text: `${item.name} in ${item.loc} (${item.approvals}) offers ${item.cfg} starting from ₹${item.minP} lakh.`,
+              sourceRef: `${item.name} Price Sheet`,
+              approved: true,
+              lastVerifiedAt: new Date(),
+              version: 1,
+            },
+            {
+              projectId: p.id,
+              title: `${item.name} Approvals & Bank Loans`,
+              category: "APPROVALS",
+              text: `${item.name} holds ${item.approvals}, eligible for SBI, HDFC, ICICI, and Axis home loans.`,
+              sourceRef: `${item.name} Legal Dossier`,
+              approved: true,
+              lastVerifiedAt: new Date(),
+              version: 1,
+            },
+            {
+              projectId: p.id,
+              title: `${item.name} Location & Connectivity`,
+              category: "LOCATION",
+              text: `${item.name} is located at ${item.address} in ${item.loc}, Hyderabad with strong highway and metro connectivity.`,
+              sourceRef: `${item.name} Location Map`,
+              approved: true,
+              lastVerifiedAt: new Date(),
+              version: 1,
+            },
+          ],
         });
       }
 
