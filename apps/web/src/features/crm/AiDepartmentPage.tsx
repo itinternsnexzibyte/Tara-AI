@@ -1,11 +1,15 @@
 import React, { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bot, Globe, Mail, Megaphone, PhoneCall, Send, Sparkles, Users } from "lucide-react";
+import { formatPriceInr } from "@tara/shared";
 import { Badge, Button, Card, ErrorState, Input, Select, Skeleton, Textarea } from "@tara/ui";
 import { apiFetch } from "../../lib/api.js";
 
+type DeptTab = "overview" | "leads" | "seo" | "meta" | "email" | "calls" | "revenue";
+
 export function AiDepartmentPage() {
   const qc = useQueryClient();
+  const [activeTab, setActiveTab] = useState<DeptTab>("overview");
   const [segment, setSegment] = useState("IT & Pharma HR Relocation Leads");
   const [corridor, setCorridor] = useState("Kokapet & Narapally");
   const [leadGenResult, setLeadGenResult] = useState<{
@@ -37,6 +41,16 @@ export function AiDepartmentPage() {
     queryKey: ["ai-department-overview"],
     queryFn: () =>
       apiFetch<{
+        orchestrator: {
+          llmCore: string;
+          promptVersion: number;
+          hotThreshold: number;
+          autoHandoffOnHot: boolean;
+          pipelineValuePaise: number;
+          dealsClosed: number;
+        };
+        funnel: Array<{ step: string; count: number }>;
+        leadsBySource: Array<{ source: string; count: number }>;
         agents: Array<{
           id: string;
           name: string;
@@ -159,6 +173,67 @@ export function AiDepartmentPage() {
         </Badge>
       </div>
 
+      {/* Orchestrator Brain & Phase A/B/C Live Sync Bar */}
+      <Card className="bg-[#101014] text-white border-[#3D3D47] space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#90A8F8]">
+              AI Orchestrator • Main Brain (v{overview.orchestrator.promptVersion})
+            </p>
+            <h2 className="text-[18px] font-bold">
+              LLM Core: {overview.orchestrator.llmCore}
+            </h2>
+          </div>
+          <div className="flex flex-wrap gap-2 text-[12px]">
+            <Badge tone="teal">
+              Handoff Rule: Score ≥ {overview.orchestrator.hotThreshold} →{" "}
+              {overview.orchestrator.autoHandoffOnHot ? "Human Closer" : "Manual"}
+            </Badge>
+            <Badge tone="neutral">
+              Closed Pipeline: {formatPriceInr(overview.orchestrator.pipelineValuePaise)}
+            </Badge>
+          </div>
+        </div>
+
+        {/* Live Conversion Funnel */}
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-6">
+          {overview.funnel.map((f) => (
+            <div key={f.step} className="rounded-[10px] border border-[#3D3D47] bg-[#18181F] p-3">
+              <p className="text-[11px] text-[#D0D1DB]">{f.step}</p>
+              <p className="mt-1 font-display text-[20px] font-semibold text-white">{f.count}</p>
+            </div>
+          ))}
+        </div>
+
+        {/* Phase C Dashboard Tabs */}
+        <div className="flex flex-wrap gap-2 pt-1">
+          {(
+            [
+              ["overview", "Overview"],
+              ["leads", "Leads & Finder"],
+              ["seo", "SEO / AEO / GEO"],
+              ["meta", "Meta Ads"],
+              ["email", "Email"],
+              ["calls", "Calls"],
+              ["revenue", "Revenue & Sources"],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setActiveTab(id)}
+              className={`rounded-full px-3.5 py-1.5 text-[12px] font-semibold transition-colors ${
+                activeTab === id
+                  ? "bg-[#4169E1] text-white"
+                  : "border border-[#3D3D47] bg-[#18181F] text-[#D0D1DB] hover:text-white"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </Card>
+
       {/* 5 Agent Status Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         {overview.agents.map((a) => {
@@ -178,6 +253,41 @@ export function AiDepartmentPage() {
           );
         })}
       </div>
+
+      {activeTab === "revenue" && (
+        <Card className="space-y-4">
+          <h2 className="text-[18px] font-bold text-[#101014]">Leads by Source &amp; Revenue</h2>
+          <div className="grid gap-3 sm:grid-cols-4">
+            {overview.leadsBySource.map((s) => (
+              <div key={s.source} className="rounded-[10px] border border-[#D0D1DB] bg-[#F4F5F7] p-4">
+                <p className="text-[12px] font-semibold text-[#3D3D47]">{s.source}</p>
+                <p className="mt-1 font-display text-[22px] font-semibold text-[#101014]">
+                  {s.count}
+                </p>
+              </div>
+            ))}
+            <div className="rounded-[10px] border border-[#4169E1]/30 bg-[#EEF2FF] p-4">
+              <p className="text-[12px] font-semibold text-[#3D3D47]">
+                Deals Closed ({overview.orchestrator.dealsClosed})
+              </p>
+              <p className="mt-1 font-display text-[22px] font-semibold text-[#101014]">
+                {formatPriceInr(overview.orchestrator.pipelineValuePaise)}
+              </p>
+            </div>
+          </div>
+        </Card>
+      )}
+
+      {activeTab === "calls" && (
+        <Card className="space-y-3">
+          <h2 className="text-[18px] font-bold text-[#101014]">5. AI Calling &amp; Calendar Agent</h2>
+          <p className="text-[14px] text-[#3D3D47]">
+            Consent-checked &amp; DND-enforced outbound qualification (09:30–19:30 IST) with automatic
+            Site Visit calendar booking. Open <strong>Tara Voice AI</strong> or{" "}
+            <strong>Site Visits</strong> in the sidebar to queue calls and inspect outcomes.
+          </p>
+        </Card>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* 1. Lead Generation Agent */}

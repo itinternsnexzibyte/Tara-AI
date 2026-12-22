@@ -231,6 +231,7 @@ export const envSchema = z.object({
   JWT_REFRESH_SECRET: z.string().min(16).default("tara-dev-refresh-secret-key-change-in-prod"),
   LLM_API_KEY: z.string().optional().default(""),
   OPENAI_API_KEY: z.string().optional().default(""),
+  ANTHROPIC_API_KEY: z.string().optional().default(""),
   LLM_BASE_URL: z.string().optional().default("https://api.openai.com/v1"),
   LLM_MODEL: z.string().optional().default("gpt-4o-mini"),
   EMBEDDING_MODEL: z.string().optional().default("text-embedding-3-small"),

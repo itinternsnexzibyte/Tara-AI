@@ -61,17 +61,64 @@ aiDepartmentRouter.get(
     });
     const voice = createVoiceAdapter({ apiKey: env.VOICE_API_KEY });
 
-    const [leadsCount, campaignsCount, emailMessagesCount, callsCount, visitsCount, projectsCount] =
-      await Promise.all([
-        prisma.lead.count({ where: { archivedAt: null } }),
-        prisma.campaign.count(),
-        prisma.message.count({ where: { conversation: { channel: "EMAIL" } } }),
-        prisma.call.count(),
-        prisma.siteVisit.count(),
-        prisma.project.count({ where: { status: { not: "ARCHIVED" } } }),
-      ]);
+    const [
+      allLeads,
+      campaignsCount,
+      emailMessagesCount,
+      callsCount,
+      visitsCount,
+      projectsCount,
+      salesAgg,
+      agentConfig,
+    ] = await Promise.all([
+      prisma.lead.findMany({
+        where: { archivedAt: null },
+        select: { id: true, stage: true, source: true, score: true },
+      }),
+      prisma.campaign.count(),
+      prisma.message.count({ where: { conversation: { channel: "EMAIL" } } }),
+      prisma.call.count(),
+      prisma.siteVisit.count(),
+      prisma.project.count({ where: { status: { not: "ARCHIVED" } } }),
+      prisma.sale.aggregate({ _sum: { amountPaise: true }, _count: { _all: true } }),
+      prisma.aiAgentConfig.findUnique({ where: { id: "default" } }),
+    ]);
+
+    const leadsCount = allLeads.length;
+    const countStages = (stages: string[]) => allLeads.filter((l) => stages.includes(l.stage)).length;
+    const sourceMap = new Map<string, number>();
+    for (const l of allLeads) {
+      sourceMap.set(l.source, (sourceMap.get(l.source) ?? 0) + 1);
+    }
+
+    const funnel = [
+      { step: "New Leads", count: leadsCount },
+      { step: "Contacted", count: countStages(["AI_ENGAGED", "CONTACTED", "INTERESTED", "QUALIFIED", "VISIT_SCHEDULED", "VISIT_DONE", "NEGOTIATION", "CONVERTED"]) },
+      { step: "Interested", count: countStages(["INTERESTED", "QUALIFIED", "VISIT_SCHEDULED", "VISIT_DONE", "NEGOTIATION", "CONVERTED"]) },
+      { step: "Qualified", count: countStages(["QUALIFIED", "VISIT_SCHEDULED", "VISIT_DONE", "NEGOTIATION", "CONVERTED"]) },
+      { step: "Meetings", count: visitsCount },
+      { step: "Won", count: countStages(["CONVERTED"]) },
+    ];
 
     res.json({
+      orchestrator: {
+        llmCore: llm.isConfigured()
+          ? env.LLM_API_KEY.startsWith("sk-ant-")
+            ? "Claude (Anthropic)"
+            : env.LLM_API_KEY.startsWith("AIza")
+              ? "Gemini (Google)"
+              : `OpenAI (${env.LLM_MODEL})`
+          : "Grounded DB RAG (No external key)",
+        promptVersion: agentConfig?.promptVersion ?? 1,
+        hotThreshold: agentConfig?.hotThreshold ?? 70,
+        autoHandoffOnHot: agentConfig?.autoHandoffOnHot ?? true,
+        pipelineValuePaise: salesAgg._sum.amountPaise ?? 0,
+        dealsClosed: salesAgg._count._all ?? 0,
+      },
+      funnel,
+      leadsBySource: Array.from(sourceMap.entries())
+        .map(([source, count]) => ({ source, count }))
+        .sort((a, b) => b.count - a.count),
       agents: [
         {
           id: "lead-gen",
