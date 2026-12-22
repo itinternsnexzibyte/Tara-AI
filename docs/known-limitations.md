@@ -1,11 +1,31 @@
-# Known Limitations & External Credential Gates
+# Known limitations
 
-In line with `AGENTS.md`, no provider response is ever faked as real. Features requiring external credentials stay honestly gated until keys are supplied in Render / `.env`:
+A service that is not connected is shown as "Not connected". The app never pretends that a message or call was sent.
 
-1. **Voice / Telephony Provider (`VOICE_API_KEY`, `VOICE_WEBHOOK_SECRET`):** Not yet configured on Render. Outbound AI voice calls record status `PROVIDER_NOT_CONFIGURED` cleanly without placing real calls.
-2. **Email Channel (SMTP / Resend):** Adapter interface and `EMAIL` channel enum exist; live SMTP/Resend credentials are not configured yet.
-3. **LLM API (`LLM_API_KEY`):** When unset, Tara AI uses deterministic, grounded DB/RAG responses (with source & verification dates) and template-based ad copy.
-4. **Redis / BullMQ (`REDIS_URL`):** Render free tier runs without an always-on background worker. Day 1 follow-up tasks are created directly in the DB on enquiry ingestion.
-5. **S3-Compatible Object Storage (`S3_*`):** Falls back to local storage in dev. Configure S3/R2/Supabase Storage for persistent production uploads.
-6. **Meta Lead Ads / Google Ads / Portal Connectors:** Webhook intake (`/api/webhooks/meta`) is HMAC-verified and idempotent; live platform OAuth/API publishing requires approved developer apps and legal review.
-7. **Legal / DND Compliance:** Review DPDP Act 2023 consent copy, TRAI DND / TCCCPR calling-window rules (`09:30–19:30 IST`), and call-recording consent wording with legal counsel before launching automated outbound campaigns.
+## Needs your accounts and keys
+None of these connections has been tested against the real provider, because no keys were available.
+
+| Feature | Set these |
+|:--|:--|
+| AI model (without it, Tara answers from the database and approved knowledge) | `LLM_API_KEY` |
+| AI calls | `VOICE_API_KEY`, `VOICE_ASSISTANT_ID`, `VOICE_PHONE_NUMBER_ID`, `VOICE_WEBHOOK_SECRET` |
+| WhatsApp | `WHATSAPP_*`, or `TWILIO_*` |
+| SMS | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_SMS_FROM` |
+| Email and password reset | `RESEND_API_KEY`, `EMAIL_FROM` |
+| Meta lead forms | `META_APP_SECRET`, `META_VERIFY_TOKEN`, `META_PAGE_ACCESS_TOKEN` |
+| Meta ad spend | `META_ADS_ACCESS_TOKEN`, `META_AD_ACCOUNT_ID` |
+| Google lead forms | `GOOGLE_LEAD_WEBHOOK_KEY` |
+| Property portals | `PORTAL_WEBHOOK_SECRET` |
+| Permanent file storage | `S3_*` |
+
+## Limits in the software
+1. Google Ads spend is typed in by hand. Only Meta spend can be fetched.
+2. Campaigns are created on the ad platforms; the CRM tracks them but does not publish ads.
+3. PDF text is not read automatically. Word and text files are.
+4. New chat messages appear within a few seconds by checking for them, not by a live socket.
+5. Lead sources are a fixed list.
+6. Automation runs inside the API every 5 minutes. On a free Render plan the server sleeps when idle, and automation waits until it wakes.
+7. The website beyond the landing page asks visitors to sign in. Campaign pages and visit passes do not.
+
+## Before launch
+Have a lawyer review consent wording, call recording, DND and calling hours (09:30–19:30 IST), and data retention. Practise one database restore.

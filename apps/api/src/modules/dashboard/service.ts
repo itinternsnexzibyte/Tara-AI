@@ -1,10 +1,10 @@
-import { createLlmAdapter, createVoiceAdapter, createWhatsAppAdapter } from "@tara/adapters";
 import { prisma } from "@tara/db";
-import { getLeadTemperature, type DashboardFilters } from "@tara/shared";
+import { EXECUTIVE_ROLES, getLeadTemperature, getTemperatureThresholds, type DashboardFilters } from "@tara/shared";
 import { env } from "../../config.js";
+import { getLlm, getVoice, getWhatsApp } from "../../lib/providers.js";
 import type { AuthUser } from "../../middleware/auth.js";
 import { AppError } from "../../middleware/error.js";
-import { buildLeadAccessWhere, getManagerTeamIds } from "../access/scope.js";
+import { buildLeadAccessWhere, getManagerTeamIds, isAdminRole, isExecutiveRole } from "../access/scope.js";
 
 const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
 
@@ -103,7 +103,7 @@ function buildCommonLeadWhere(
 
 /* ================= ADMIN DASHBOARD (/api/dashboard/admin) ================= */
 export async function getAdminDashboard(user: AuthUser, filters: DashboardFilters) {
-  if (user.role !== "ADMIN") {
+  if (!isAdminRole(user.role)) {
     throw new AppError(403, "FORBIDDEN", "Admin access required.");
   }
 
@@ -163,7 +163,7 @@ export async function getAdminDashboard(user: AuthUser, filters: DashboardFilter
     }),
     prisma.project.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } }),
     prisma.user.findMany({
-      where: { role: "EXECUTIVE", active: true },
+      where: { role: { in: [...EXECUTIVE_ROLES] }, active: true },
       select: { id: true, name: true, managerId: true },
       orderBy: { name: "asc" },
     }),
@@ -191,15 +191,9 @@ export async function getAdminDashboard(user: AuthUser, filters: DashboardFilter
   });
 
   // Integration health / errors
-  const llm = createLlmAdapter({ apiKey: env.LLM_API_KEY, model: env.LLM_MODEL });
-  const wa = createWhatsAppAdapter({
-    token: env.WHATSAPP_TOKEN,
-    phoneId: env.WHATSAPP_PHONE_ID,
-    twilioAccountSid: env.TWILIO_ACCOUNT_SID,
-    twilioAuthToken: env.TWILIO_AUTH_TOKEN,
-    twilioWhatsAppFrom: env.TWILIO_WHATSAPP_FROM,
-  });
-  const voice = createVoiceAdapter({ apiKey: env.VOICE_API_KEY });
+  const llm = getLlm();
+  const wa = getWhatsApp();
+  const voice = getVoice();
 
   const integrationStatus = [
     {
@@ -276,20 +270,20 @@ export async function getAdminDashboard(user: AuthUser, filters: DashboardFilter
 
 /* ================= SALES MANAGER DASHBOARD (/api/dashboard/manager) ================= */
 export async function getManagerDashboard(user: AuthUser, filters: DashboardFilters) {
-  if (user.role !== "MANAGER" && user.role !== "ADMIN") {
+  if (isExecutiveRole(user.role)) {
     throw new AppError(403, "FORBIDDEN", "Sales Manager or Admin access required.");
   }
 
   const teamExecutives = await prisma.user.findMany({
     where:
-      user.role === "ADMIN"
-        ? { role: "EXECUTIVE", active: true }
-        : { role: "EXECUTIVE", active: true, managerId: user.id },
+      isAdminRole(user.role)
+        ? { role: { in: [...EXECUTIVE_ROLES] }, active: true }
+        : { role: { in: [...EXECUTIVE_ROLES] }, active: true, managerId: user.id },
     select: { id: true, name: true, email: true },
     orderBy: { name: "asc" },
   });
   const allowedOwnerIds =
-    user.role === "ADMIN" ? undefined : await getManagerTeamIds(user.id);
+    isAdminRole(user.role) ? undefined : await getManagerTeamIds(user.id);
 
   const scopeWhere = await buildLeadAccessWhere(user);
   const leadWhere = buildCommonLeadWhere(scopeWhere, filters, allowedOwnerIds);
@@ -319,7 +313,7 @@ export async function getManagerDashboard(user: AuthUser, filters: DashboardFilt
       where: {
         AND: [
           leadWhere,
-          { score: { gte: 70 }, optedOut: false, stage: { notIn: ["CONVERTED", "LOST"] } },
+          { score: { gte: getTemperatureThresholds().hot }, optedOut: false, stage: { notIn: ["CONVERTED", "LOST"] } },
         ],
       },
       include: {

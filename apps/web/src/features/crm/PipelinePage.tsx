@@ -1,17 +1,13 @@
 import React, { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { getLeadTemperature, type LeadStage } from "@tara/shared";
+import { getLeadTemperature, LEAD_STAGE_LABELS, LEAD_STAGES, type LeadStage } from "@tara/shared";
 import { Badge, Button, ErrorState, Skeleton } from "@tara/ui";
+import { Notice, useAction } from "../../components/CrmKit.js";
 import { apiFetch } from "../../lib/api.js";
+import { LostDialog } from "./LeadDialogs.js";
 
-const PIPELINE_COLUMNS: Array<{ stage: LeadStage; label: string }> = [
-  { stage: "NEW", label: "New" },
-  { stage: "CONTACTED", label: "Contacted" },
-  { stage: "QUALIFIED", label: "Qualified" },
-  { stage: "VISIT_SCHEDULED", label: "Site visit" },
-  { stage: "CONVERTED", label: "Converted" },
-];
+const PIPELINE_COLUMNS = LEAD_STAGES.map((stage) => ({ stage, label: LEAD_STAGE_LABELS[stage] }));
 
 interface PipelineLead {
   id: string;
@@ -21,29 +17,27 @@ interface PipelineLead {
   configuration: string | null;
   budgetText: string | null;
   preferredLocation: string | null;
+  ownerId: string | null;
+  projectId: string | null;
+  email: string | null;
 }
 
 export function PipelinePage() {
-  const qc = useQueryClient();
   const [draggingId, setDraggingId] = useState<string | null>(null);
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["crm-pipeline"],
-    queryFn: () => apiFetch<{ items: PipelineLead[] }>("/api/leads?limit=100"),
+    queryFn: () => apiFetch<{ items: PipelineLead[]; pagination: { total: number } }>("/api/leads?limit=100"),
   });
 
-  const moveMutation = useMutation({
-    mutationFn: ({ id, stage }: { id: string; stage: LeadStage }) =>
-      apiFetch(`/api/leads/${id}`, {
-        method: "PATCH",
-        body: JSON.stringify({ stage }),
-      }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["crm-pipeline"] });
-      qc.invalidateQueries({ queryKey: ["crm-leads"] });
-      qc.invalidateQueries({ queryKey: ["crm-overview"] });
-    },
-  });
+  const { run, notice, setNotice } = useAction();
+  const [losing, setLosing] = useState<PipelineLead | null>(null);
+  function move(id: string, stage: LeadStage) {
+    const lead = data?.items.find((l) => l.id === id);
+    if (!lead || lead.stage === stage) return;
+    if (stage === "LOST") setLosing(lead);
+    else run({ method: "PATCH", path: `/api/leads/${id}`, body: { stage }, done: `${lead.name} moved to ${LEAD_STAGE_LABELS[stage]}.` });
+  }
 
   if (isLoading) return <Skeleton className="h-[460px]" />;
   if (error || !data) return <ErrorState message="Could not load pipeline." onRetry={() => refetch()} />;
@@ -61,12 +55,18 @@ export function PipelinePage() {
           </p>
         </div>
         <Link to="/crm/leads">
-          <Button variant="secondary">Import leads</Button>
+          <Button variant="secondary">All leads</Button>
         </Link>
       </div>
 
-      {/* Sage-100 columns matching page 5 bottom mockup */}
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+      <Notice value={notice} />
+      {data.pagination.total > data.items.length && (
+        <p className="text-[13px] text-[#52635F]">
+          Showing the {data.items.length} highest-scoring of {data.pagination.total} leads. Use the Leads page to find the others.
+        </p>
+      )}
+
+      <div className="grid auto-cols-[minmax(250px,1fr)] grid-flow-col gap-4 overflow-x-auto pb-3" role="region" aria-label="Pipeline columns" tabIndex={0}>
         {PIPELINE_COLUMNS.map((col) => {
           const cards = data.items.filter((l) => l.stage === col.stage);
           return (
@@ -75,7 +75,7 @@ export function PipelinePage() {
               onDragOver={(e) => e.preventDefault()}
               onDrop={() => {
                 if (draggingId) {
-                  moveMutation.mutate({ id: draggingId, stage: col.stage });
+                  move(draggingId, col.stage);
                   setDraggingId(null);
                 }
               }}
@@ -114,12 +114,7 @@ export function PipelinePage() {
                         <select
                           aria-label={`Move ${lead.name} to stage`}
                           value={lead.stage}
-                          onChange={(e) =>
-                            moveMutation.mutate({
-                              id: lead.id,
-                              stage: e.target.value as LeadStage,
-                            })
-                          }
+                          onChange={(e) => move(lead.id, e.target.value as LeadStage)}
                           className="h-9 w-full rounded-[6px] border border-[#D5DDD9] bg-[#F6F7F4] px-2.5 text-[12px] font-medium text-[#17211F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8863B]"
                         >
                           {PIPELINE_COLUMNS.map((opt) => (
@@ -137,6 +132,15 @@ export function PipelinePage() {
           );
         })}
       </div>
+      {losing && (
+        <LostDialog
+          lead={losing}
+          onClose={(text) => {
+            setLosing(null);
+            if (text) setNotice({ ok: true, text });
+          }}
+        />
+      )}
     </div>
   );
 }

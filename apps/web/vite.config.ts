@@ -11,6 +11,7 @@ export default defineConfig({
         target: "http://localhost:4000",
         changeOrigin: true,
       },
+      "/uploads": "http://localhost:4000",
     },
   },
 });

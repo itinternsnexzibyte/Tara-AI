@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -18,6 +19,13 @@ if (fs.existsSync(rootEnv)) {
 }
 
 const parsedEnv = envSchema.parse(process.env);
+const insecureSecrets = (["JWT_ACCESS_SECRET", "JWT_REFRESH_SECRET"] as const).filter((k) =>
+  /change-(me|in-prod)/.test(parsedEnv[k])
+);
+if (parsedEnv.NODE_ENV === "production") {
+  // Never sign production sessions with a secret that is published in this repository
+  for (const k of insecureSecrets) parsedEnv[k] = crypto.randomBytes(48).toString("hex");
+}
 export const env: EnvConfig = {
   ...parsedEnv,
   LLM_API_KEY: parsedEnv.LLM_API_KEY || parsedEnv.OPENAI_API_KEY || parsedEnv.ANTHROPIC_API_KEY || "",
@@ -30,3 +38,10 @@ export const logger = pino({
     censor: "[REDACTED]",
   },
 });
+
+if (parsedEnv.NODE_ENV === "production" && insecureSecrets.length > 0) {
+  logger.error(
+    { missing: insecureSecrets },
+    "JWT secrets are not set. Using random ones for this run, so everyone is signed out on each restart."
+  );
+}

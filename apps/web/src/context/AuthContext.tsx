@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
-import type { Role } from "@tara/shared";
+import React, { createContext, useContext, useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { setTemperatureThresholds, type Permission, type Role } from "@tara/shared";
 import { apiFetch, setAccessToken } from "../lib/api.js";
 
 export interface SessionUser {
@@ -8,76 +9,70 @@ export interface SessionUser {
   name: string;
   role: Role;
 }
+interface Session {
+  accessToken: string;
+  user: SessionUser;
+  permissions: Permission[];
+  thresholds: { hot: number; warm: number };
+}
 
 interface AuthContextValue {
   user: SessionUser | null;
   loading: boolean;
+  /** True when the user has any of the given permissions. The API checks again on every request. */
+  can: (...permissions: Permission[]) => boolean;
   login: (email: string, password: string) => Promise<SessionUser>;
-  register: (input: {
-    name: string;
-    email: string;
-    phone?: string;
-    password: string;
-    role?: Role;
-  }) => Promise<SessionUser>;
+  register: (input: { name: string; email: string; phone?: string; password: string }) => Promise<SessionUser>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<SessionUser>;
   logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<SessionUser | null>(null);
+  const qc = useQueryClient();
+  const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
 
+  // A slow first session check must not overwrite a login that finished before it
+  const signedIn = useRef(false);
+
+  function adopt(next: Session | null) {
+    setAccessToken(next?.accessToken ?? null);
+    if (next) setTemperatureThresholds(next.thresholds.hot, next.thresholds.warm);
+    setSession(next);
+  }
+
+  async function open(path: string, body: object): Promise<SessionUser> {
+    const next = await apiFetch<Session>(path, { method: "POST", body: JSON.stringify(body) });
+    signedIn.current = true;
+    adopt(next);
+    return next.user;
+  }
+
   useEffect(() => {
-    apiFetch<{ accessToken: string; user: SessionUser }>("/api/auth/refresh", {
-      method: "POST",
-    })
-      .then((res) => {
-        setAccessToken(res.accessToken);
-        setUser(res.user);
-      })
-      .catch(() => {
-        setAccessToken(null);
-        setUser(null);
-      })
+    apiFetch<Session>("/api/auth/refresh", { method: "POST" })
+      .then((next) => !signedIn.current && adopt(next))
+      .catch(() => !signedIn.current && adopt(null))
       .finally(() => setLoading(false));
   }, []);
 
-  async function login(email: string, password: string): Promise<SessionUser> {
-    const res = await apiFetch<{ accessToken: string; user: SessionUser }>("/api/auth/login", {
-      method: "POST",
-      body: JSON.stringify({ email, password }),
-    });
-    setAccessToken(res.accessToken);
-    setUser(res.user);
-    return res.user;
-  }
-
-  async function register(input: {
-    name: string;
-    email: string;
-    phone?: string;
-    password: string;
-    role?: Role;
-  }): Promise<SessionUser> {
-    const res = await apiFetch<{ accessToken: string; user: SessionUser }>("/api/auth/register", {
-      method: "POST",
-      body: JSON.stringify(input),
-    });
-    setAccessToken(res.accessToken);
-    setUser(res.user);
-    return res.user;
-  }
-
-  async function logout() {
-    await apiFetch("/api/auth/logout", { method: "POST" }).catch(() => {});
-    setAccessToken(null);
-    setUser(null);
-  }
-
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+    <AuthContext.Provider
+      value={{
+        user: session?.user ?? null,
+        loading,
+        can: (...wanted) => wanted.some((p) => session?.permissions.includes(p)),
+        login: (email, password) => open("/api/auth/login", { email, password }),
+        register: (input) => open("/api/auth/register", input),
+        changePassword: (currentPassword, newPassword) => open("/api/auth/change-password", { currentPassword, newPassword }),
+        logout: async () => {
+          await apiFetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+          adopt(null);
+          qc.clear(); // the next person on this computer must not see cached records
+        },
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

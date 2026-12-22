@@ -71,14 +71,16 @@ Tara answers a pricing question, takes a site-visit slot, then switches to Telug
 | Feature | What it does |
 |:--|:--|
 | Role dashboards | Separate home screens for admins, managers and executives |
-| Lead management | Search, filters, CSV import, owner assignment and an activity timeline |
+| Lead management | Search, saved views, CSV and Excel import, duplicate review, assignment and an activity timeline |
 | Pipeline | Drag-and-drop board, with a keyboard-friendly "Move to" menu |
 | Inventory | Unit status changes appear on the website and in Tara's answers |
 | Hold approvals | Approved holds reserve the unit and expire automatically |
 | Knowledge base | Tara uses only the entries your team approves |
 | Marketing | Tracked links, campaign landing pages and ad copy built from verified facts |
-| Voice and messaging | Consoles for AI calls, WhatsApp and SMS, active once a provider is connected |
-| Reporting | Funnel, source, campaign and agent metrics, plus CSV export |
+| Conversations | Staff can take over a chat from Tara and hand it back |
+| Follow-ups | Configurable sequence that stops when the customer replies, opts out or buys |
+| Voice and messaging | AI calls, WhatsApp, SMS and email, active once a provider is connected |
+| Reporting | Funnel, source, campaign and agent metrics, plus CSV and Excel export |
 
 ## Screenshots
 
@@ -219,7 +221,7 @@ pnpm dev
 | Sales Manager | `manager.tara@gmail.com` | `Manager@1234` | `/manager` |
 | Sales Executive | `executive.tara@gmail.com` | `Executive@1234` | `/my-day` |
 
-The website beyond the landing page also needs a login. The sign-in page has buttons that fill in these accounts.
+The website beyond the landing page also needs a login. In development, the sign-in page has buttons that fill in these accounts.
 
 <details>
 <summary><b>Use PostgreSQL and Redis instead</b></summary>
@@ -337,7 +339,7 @@ erDiagram
 | Team and unassigned records | Sales Manager, Marketing Manager |
 | Assigned records only | Sales Executive, Inside Sales Executive, Field Sales Executive |
 
-The CRM interface is currently built around the Admin, Sales Manager and Sales Executive roles.
+An administrator can change what each role may do in **Team & Roles**.
 
 ## Configuration
 
@@ -351,13 +353,15 @@ Copy `.env.example` to `.env`. Only the database and the two JWT secrets matter 
 | `REDIS_URL` | Background worker | The worker stays in standby |
 | `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL` | OpenAI-compatible model | Tara uses database-grounded replies |
 | `WHATSAPP_*` or `TWILIO_*` | WhatsApp and SMS | Reported as not configured |
-| `VOICE_API_KEY`, `VOICE_WEBHOOK_SECRET` | AI calls | No call is placed |
-| `META_APP_SECRET`, `META_VERIFY_TOKEN` | Meta Lead Ads webhook | Signatures aren't checked |
-| `S3_*` | Media storage | Local storage is used |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Email and password resets | Reported as not configured |
+| `VOICE_*` | AI calls | No call is placed |
+| `META_*`, `GOOGLE_LEAD_WEBHOOK_KEY`, `PORTAL_WEBHOOK_SECRET` | Leads from ads and portals | Refused in production |
+| `S3_*` | Media storage | Files stay on the server's disk |
+| `BOOTSTRAP_ADMIN_*` | First administrator | No account is created |
 
 ## API reference
 
-All paths start with `/api`. "Staff" means any signed-in account; results are limited by role. See the [API guide](docs/api-documentation.md) for more.
+All paths start with `/api`. "Staff" means any signed-in account; results are limited by role.
 
 <details>
 <summary><b>Authentication and public endpoints</b></summary>
@@ -365,7 +369,7 @@ All paths start with `/api`. "Staff" means any signed-in account; results are li
 
 | Method | Path | Purpose |
 |:--|:--|:--|
-| POST | `/auth/register`, `/auth/login` | Create an account or sign in |
+| POST | `/auth/register`, `/auth/login` | Create a customer account or sign in |
 | POST | `/auth/refresh`, `/auth/logout` | Renew or end a session |
 | GET | `/auth/me` | Current user (staff) |
 | GET | `/health` | API and database status |
@@ -382,36 +386,7 @@ All paths start with `/api`. "Staff" means any signed-in account; results are li
 
 </details>
 
-<details>
-<summary><b>CRM endpoints</b></summary>
-<br>
-
-| Method | Path | Access |
-|:--|:--|:--|
-| GET | `/dashboard/admin` | Admin |
-| GET | `/dashboard/manager` | Admin, Manager |
-| GET | `/dashboard/executive` | Admin, Manager, Executive |
-| GET | `/dashboard/insights` | Admins and managers |
-| GET, POST | `/leads` | Staff |
-| GET, PATCH | `/leads/:id` | Staff |
-| POST | `/leads/import` | Admin, Manager |
-| POST, PATCH | `/projects`, `/projects/:id` | Admins and managers |
-| POST, PATCH | `/units`, `/units/:id` | Admin, Manager |
-| GET | `/units/:id/history` | Staff |
-| GET, POST, PATCH | `/follow-ups`, `/site-visits` | Staff |
-| GET, POST | `/calls`, `/sales` | Staff |
-| GET | `/conversations` | Staff |
-| POST | `/whatsapp/send` | Staff |
-| GET, POST | `/knowledge` | Staff read; Admin and Manager write |
-| PATCH | `/knowledge/:id/approve` | Admin, Manager |
-| GET, PATCH | `/holds`, `/holds/:id` | Staff read; admins and managers review |
-| GET, POST | `/landing-pages`, `/campaigns` | Staff read; admins and managers write |
-| POST | `/marketing/ad-copy` | Admins and managers |
-| GET, PATCH | `/ai-agent/config` | Staff read; admins and managers write |
-| GET | `/reports/overview`, `/reports/export` | Staff |
-| GET, POST, PATCH | `/users`, `/users/:id` | Admin; managers can list |
-
-</details>
+The [API guide](docs/api-documentation.md) lists the CRM endpoints.
 
 ## Development
 
@@ -450,14 +425,12 @@ Shared components live in `packages/ui`, with a live gallery at `/design-system`
 - Access tokens last 15 minutes. Refresh tokens last 7 days, rotate on use and are stored as hashes.
 - API routes check roles, and record queries are limited to what each role may see.
 - Outbound AI calls respect consent, opt-outs and the 09:30–19:30 IST calling window.
-- Webhook signatures are verified when the provider's secret is set. Repeated events are ignored.
+- Webhook signatures are always verified in production; a provider without a secret is refused. Repeated events are ignored.
+- Public signup creates customer accounts only.
 - Requests are rate limited, and sign-ins are written to an audit log.
 
 > [!WARNING]
-> Before a public launch, change these development defaults:
-> - Public signup lets a visitor choose the **Admin** or **Sales Manager** role.
-> - A new deployment creates the sample accounts listed above, with their published passwords.
-> - Webhooks are accepted without a signature check when the provider's secret is empty.
+> An older deployment may still hold the sample accounts above, whose passwords are published here, and staff accounts that people created for themselves. Review **Team & Roles** and switch them off before a public launch.
 
 ## Deployment
 
@@ -474,17 +447,15 @@ See the [deployment guide](docs/deployment.md) and [backup and rollback guide](d
 
 ## Current limitations
 
-- Voice, WhatsApp, SMS and LLM features need your own provider credentials. The app reports a missing provider and doesn't simulate a result.
-- Email delivery isn't connected yet.
-- The worker can process call and follow-up queues, but the API doesn't add jobs to them yet.
-- Socket.IO connections are set up, but the API doesn't send live events yet.
+- Calls, WhatsApp, SMS, email, ad platforms and the AI model need your own provider keys. Without them the app says "Not connected" and doesn't simulate a result.
+- Without `S3_*` storage, uploaded files are lost when Render redeploys.
 - Calling and messaging campaigns need a legal review of consent and DND rules before launch.
 
-More detail is in [known limitations](docs/known-limitations.md).
+The full list is in [known limitations](docs/known-limitations.md).
 
 ## Documentation
 
-[Architecture](docs/architecture.md) · [Admin guide](docs/admin-guide.md) · [API](docs/api-documentation.md) · [Database](docs/database-schema.md) · [Deployment](docs/deployment.md) · [Backups](docs/rollback-and-backups.md) · [Training notes](docs/training-notes.md)
+[Spec coverage](docs/spec-coverage.md) · [Architecture](docs/architecture.md) · [Admin guide](docs/admin-guide.md) · [API](docs/api-documentation.md) · [Database](docs/database-schema.md) · [Deployment](docs/deployment.md) · [Backups](docs/rollback-and-backups.md) · [Training notes](docs/training-notes.md)
 
 ## Contributing
 

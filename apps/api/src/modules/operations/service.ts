@@ -1,512 +1,327 @@
-import { createLlmAdapter, createVoiceAdapter, verifyHmacSignature } from "@tara/adapters";
 import { prisma } from "@tara/db";
-import type {
-  createFollowUpSchema,
-  createKnowledgeChunkSchema,
-  createSiteVisitSchema,
-  queueCallSchema,
-  updateFollowUpSchema,
-  updateSiteVisitSchema,
+import {
+  advanceStage,
+  getTemperatureThresholds,
+  type createFollowUpSchema,
+  type createSiteVisitSchema,
+  type updateFollowUpSchema,
+  type updateSiteVisitSchema,
 } from "@tara/shared";
 import type { z } from "zod";
-import { env } from "../../config.js";
 import type { AuthUser } from "../../middleware/auth.js";
 import { AppError } from "../../middleware/error.js";
-import { assertCanAccessLead, buildOwnerAccessWhere } from "../access/scope.js";
+import {
+  assertCanAccessLead,
+  assertCanAccessOwned,
+  assertCanAssignOwner,
+  buildLeadAccessWhere,
+  buildLeadRelationWhere,
+  buildOwnerAccessWhere,
+  isExecutiveRole,
+} from "../access/scope.js";
+import { istDateAt, refreshNextFollowUp } from "../automation/sequence.js";
+import { rescoreLead } from "../leads/service.js";
+import { notify, notifyOwner } from "../messaging/notify.js";
+import { placeCall } from "../messaging/service.js";
 
-export async function listFollowUps(user: AuthUser) {
+async function getLead(user: AuthUser, id: string) {
+  const lead = await prisma.lead.findUnique({ where: { id } });
+  if (!lead) throw new AppError(404, "LEAD_NOT_FOUND", "Lead not found.");
+  await assertCanAccessLead(user, lead);
+  return lead;
+}
+
+const log = (leadId: string, type: string, actor: string, payload: object) =>
+  prisma.activity.create({ data: { leadId, type, actor, payloadJson: JSON.stringify(payload) } });
+
+/** Records owned by the user or their team, plus unowned ones for managers. */
+async function ownerScope(user: AuthUser) {
   const where = await buildOwnerAccessWhere(user);
+  return isExecutiveRole(user.role) || !("ownerId" in where) ? where : { OR: [where, { ownerId: null }] };
+}
+
+/* ---------------- Follow-ups ---------------- */
+
+export async function listFollowUps(user: AuthUser, status?: string) {
   return prisma.followUp.findMany({
-    where,
+    where: { AND: [await ownerScope(user), status && status !== "ALL" ? { status } : {}, { lead: { archivedAt: null } }] },
     include: {
-      lead: { select: { id: true, name: true, phone: true, configuration: true, preferredLocation: true } },
+      lead: { select: { id: true, name: true, phone: true, configuration: true, preferredLocation: true, optedOut: true } },
       owner: { select: { id: true, name: true } },
     },
     orderBy: { dueAt: "asc" },
+    take: 1000,
   });
 }
 
 export async function createFollowUp(user: AuthUser, input: z.infer<typeof createFollowUpSchema>) {
-  const lead = await prisma.lead.findUnique({ where: { id: input.leadId } });
-  if (!lead) throw new AppError(404, "LEAD_NOT_FOUND", "Lead not found.");
-  await assertCanAccessLead(user, lead);
-  if (lead.optedOut) {
-    throw new AppError(400, "LEAD_OPTED_OUT", "Cannot schedule follow-up for an opted-out lead.");
-  }
-
+  const lead = await getLead(user, input.leadId);
+  if (lead.optedOut) throw new AppError(400, "LEAD_OPTED_OUT", "Cannot schedule follow-up for an opted-out lead.");
+  if (input.ownerId && input.ownerId !== user.id) await assertCanAssignOwner(user, input.ownerId);
   const item = await prisma.followUp.create({
     data: {
-      leadId: input.leadId,
-      ownerId: lead.ownerId || user.id,
+      leadId: lead.id,
+      ownerId: input.ownerId || lead.ownerId || user.id,
       title: input.title,
       channel: input.channel,
       dueAt: new Date(input.dueAt),
       notes: input.notes,
-      status: "PENDING",
+      priority: input.priority,
     },
   });
-
-  await prisma.activity.create({
-    data: {
-      leadId: input.leadId,
-      type: "FOLLOW_UP_CREATED",
-      actor: user.name,
-      payloadJson: JSON.stringify({ title: input.title, dueAt: input.dueAt }),
-    },
-  });
+  await log(lead.id, "FOLLOW_UP_CREATED", user.name, { title: input.title, dueAt: input.dueAt });
+  await refreshNextFollowUp(lead.id);
   return item;
 }
 
-export async function updateFollowUp(
-  user: AuthUser,
-  id: string,
-  input: z.infer<typeof updateFollowUpSchema>
-) {
+export async function updateFollowUp(user: AuthUser, id: string, input: z.infer<typeof updateFollowUpSchema>) {
   const existing = await prisma.followUp.findUnique({ where: { id } });
   if (!existing) throw new AppError(404, "NOT_FOUND", "Follow-up not found.");
-  if (user.role === "EXECUTIVE" && existing.ownerId !== user.id) {
-    throw new AppError(403, "FORBIDDEN", "Not allowed to update another owner's follow-up.");
-  }
+  await assertCanAccessOwned(user, existing);
+  if (input.ownerId && input.ownerId !== existing.ownerId) await assertCanAssignOwner(user, input.ownerId);
 
-  return prisma.followUp.update({
+  const updated = await prisma.followUp.update({
     where: { id },
     data: {
-      ...(input.status ? { status: input.status } : {}),
-      ...(input.outcome !== undefined ? { outcome: input.outcome } : {}),
-      ...(input.dueAt ? { dueAt: new Date(input.dueAt) } : {}),
+      status: input.status,
+      outcome: input.outcome,
+      priority: input.priority,
+      notes: input.notes,
+      ownerId: input.ownerId,
+      ...(input.dueAt ? { dueAt: new Date(input.dueAt), remindedAt: null } : {}),
     },
   });
+  if (input.status && input.status !== existing.status) {
+    await log(existing.leadId, `FOLLOW_UP_${input.status}`, user.name, { title: existing.title, outcome: input.outcome });
+    if (input.status === "COMPLETED") {
+      const lead = await prisma.lead.findUniqueOrThrow({ where: { id: existing.leadId } });
+      await prisma.lead.update({
+        where: { id: lead.id },
+        data: { lastContactAt: new Date(), stage: advanceStage(lead.stage, "CONTACTED") },
+      });
+    }
+  }
+  await refreshNextFollowUp(existing.leadId);
+  return updated;
 }
 
+/* ---------------- Site visits ---------------- */
+
+const ACTIVE_VISIT = ["REQUESTED", "SCHEDULED", "CONFIRMED", "RESCHEDULED"];
+
 export async function listSiteVisits(user: AuthUser) {
-  const where = await buildOwnerAccessWhere(user);
   return prisma.siteVisit.findMany({
-    where,
+    where: { AND: [await ownerScope(user), { lead: { archivedAt: null } }] },
     include: {
       lead: { select: { id: true, name: true, phone: true, configuration: true, budgetText: true } },
       project: { select: { id: true, name: true, slug: true } },
       owner: { select: { id: true, name: true } },
     },
     orderBy: { slotAt: "asc" },
+    take: 1000,
   });
+}
+
+async function assertSlotFree(ownerId: string | null, slotAt: Date, exceptId?: string) {
+  if (!ownerId) return;
+  const clash = await prisma.siteVisit.findFirst({
+    where: {
+      ownerId,
+      id: exceptId ? { not: exceptId } : undefined,
+      status: { in: ["SCHEDULED", "CONFIRMED", "RESCHEDULED"] },
+      slotAt: { gt: new Date(slotAt.getTime() - 60 * 60_000), lt: new Date(slotAt.getTime() + 60 * 60_000) },
+    },
+    include: { lead: { select: { name: true } } },
+  });
+  if (clash) {
+    throw new AppError(409, "SLOT_TAKEN", `This executive already has a visit with ${clash.lead.name} within an hour of that time.`);
+  }
 }
 
 export async function createSiteVisit(user: AuthUser, input: z.infer<typeof createSiteVisitSchema>) {
-  const lead = await prisma.lead.findUnique({ where: { id: input.leadId } });
-  if (!lead) throw new AppError(404, "LEAD_NOT_FOUND", "Lead not found.");
+  const lead = await getLead(user, input.leadId);
+  if (input.ownerId && input.ownerId !== user.id) await assertCanAssignOwner(user, input.ownerId);
+  const ownerId = input.ownerId || lead.ownerId || user.id;
+  const slotAt = new Date(input.slotAt);
+  if (slotAt < new Date()) throw new AppError(400, "SLOT_IN_PAST", "Choose a future date and time.", { slotAt: "In the past" });
+  await assertSlotFree(ownerId, slotAt);
 
   const visit = await prisma.siteVisit.create({
-    data: {
-      leadId: input.leadId,
-      projectId: input.projectId,
-      ownerId: lead.ownerId || user.id,
-      slotAt: new Date(input.slotAt),
-      status: "SCHEDULED",
-      notes: input.notes,
-    },
-    include: {
-      project: { select: { id: true, name: true } },
-      lead: { select: { id: true, name: true } },
-    },
+    data: { leadId: lead.id, projectId: input.projectId, ownerId, slotAt, status: "SCHEDULED", notes: input.notes },
+    include: { project: { select: { id: true, name: true } }, lead: { select: { id: true, name: true } } },
   });
-
-  await prisma.lead.update({
-    where: { id: input.leadId },
-    data: { stage: "VISIT_SCHEDULED" },
-  });
-
-  await prisma.activity.create({
-    data: {
-      leadId: input.leadId,
-      type: "VISIT",
-      actor: user.name,
-      payloadJson: JSON.stringify({ project: visit.project.name, slotAt: input.slotAt }),
-    },
-  });
-
+  await prisma.lead.update({ where: { id: lead.id }, data: { stage: advanceStage(lead.stage, "VISIT_SCHEDULED") } });
+  await log(lead.id, "VISIT", user.name, { project: visit.project.name, slotAt: input.slotAt });
+  await rescoreLead(lead.id);
+  if (ownerId !== user.id) await notify([ownerId], `Site visit assigned: ${lead.name}`, visit.project.name, "/crm/site-visits");
   return visit;
 }
 
-export async function updateSiteVisit(
-  user: AuthUser,
-  id: string,
-  input: z.infer<typeof updateSiteVisitSchema>
-) {
-  const existing = await prisma.siteVisit.findUnique({ where: { id } });
+export async function updateSiteVisit(user: AuthUser, id: string, input: z.infer<typeof updateSiteVisitSchema>) {
+  const existing = await prisma.siteVisit.findUnique({ where: { id }, include: { lead: true } });
   if (!existing) throw new AppError(404, "NOT_FOUND", "Site visit not found.");
-  if (user.role === "EXECUTIVE" && existing.ownerId !== user.id) {
-    throw new AppError(403, "FORBIDDEN", "Not allowed to update another owner's site visit.");
+  await assertCanAccessOwned(user, existing);
+  if (input.ownerId && input.ownerId !== existing.ownerId) await assertCanAssignOwner(user, input.ownerId);
+
+  const newSlot = input.slotAt && new Date(input.slotAt).getTime() !== existing.slotAt.getTime() ? new Date(input.slotAt) : null;
+  let status = input.status ?? existing.status;
+  if (newSlot && (!input.status || input.status === "RESCHEDULED")) status = "RESCHEDULED";
+  if (input.status === "RESCHEDULED" && !newSlot) {
+    throw new AppError(400, "SLOT_REQUIRED", "Choose the new date and time.", { slotAt: "Required" });
+  }
+  if (status !== existing.status && !ACTIVE_VISIT.includes(existing.status) && ACTIVE_VISIT.includes(status) && !newSlot) {
+    throw new AppError(400, "VISIT_CLOSED", "This visit is closed. Schedule a new one.");
+  }
+  if (status === "COMPLETED" && !(input.outcome ?? existing.outcome)?.trim()) {
+    throw new AppError(400, "OUTCOME_REQUIRED", "Write what happened on the visit.", { outcome: "Required" });
+  }
+  if (status === "CANCELLED" && !(input.cancelReason ?? existing.cancelReason)?.trim()) {
+    throw new AppError(400, "REASON_REQUIRED", "Say why the visit was cancelled.", { cancelReason: "Required" });
+  }
+  if (newSlot && newSlot < new Date()) throw new AppError(400, "SLOT_IN_PAST", "Choose a future date and time.", { slotAt: "In the past" });
+  if (["SCHEDULED", "CONFIRMED", "RESCHEDULED"].includes(status) && (newSlot || input.ownerId || status !== existing.status)) {
+    await assertSlotFree(input.ownerId ?? existing.ownerId, newSlot ?? existing.slotAt, id);
   }
 
   const updated = await prisma.siteVisit.update({
     where: { id },
     data: {
-      ...(input.status ? { status: input.status } : {}),
-      ...(input.slotAt ? { slotAt: new Date(input.slotAt) } : {}),
-      ...(input.outcome !== undefined ? { outcome: input.outcome } : {}),
-      ...(input.feedback !== undefined ? { feedback: input.feedback } : {}),
+      status,
+      outcome: input.outcome,
+      feedback: input.feedback,
+      ownerId: input.ownerId,
+      cancelReason: input.cancelReason,
+      customerRating: input.customerRating,
+      executiveRemarks: input.executiveRemarks,
+      ...(newSlot ? { slotAt: newSlot, previousSlotAt: existing.slotAt, reminderSentAt: null, confirmedAt: null } : {}),
+      ...(status === "CONFIRMED" && existing.status !== "CONFIRMED" ? { confirmedAt: new Date() } : {}),
     },
   });
 
-  if (input.status === "COMPLETED") {
-    await prisma.lead.update({
-      where: { id: existing.leadId },
-      data: { stage: "VISIT_DONE" },
-    });
+  if (status !== existing.status || newSlot) {
+    await log(existing.leadId, "VISIT", user.name, { visitId: id, from: existing.status, status, slotAt: updated.slotAt, reason: input.cancelReason, outcome: input.outcome });
+    const target =
+      status === "COMPLETED" ? "VISIT_DONE" : ["SCHEDULED", "CONFIRMED", "RESCHEDULED"].includes(status) ? "VISIT_SCHEDULED" : null;
+    if (target) await prisma.lead.update({ where: { id: existing.leadId }, data: { stage: advanceStage(existing.lead.stage, target) } });
+    if (status === "COMPLETED" || status === "NO_SHOW") {
+      const done = status === "COMPLETED";
+      await prisma.followUp.create({
+        data: {
+          leadId: existing.leadId,
+          ownerId: updated.ownerId,
+          title: done ? `Follow up after site visit — ${existing.lead.name}` : `Rebook missed site visit — ${existing.lead.name}`,
+          channel: "VOICE",
+          priority: "HIGH",
+          dueAt: istDateAt(1, "11:00"),
+        },
+      });
+      await refreshNextFollowUp(existing.leadId);
+    }
   }
-
+  if (input.ownerId && input.ownerId !== existing.ownerId) {
+    await notify([input.ownerId], `Site visit assigned: ${existing.lead.name}`, "Open Site visits for details", "/crm/site-visits");
+  }
   return updated;
 }
 
-export async function queueOutboundCall(user: AuthUser, input: z.infer<typeof queueCallSchema>) {
-  const lead = await prisma.lead.findUnique({
-    where: { id: input.leadId },
-    include: { consents: { where: { granted: true } } },
-  });
-  if (!lead) throw new AppError(404, "LEAD_NOT_FOUND", "Lead not found.");
-  await assertCanAccessLead(user, lead);
-  if (lead.optedOut) {
-    throw new AppError(400, "LEAD_OPTED_OUT", "Opted-out leads can never be contacted.");
+/** The customer's answer from their visit pass link. */
+export async function respondToVisitPass(id: string, input: { action: "CONFIRM" | "RESCHEDULE" | "CANCEL"; slotAt?: string; note?: string }) {
+  const visit = await prisma.siteVisit.findUnique({ where: { id }, include: { lead: true } });
+  if (!visit) throw new AppError(404, "VISIT_NOT_FOUND", "Visit pass not found.");
+  if (!ACTIVE_VISIT.includes(visit.status)) throw new AppError(409, "VISIT_CLOSED", "This visit is already closed.");
+  if (visit.slotAt < new Date()) throw new AppError(409, "VISIT_PAST", "This visit time has already passed.");
+  if (input.action === "CONFIRM" && visit.status === "REQUESTED") {
+    throw new AppError(409, "AWAITING_TEAM", "Our team is still confirming this time. You will hear from us soon.");
   }
-  if (lead.dndRegistered) {
-    throw new AppError(400, "LEAD_DND_REGISTERED", "Lead is on the Do-Not-Disturb list and cannot be called.");
+  const slot = input.slotAt ? new Date(input.slotAt) : null;
+  if (input.action === "RESCHEDULE" && (!slot || slot < new Date())) {
+    throw new AppError(400, "SLOT_REQUIRED", "Choose a new future date and time.", { slotAt: "Required" });
   }
-  if (lead.consents.length === 0) {
-    throw new AppError(400, "CONSENT_REQUIRED", "Recorded customer consent is required before calling.");
-  }
-
-  // Duplicate call job guard (within 5 minutes)
-  const recentQueued = await prisma.call.findFirst({
-    where: {
-      leadId: lead.id,
-      status: { in: ["QUEUED", "INITIATED"] },
-      createdAt: { gte: new Date(Date.now() - 5 * 60 * 1000) },
-    },
+  const updated = await prisma.siteVisit.update({
+    where: { id },
+    data:
+      input.action === "CONFIRM"
+        ? { status: "CONFIRMED", confirmedAt: new Date() }
+        : input.action === "CANCEL"
+          ? { status: "CANCELLED", cancelReason: input.note || "Cancelled by the customer" }
+          : { status: "REQUESTED", slotAt: slot!, previousSlotAt: visit.slotAt, reminderSentAt: null, confirmedAt: null },
   });
-  if (recentQueued) {
-    throw new AppError(
-      409,
-      "DUPLICATE_CALL_JOB",
-      "A call for this lead was already queued in the last 5 minutes."
-    );
-  }
+  const verb = { CONFIRM: "confirmed", RESCHEDULE: "asked to move", CANCEL: "cancelled" }[input.action];
+  await log(visit.leadId, "VISIT", "Customer (visit pass)", { visitId: id, action: input.action, slotAt: updated.slotAt, note: input.note });
+  await notifyOwner(visit.ownerId, `${visit.lead.name} ${verb} their site visit`, input.note || updated.slotAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }), "/crm/site-visits");
+  return { id: updated.id, status: updated.status, slotAt: updated.slotAt };
+}
 
-  // IST calling window enforcement (09:30–19:30 IST, bypassed only in automated test env)
-  if (env.NODE_ENV !== "test") {
-    const config = await prisma.aiAgentConfig.findUnique({ where: { id: "default" } });
-    const startStr = config?.callingWindowStart || "09:30";
-    const endStr = config?.callingWindowEnd || "19:30";
-    const ist = new Date(Date.now() + 5.5 * 3_600_000);
-    const hhmm = `${String(ist.getUTCHours()).padStart(2, "0")}:${String(ist.getUTCMinutes()).padStart(2, "0")}`;
-    if (hhmm < startStr || hhmm > endStr) {
-      throw new AppError(
-        400,
-        "OUTSIDE_CALLING_WINDOW",
-        `Outbound AI calls are restricted to ${startStr}–${endStr} IST (currently ${hhmm} IST).`
-      );
-    }
-  }
+/* ---------------- Calls ---------------- */
 
-  const voice = createVoiceAdapter({ apiKey: env.VOICE_API_KEY });
-  const providerRes = await voice.initiateCall({
-    toE164: lead.phone,
-    leadId: lead.id,
-    language: input.language,
-    contextSummary: lead.aiSummary || `${lead.configuration || "Property"} enquiry`,
-  });
-
-  const call = await prisma.call.create({
-    data: {
-      leadId: lead.id,
-      providerCallId: providerRes.providerCallId || null,
-      language: input.language,
-      status: providerRes.status,
-      outcome: providerRes.error || "Queued with voice provider",
-    },
-  });
-
-  await prisma.activity.create({
-    data: {
-      leadId: lead.id,
-      type: "CALL",
-      actor: user.name,
-      payloadJson: JSON.stringify({ callId: call.id, status: call.status, language: input.language }),
-    },
-  });
-
-  return { call, provider: providerRes };
+export async function queueOutboundCall(user: AuthUser, input: { leadId: string; language: "en" | "te" }) {
+  await getLead(user, input.leadId);
+  return placeCall({ ...input, actor: user.name });
 }
 
 export async function listCalls(user: AuthUser) {
-  const where = user.role === "EXECUTIVE" ? { lead: { ownerId: user.id } } : {};
   return prisma.call.findMany({
-    where,
+    where: await buildLeadRelationWhere(user),
     include: {
       lead: { select: { id: true, name: true, phone: true, configuration: true, preferredLocation: true } },
     },
     orderBy: { createdAt: "desc" },
-    take: 50,
+    take: 200,
   });
 }
 
-export async function listKnowledgeChunks(projectId?: string) {
-  return prisma.knowledgeChunk.findMany({
-    where: projectId && projectId !== "ALL" ? { projectId } : {},
-    include: { project: { select: { id: true, name: true } } },
-    orderBy: [{ approved: "asc" }, { updatedAt: "desc" }],
-  });
-}
+/* ---------------- Overview report ---------------- */
 
-export async function createKnowledgeChunk(
-  user: AuthUser,
-  input: z.infer<typeof createKnowledgeChunkSchema>
-) {
-  let embeddingJson: string | null = null;
-  if (env.LLM_API_KEY) {
-    try {
-      const llm = createLlmAdapter({
-        apiKey: env.LLM_API_KEY,
-        baseUrl: env.LLM_BASE_URL,
-        model: env.LLM_MODEL,
-        embeddingModel: env.EMBEDDING_MODEL,
-      });
-      const vec = await llm.embed(`${input.title}\n${input.category}\n${input.text}`);
-      if (vec) embeddingJson = JSON.stringify(vec);
-    } catch {
-      // Non-blocking: lexical RAG continues if embedding provider fails
-    }
-  }
+const QUALIFIED_STAGES = ["QUALIFIED", "VISIT_SCHEDULED", "VISIT_DONE", "NEGOTIATION", "CONVERTED"];
+const SOURCE_LABELS: Record<string, string> = {
+  META_ADS: "Meta ads", WEBSITE: "Website", LANDING_PAGE: "Landing page", WHATSAPP: "WhatsApp", IMPORT: "Import",
+  GOOGLE_ADS: "Google ads", MANUAL: "Manual", REFERRAL: "Referral", PROPERTY_PORTAL: "Property portal",
+  ORGANIC_SOCIAL: "Organic social", QR_CODE: "QR code", PHONE_CALL: "Phone call",
+};
 
-  const chunk = await prisma.knowledgeChunk.create({
-    data: {
-      projectId: input.projectId,
-      title: input.title,
-      category: input.category,
-      text: input.text,
-      embeddingJson,
-      approved: false,
-      version: 1,
-    },
-  });
-  await prisma.auditLog.create({
-    data: {
-      userId: user.id,
-      action: "KNOWLEDGE_CREATED",
-      entityType: "KNOWLEDGE_CHUNK",
-      entityId: chunk.id,
-    },
-  });
-  return chunk;
-}
-
-export async function approveKnowledgeChunk(user: AuthUser, id: string, approved: boolean) {
-  const chunk = await prisma.knowledgeChunk.update({
-    where: { id },
-    data: {
-      approved,
-      lastVerifiedAt: approved ? new Date() : null,
-      version: { increment: 1 },
-    },
-  });
-  await prisma.auditLog.create({
-    data: {
-      userId: user.id,
-      action: approved ? "KNOWLEDGE_APPROVED" : "KNOWLEDGE_REVOKED",
-      entityType: "KNOWLEDGE_CHUNK",
-      entityId: chunk.id,
-    },
-  });
-  return chunk;
-}
-
-/**
- * Real database-backed CRM Overview & Reports (zero hardcoded metrics).
- */
 export async function getOverviewReport(user: AuthUser) {
-  const leadWhere = user.role === "EXECUTIVE" ? { ownerId: user.id } : {};
-
-  const [leads, visits, units, pendingFollowUps] = await Promise.all([
-    prisma.lead.findMany({
-      where: leadWhere,
-      include: { project: { select: { name: true } } },
-      orderBy: { createdAt: "desc" },
-    }),
-    prisma.siteVisit.findMany({
-      where: user.role === "EXECUTIVE" ? { ownerId: user.id } : {},
-    }),
-    prisma.unit.findMany(),
-    prisma.followUp.count({
-      where: {
-        status: "PENDING",
-        ...(user.role === "EXECUTIVE" ? { ownerId: user.id } : {}),
-      },
-    }),
+  const leadWhere = await buildLeadAccessWhere(user);
+  const ownerWhere = await ownerScope(user);
+  const [leads, siteVisits, units, pendingFollowUps] = await Promise.all([
+    prisma.lead.findMany({ where: leadWhere, include: { project: { select: { name: true } } }, orderBy: { createdAt: "desc" } }),
+    prisma.siteVisit.count({ where: ownerWhere }),
+    prisma.unit.findMany({ select: { status: true } }),
+    prisma.followUp.count({ where: { AND: [ownerWhere, { status: "PENDING" }] } }),
   ]);
 
-  const totalLeads = leads.length;
-  const qualifiedLeads = leads.filter((l) =>
-    ["QUALIFIED", "VISIT_SCHEDULED", "VISIT_DONE", "NEGOTIATION", "CONVERTED"].includes(l.stage)
-  ).length;
-  const siteVisitsCount = visits.length;
-  const convertedLeads = leads.filter((l) => l.stage === "CONVERTED").length;
-
-  // Weekly trend (W1..W6 across last 42 days)
   const now = Date.now();
-  const weekly = Array.from({ length: 6 }, (_, idx) => {
-    const weekOffset = 5 - idx;
-    const end = now - weekOffset * 7 * 86_400_000;
+  const leadsPerWeek = Array.from({ length: 6 }, (_, idx) => {
+    const end = now - (5 - idx) * 7 * 86_400_000;
     const start = end - 7 * 86_400_000;
-    const count = leads.filter((l) => {
-      const t = l.createdAt.getTime();
-      return t >= start && t <= end;
-    }).length;
-    return { week: `W${idx + 1}`, leads: count };
+    return { week: `W${idx + 1}`, leads: leads.filter((l) => l.createdAt.getTime() > start && l.createdAt.getTime() <= end).length };
   });
-
-  // Lead sources breakdown
-  const sourceCounts = new Map<string, number>();
-  for (const l of leads) {
-    sourceCounts.set(l.source, (sourceCounts.get(l.source) ?? 0) + 1);
-  }
-  const sourceLabels: Record<string, string> = {
-    META_ADS: "Meta ads",
-    WEBSITE: "Website",
-    WHATSAPP: "WhatsApp",
-    IMPORT: "Import",
-    GOOGLE_ADS: "Google ads",
-    MANUAL: "Manual",
-    REFERRAL: "Referral",
-  };
-  const leadSources = Array.from(sourceCounts.entries())
-    .map(([source, count]) => ({
-      source,
-      label: sourceLabels[source] ?? source,
-      count,
-    }))
-    .sort((a, b) => b.count - a.count);
-
-  const hotLeadsWaiting = leads
-    .filter((l) => l.score >= 70 && !l.optedOut && l.stage !== "CONVERTED" && l.stage !== "LOST")
-    .slice(0, 6)
-    .map((l) => ({
-      id: l.id,
-      name: l.name,
-      configuration: l.configuration || l.propertyType || "Property",
-      budgetText: l.budgetText || "Budget TBD",
-      preferredLocation: l.preferredLocation || l.project?.name || "Hyderabad",
-      score: l.score,
-      stage: l.stage,
-    }));
-
-  const availableUnits = units.filter((u) => u.status === "AVAILABLE").length;
+  const bySource = new Map<string, number>();
+  for (const l of leads) bySource.set(l.source, (bySource.get(l.source) ?? 0) + 1);
+  const { hot } = getTemperatureThresholds();
 
   return {
     kpis: {
-      totalLeads,
-      qualifiedLeads,
-      siteVisits: siteVisitsCount,
-      convertedLeads,
-      availableUnits,
+      totalLeads: leads.length,
+      qualifiedLeads: leads.filter((l) => QUALIFIED_STAGES.includes(l.stage)).length,
+      siteVisits,
+      convertedLeads: leads.filter((l) => l.stage === "CONVERTED").length,
+      availableUnits: units.filter((u) => u.status === "AVAILABLE").length,
       totalUnits: units.length,
       pendingFollowUps,
     },
-    leadsPerWeek: weekly,
-    leadSources,
-    hotLeadsWaiting,
+    leadsPerWeek,
+    leadSources: [...bySource].map(([source, count]) => ({ source, label: SOURCE_LABELS[source] ?? source, count })).sort((a, b) => b.count - a.count),
+    hotLeadsWaiting: leads
+      .filter((l) => l.score >= hot && !l.optedOut && !["CONVERTED", "LOST"].includes(l.stage))
+      .slice(0, 6)
+      .map((l) => ({
+        id: l.id,
+        name: l.name,
+        configuration: l.configuration || l.propertyType || "Property",
+        budgetText: l.budgetText || "Budget not shared",
+        preferredLocation: l.preferredLocation || l.project?.name || "Not shared",
+        score: l.score,
+        stage: l.stage,
+      })),
   };
-}
-
-/**
- * Signed, idempotent webhook intake for WhatsApp, Voice, and Meta Lead Ads.
- */
-export async function processSignedWebhook(input: {
-  provider: string;
-  rawBody: string;
-  signature: string | undefined;
-  payload: Record<string, unknown>;
-}) {
-  const secretMap: Record<string, string> = {
-    whatsapp: env.WHATSAPP_APP_SECRET,
-    meta: env.META_APP_SECRET,
-    voice: env.VOICE_WEBHOOK_SECRET,
-  };
-  const secret = secretMap[input.provider] ?? "";
-  if (secret) {
-    const ok = verifyHmacSignature(input.rawBody, input.signature, secret);
-    if (!ok) {
-      throw new AppError(401, "INVALID_SIGNATURE", "Webhook signature verification failed.");
-    }
-  }
-
-  const eventId =
-    String(
-      input.payload.MessageSid ||
-        input.payload.SmsSid ||
-        input.payload.id ||
-        input.payload.eventId ||
-        ""
-    ) || `${input.provider}:${Date.now()}`;
-
-  const existing = await prisma.webhookEvent.findUnique({
-    where: { providerEventId: eventId },
-  });
-  if (existing) {
-    return { duplicate: true, eventId };
-  }
-
-  const event = await prisma.webhookEvent.create({
-    data: {
-      provider: input.provider,
-      providerEventId: eventId,
-      payloadJson: input.rawBody,
-      processedAt: new Date(),
-      status: "PROCESSED",
-    },
-  });
-
-  // Persist inbound Twilio SMS / WhatsApp replies & handle STOP opt-outs
-  const rawFrom = typeof input.payload.From === "string" ? input.payload.From.trim() : "";
-  const rawBodyText = typeof input.payload.Body === "string" ? input.payload.Body.trim() : "";
-  if (rawFrom && rawBodyText) {
-    const isWhatsApp = rawFrom.startsWith("whatsapp:");
-    const phone = rawFrom.replace(/^whatsapp:/i, "");
-    const channel = isWhatsApp ? "WHATSAPP" : "SMS";
-
-    const lead = await prisma.lead.findFirst({ where: { phone } });
-    if (lead) {
-      let conv = await prisma.conversation.findFirst({
-        where: { leadId: lead.id, channel },
-      });
-      if (!conv) {
-        conv = await prisma.conversation.create({
-          data: { leadId: lead.id, projectId: lead.projectId, channel, status: "ACTIVE" },
-        });
-      }
-      await prisma.message.create({
-        data: {
-          conversationId: conv.id,
-          sender: "USER",
-          content: rawBodyText,
-          providerId: eventId,
-        },
-      });
-      if (/^(stop|unsubscribe|cancel|quit)$/i.test(rawBodyText)) {
-        await prisma.lead.update({ where: { id: lead.id }, data: { optedOut: true } });
-        await prisma.followUp.updateMany({
-          where: { leadId: lead.id, status: "PENDING" },
-          data: { status: "CANCELLED", outcome: `Auto-stopped on ${channel} STOP reply` },
-        });
-        await prisma.activity.create({
-          data: {
-            leadId: lead.id,
-            type: "OPT_OUT",
-            actor: "Webhook",
-            payloadJson: JSON.stringify({ channel, reason: rawBodyText }),
-          },
-        });
-      }
-    }
-  }
-
-  return { duplicate: false, eventId: event.providerEventId };
 }

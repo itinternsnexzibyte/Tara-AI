@@ -44,6 +44,7 @@ export const publicEnquirySchema = z.object({
   budgetText: z.string().trim().max(80).optional(),
   timeline: z.string().trim().max(80).optional(),
   preferredVisitDate: z.string().trim().max(60).optional(),
+  preferredContactTime: z.string().trim().max(60).optional(),
   message: z.string().trim().max(1000).optional(),
   source: z.enum(LEAD_SOURCES).default("WEBSITE"),
   campaign: z.string().trim().max(120).optional(),
@@ -112,6 +113,9 @@ export const updateUnitSchema = z.object({
   status: z.enum(UNIT_STATUSES).optional(),
   pricePaise: z.number().int().positive().optional(),
   config: z.string().trim().min(1).max(60).optional(),
+  areaSqft: z.number().int().positive().optional(),
+  floor: z.number().int().min(0).max(100).nullable().optional(),
+  facing: z.string().trim().max(40).nullable().optional(),
   notes: z.string().trim().max(500).optional(),
   expectedVersion: z.number().int().positive().optional(),
 });
@@ -128,8 +132,10 @@ export const createLeadSchema = z.object({
   budgetText: z.string().trim().max(80).optional(),
   timeline: z.string().trim().max(80).optional(),
   ownerId: z.string().optional(),
+  campaignId: z.string().optional(),
+  preferredContactTime: z.string().trim().max(60).optional(),
   notes: z.string().trim().max(1000).optional(),
-  consentGranted: z.boolean().default(true),
+  consentGranted: z.boolean().default(false),
 });
 
 export const updateLeadSchema = z.object({
@@ -156,6 +162,11 @@ export const updateLeadSchema = z.object({
   optedOut: z.boolean().optional(),
   archived: z.boolean().optional(),
   note: z.string().trim().max(1000).optional(),
+  projectId: z.string().nullable().optional(),
+  campaignId: z.string().nullable().optional(),
+  preferredContactTime: z.string().trim().max(60).optional(),
+  /** true hands scoring back to Tara after a staff correction. */
+  resetScoreOverride: z.boolean().optional(),
 });
 
 export const leadImportRowSchema = z.object({
@@ -166,12 +177,18 @@ export const leadImportRowSchema = z.object({
   configuration: z.string().trim().optional(),
   budgetText: z.string().trim().optional(),
   source: z.enum(LEAD_SOURCES).default("IMPORT"),
+  timeline: z.string().trim().optional(),
   projectId: z.string().optional(),
+  projectName: z.string().trim().optional(),
+  notes: z.string().trim().max(1000).optional(),
 });
 
 export const leadImportSchema = z.object({
   mode: z.enum(["preview", "commit"]),
-  rows: z.array(leadImportRowSchema).min(1).max(500),
+  // Rows are checked one by one so a bad row is reported instead of failing the whole file
+  rows: z.array(z.record(z.unknown())).min(1).max(2000),
+  filename: z.string().trim().max(200).optional(),
+  consentConfirmed: z.boolean().default(false),
 });
 
 export const chatMessageSchema = z.object({
@@ -187,12 +204,17 @@ export const createFollowUpSchema = z.object({
   title: z.string().trim().min(2).max(200),
   channel: z.enum(CHANNELS).default("VOICE"),
   notes: z.string().trim().max(1000).optional(),
+  priority: z.enum(LEAD_PRIORITIES).default("NORMAL"),
+  ownerId: z.string().optional(),
 });
 
 export const updateFollowUpSchema = z.object({
   status: z.enum(FOLLOW_UP_STATUSES).optional(),
   outcome: z.string().trim().max(500).optional(),
   dueAt: z.string().datetime().optional(),
+  ownerId: z.string().optional(),
+  priority: z.enum(LEAD_PRIORITIES).optional(),
+  notes: z.string().trim().max(1000).optional(),
 });
 
 export const createSiteVisitSchema = z.object({
@@ -200,6 +222,7 @@ export const createSiteVisitSchema = z.object({
   projectId: z.string().min(1),
   slotAt: z.string().datetime(),
   notes: z.string().trim().max(500).optional(),
+  ownerId: z.string().optional(),
 });
 
 export const updateSiteVisitSchema = z.object({
@@ -207,14 +230,25 @@ export const updateSiteVisitSchema = z.object({
   slotAt: z.string().datetime().optional(),
   outcome: z.string().trim().max(500).optional(),
   feedback: z.string().trim().max(500).optional(),
+  ownerId: z.string().optional(),
+  cancelReason: z.string().trim().max(300).optional(),
+  customerRating: z.number().int().min(1).max(5).optional(),
+  executiveRemarks: z.string().trim().max(500).optional(),
 });
 
+export const KNOWLEDGE_CATEGORIES = [
+  "COMPANY", "PRICING", "APPROVALS", "AMENITIES", "LOCATION", "FAQ", "POLICY", "SITE_VISIT",
+] as const;
+
 export const createKnowledgeChunkSchema = z.object({
-  projectId: z.string().min(1),
+  projectId: z.string().min(1).nullable().optional(),
   title: z.string().trim().min(2).max(160),
-  category: z.enum(["PRICING", "APPROVALS", "AMENITIES", "LOCATION", "FAQ", "POLICY"]),
+  category: z.enum(KNOWLEDGE_CATEGORIES),
   text: z.string().trim().min(10).max(4000),
+  sourceRef: z.string().trim().max(200).optional(),
+  language: z.enum(["en", "te"]).default("en"),
 });
+export const updateKnowledgeChunkSchema = createKnowledgeChunkSchema.partial();
 
 export const queueCallSchema = z.object({
   leadId: z.string().min(1),
@@ -238,15 +272,22 @@ export const envSchema = z.object({
   WHATSAPP_TOKEN: z.string().optional().default(""),
   WHATSAPP_PHONE_ID: z.string().optional().default(""),
   WHATSAPP_APP_SECRET: z.string().optional().default(""),
-  WHATSAPP_VERIFY_TOKEN: z.string().optional().default("tara-verify-token"),
+  WHATSAPP_VERIFY_TOKEN: z.string().optional().default(""),
   TWILIO_ACCOUNT_SID: z.string().optional().default(""),
   TWILIO_AUTH_TOKEN: z.string().optional().default(""),
   TWILIO_WHATSAPP_FROM: z.string().optional().default(""),
   TWILIO_CONTENT_SID: z.string().optional().default(""),
+  TWILIO_SMS_FROM: z.string().optional().default(""),
   VOICE_API_KEY: z.string().optional().default(""),
+  VOICE_API_BASE_URL: z.string().optional().default("https://api.vapi.ai"),
+  VOICE_ASSISTANT_ID: z.string().optional().default(""),
+  VOICE_PHONE_NUMBER_ID: z.string().optional().default(""),
   VOICE_WEBHOOK_SECRET: z.string().optional().default(""),
   META_APP_SECRET: z.string().optional().default(""),
-  META_VERIFY_TOKEN: z.string().optional().default("tara-meta-verify"),
+  META_VERIFY_TOKEN: z.string().optional().default(""),
+  META_PAGE_ACCESS_TOKEN: z.string().optional().default(""),
+  GOOGLE_LEAD_WEBHOOK_KEY: z.string().optional().default(""),
+  PORTAL_WEBHOOK_SECRET: z.string().optional().default(""),
   META_ADS_ACCESS_TOKEN: z.string().optional().default(""),
   META_AD_ACCOUNT_ID: z.string().optional().default(""),
   RESEND_API_KEY: z.string().optional().default(""),
@@ -256,6 +297,15 @@ export const envSchema = z.object({
   S3_BUCKET: z.string().optional().default(""),
   S3_ACCESS_KEY: z.string().optional().default(""),
   S3_SECRET_KEY: z.string().optional().default(""),
+  S3_REGION: z.string().optional().default("auto"),
+  S3_PUBLIC_URL: z.string().optional().default(""),
+  /** Public origin of this API, used to check Twilio signatures. */
+  PUBLIC_API_URL: z.string().optional().default(""),
+  /** Public origin of the website, used in links sent to customers. */
+  PUBLIC_WEB_URL: z.string().optional().default(""),
+  BOOTSTRAP_ADMIN_EMAIL: z.string().optional().default(""),
+  BOOTSTRAP_ADMIN_PASSWORD: z.string().optional().default(""),
+  SEED_DEMO_DATA: z.string().optional().default(""),
 });
 
 export type EnvConfig = z.infer<typeof envSchema>;
@@ -277,6 +327,7 @@ export const createLandingPageSchema = z.object({
   title: z.string().trim().min(3).max(180),
   subtitle: z.string().trim().max(400).optional(),
   projectId: z.string().min(1),
+  campaignId: z.string().nullable().optional(),
   videoUrl: z.string().trim().max(500).optional(),
   images: z.array(z.string()).default([]),
   whatsappEnabled: z.boolean().default(true),
@@ -309,4 +360,52 @@ export const createSavedViewSchema = z.object({
   name: z.string().trim().min(2).max(80),
   entity: z.enum(["LEADS"]).default("LEADS"),
   filtersJson: z.string().min(2).max(4000),
+});
+
+export const updateLandingPageSchema = createLandingPageSchema.partial();
+
+const dateOnly = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
+
+export const createCampaignSchema = z.object({
+  name: z.string().trim().min(2).max(160),
+  channel: z.enum(LEAD_SOURCES),
+  projectId: z.string().nullable().optional(),
+  audience: z.string().trim().max(400).optional(),
+  locationText: z.string().trim().max(200).optional(),
+  budgetPaise: z.number().int().nonnegative().default(0),
+  spendPaise: z.number().int().nonnegative().optional(),
+  status: z.enum(["ACTIVE", "PAUSED", "COMPLETED"]).default("ACTIVE"),
+  utmCampaign: z.string().trim().max(120).optional(),
+  landingPageUrl: z.string().trim().max(500).optional(),
+  externalCampaignId: z.string().trim().max(80).optional(),
+  creatives: z.array(z.string().trim().max(500)).max(20).optional(),
+  startsAt: dateOnly.nullable().optional(),
+  endsAt: dateOnly.nullable().optional(),
+});
+export const updateCampaignSchema = createCampaignSchema.partial();
+
+export const messageTemplateSchema = z.object({
+  name: z.string().trim().min(2).max(80),
+  channel: z.enum(["WHATSAPP", "SMS", "EMAIL"]),
+  language: z.enum(["en", "te"]).default("en"),
+  purpose: z.enum(["GENERAL", "FOLLOW_UP", "VISIT_REMINDER"]).default("GENERAL"),
+  subject: z.string().trim().max(200).optional(),
+  body: z.string().trim().min(5).max(1600),
+  providerTemplateId: z.string().trim().max(120).optional(),
+});
+
+/** Placeholders that templates may use. */
+export const TEMPLATE_VARIABLES = ["name", "project", "location", "configuration", "visit_time", "executive"] as const;
+export function renderTemplate(body: string, vars: Partial<Record<(typeof TEMPLATE_VARIABLES)[number], string>>): string {
+  return body.replace(/\{\{\s*(\w+)\s*\}\}/g, (_m, key: string) => vars[key as (typeof TEMPLATE_VARIABLES)[number]] ?? "");
+}
+
+export const marketingAssetSchema = z.object({
+  title: z.string().trim().min(2).max(160),
+  type: z.enum(["VIDEO", "IMAGE", "COPY"]),
+  url: z.string().trim().url().max(500).optional(),
+  content: z.string().trim().max(4000).optional(),
+  language: z.enum(["en", "te"]).default("en"),
+  projectId: z.string().nullable().optional(),
+  campaignId: z.string().nullable().optional(),
 });

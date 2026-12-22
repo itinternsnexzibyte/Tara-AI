@@ -1,27 +1,20 @@
 import { Router } from "express";
-import {
-  createFollowUpSchema,
-  createKnowledgeChunkSchema,
-  createSiteVisitSchema,
-  queueCallSchema,
-  updateFollowUpSchema,
-  updateSiteVisitSchema,
-} from "@tara/shared";
+import rateLimit from "express-rate-limit";
+import { z } from "zod";
+import { createFollowUpSchema, createSiteVisitSchema, queueCallSchema, updateFollowUpSchema, updateSiteVisitSchema } from "@tara/shared";
 import { env } from "../../config.js";
-import { requireAuth, requireRoles } from "../../middleware/auth.js";
-import { asyncHandler, AppError } from "../../middleware/error.js";
+import { requireAuth } from "../../middleware/auth.js";
+import { asyncHandler } from "../../middleware/error.js";
+import { requirePermission } from "../access/permissions.js";
 import {
-  approveKnowledgeChunk,
   createFollowUp,
-  createKnowledgeChunk,
   createSiteVisit,
   getOverviewReport,
   listCalls,
   listFollowUps,
-  listKnowledgeChunks,
   listSiteVisits,
-  processSignedWebhook,
   queueOutboundCall,
+  respondToVisitPass,
   updateFollowUp,
   updateSiteVisit,
 } from "./service.js";
@@ -32,147 +25,88 @@ operationsRouter.get(
   "/reports/overview",
   requireAuth,
   asyncHandler(async (req, res) => {
-    const data = await getOverviewReport(req.user!);
-    res.json(data);
+    res.json(await getOverviewReport(req.user!));
   })
 );
 
 operationsRouter.get(
   "/follow-ups",
   requireAuth,
+  requirePermission("followups.manage"),
   asyncHandler(async (req, res) => {
-    const items = await listFollowUps(req.user!);
-    res.json({ items });
+    res.json({ items: await listFollowUps(req.user!, req.query.status as string | undefined) });
   })
 );
-
 operationsRouter.post(
   "/follow-ups",
   requireAuth,
+  requirePermission("followups.manage"),
   asyncHandler(async (req, res) => {
-    const input = createFollowUpSchema.parse(req.body);
-    const followUp = await createFollowUp(req.user!, input);
-    res.status(201).json({ followUp });
+    res.status(201).json({ followUp: await createFollowUp(req.user!, createFollowUpSchema.parse(req.body)) });
   })
 );
-
 operationsRouter.patch(
   "/follow-ups/:id",
   requireAuth,
+  requirePermission("followups.manage"),
   asyncHandler(async (req, res) => {
-    const input = updateFollowUpSchema.parse(req.body);
-    const followUp = await updateFollowUp(req.user!, String(req.params.id), input);
-    res.json({ followUp });
+    res.json({ followUp: await updateFollowUp(req.user!, String(req.params.id), updateFollowUpSchema.parse(req.body)) });
   })
 );
 
 operationsRouter.get(
   "/site-visits",
   requireAuth,
+  requirePermission("visits.manage"),
   asyncHandler(async (req, res) => {
-    const items = await listSiteVisits(req.user!);
-    res.json({ items });
+    res.json({ items: await listSiteVisits(req.user!) });
   })
 );
-
 operationsRouter.post(
   "/site-visits",
   requireAuth,
+  requirePermission("visits.manage"),
   asyncHandler(async (req, res) => {
-    const input = createSiteVisitSchema.parse(req.body);
-    const siteVisit = await createSiteVisit(req.user!, input);
-    res.status(201).json({ siteVisit });
+    res.status(201).json({ siteVisit: await createSiteVisit(req.user!, createSiteVisitSchema.parse(req.body)) });
   })
 );
-
 operationsRouter.patch(
   "/site-visits/:id",
   requireAuth,
+  requirePermission("visits.manage"),
   asyncHandler(async (req, res) => {
-    const input = updateSiteVisitSchema.parse(req.body);
-    const siteVisit = await updateSiteVisit(req.user!, String(req.params.id), input);
-    res.json({ siteVisit });
+    res.json({ siteVisit: await updateSiteVisit(req.user!, String(req.params.id), updateSiteVisitSchema.parse(req.body)) });
+  })
+);
+
+operationsRouter.post(
+  "/public/visit-pass/:visitId/respond",
+  rateLimit({ windowMs: 15 * 60_000, max: env.NODE_ENV === "test" ? 5000 : 20, standardHeaders: true, legacyHeaders: false }),
+  asyncHandler(async (req, res) => {
+    const input = z
+      .object({
+        action: z.enum(["CONFIRM", "RESCHEDULE", "CANCEL"]),
+        slotAt: z.string().datetime().optional(),
+        note: z.string().trim().max(300).optional(),
+      })
+      .parse(req.body);
+    res.json({ visit: await respondToVisitPass(String(req.params.visitId), input) });
   })
 );
 
 operationsRouter.get(
   "/calls",
   requireAuth,
+  requirePermission("calls.view"),
   asyncHandler(async (req, res) => {
-    const items = await listCalls(req.user!);
-    res.json({ items });
+    res.json({ items: await listCalls(req.user!) });
   })
 );
-
 operationsRouter.post(
   "/calls",
   requireAuth,
+  requirePermission("calls.place"),
   asyncHandler(async (req, res) => {
-    const input = queueCallSchema.parse(req.body);
-    const result = await queueOutboundCall(req.user!, input);
-    res.status(201).json(result);
-  })
-);
-
-operationsRouter.get(
-  "/knowledge",
-  requireAuth,
-  asyncHandler(async (req, res) => {
-    const items = await listKnowledgeChunks(req.query.projectId as string | undefined);
-    res.json({ items });
-  })
-);
-
-operationsRouter.post(
-  "/knowledge",
-  requireAuth,
-  requireRoles("ADMIN", "MANAGER"),
-  asyncHandler(async (req, res) => {
-    const input = createKnowledgeChunkSchema.parse(req.body);
-    const chunk = await createKnowledgeChunk(req.user!, input);
-    res.status(201).json({ chunk });
-  })
-);
-
-operationsRouter.patch(
-  "/knowledge/:id/approve",
-  requireAuth,
-  requireRoles("ADMIN", "MANAGER"),
-  asyncHandler(async (req, res) => {
-    const approved = Boolean(req.body?.approved ?? true);
-    const chunk = await approveKnowledgeChunk(req.user!, String(req.params.id), approved);
-    res.json({ chunk });
-  })
-);
-
-// Webhook verification challenge (WhatsApp / Meta)
-operationsRouter.get("/webhooks/:provider", (req, res) => {
-  const mode = req.query["hub.mode"];
-  const token = req.query["hub.verify_token"];
-  const challenge = req.query["hub.challenge"];
-  const expected =
-    req.params.provider === "meta" ? env.META_VERIFY_TOKEN : env.WHATSAPP_VERIFY_TOKEN;
-  if (mode === "subscribe" && token === expected && challenge) {
-    res.status(200).send(String(challenge));
-    return;
-  }
-  throw new AppError(403, "WEBHOOK_VERIFY_FAILED", "Webhook verification token mismatch.");
-});
-
-operationsRouter.post(
-  "/webhooks/:provider",
-  asyncHandler(async (req, res) => {
-    const rawBody =
-      (req as unknown as { rawBody?: string }).rawBody ?? JSON.stringify(req.body ?? {});
-    const signature =
-      (req.headers["x-hub-signature-256"] as string | undefined) ||
-      (req.headers["x-tara-signature"] as string | undefined);
-    const result = await processSignedWebhook({
-      provider: String(req.params.provider),
-      rawBody,
-      signature,
-      payload: (req.body ?? {}) as Record<string, unknown>,
-    });
-    res.status(200).json(result);
+    res.status(201).json(await queueOutboundCall(req.user!, queueCallSchema.parse(req.body)));
   })
 );

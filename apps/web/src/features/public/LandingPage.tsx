@@ -260,11 +260,11 @@ export function LandingPage() {
                     <span className="h-2.5 w-2.5 rounded-full bg-[#3D3D47]" />
                     <span className="h-2.5 w-2.5 rounded-full bg-[#4169E1]" />
                     <span className="ml-2 text-[12px] font-semibold text-[#D0D1DB]">
-                      Tara CRM • Live Pipeline &amp; Analytics
+                      Tara CRM • Pipeline preview
                     </span>
                   </div>
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-[#4169E1]/15 border border-[#4169E1]/40 px-2.5 py-0.5 text-[11px] font-semibold text-[#99B5FF]">
-                    <Sparkles className="h-3 w-3" /> Real-time
+                    <Sparkles className="h-3 w-3" /> Sample leads
                   </span>
                 </div>
 
@@ -273,19 +273,19 @@ export function LandingPage() {
                   <div className="rounded-[10px] border border-[#3D3D47]/80 bg-[#101014] p-3">
                     <p className="text-[11px] text-[#D0D1DB]/70">Live Projects</p>
                     <p className="mt-1 font-display text-[22px] font-semibold text-white">
-                      {liveStats?.activeProjects ?? 8}
+                      {liveStats?.activeProjects ?? "—"}
                     </p>
                   </div>
                   <div className="rounded-[10px] border border-[#3D3D47]/80 bg-[#101014] p-3">
                     <p className="text-[11px] text-[#D0D1DB]/70">Units Available</p>
                     <p className="mt-1 font-display text-[22px] font-semibold text-white">
-                      {liveStats?.availableUnits ?? 18}
+                      {liveStats?.availableUnits ?? "—"}
                     </p>
                   </div>
                   <div className="rounded-[10px] border border-[#4169E1]/50 bg-[#4169E1]/10 p-3">
                     <p className="text-[11px] text-[#D0D1DB]">Active Leads</p>
                     <p className="mt-1 font-display text-[22px] font-semibold text-white">
-                      {liveStats?.totalEnquiries ?? 10}
+                      {liveStats?.totalEnquiries ?? "—"}
                     </p>
                   </div>
                 </div>
@@ -319,9 +319,9 @@ export function LandingPage() {
                 {/* Animated Minimalist Analytics Bar Strip */}
                 <div className="rounded-[10px] border border-[#3D3D47]/70 bg-[#101014] p-3">
                   <div className="flex items-center justify-between text-[11px] text-[#D0D1DB]/80 mb-2">
-                    <span>Weekly Lead Velocity</span>
+                    <span>Sample weekly chart</span>
                     <span className="font-semibold text-[#99B5FF]">
-                      Starting {liveStats ? formatPriceInr(liveStats.startingPricePaise) : "₹25 lakh"}
+                      {liveStats && `Homes from ${formatPriceInr(liveStats.startingPricePaise)}`}
                     </span>
                   </div>
                   <div className="flex items-end gap-2 h-14">

@@ -1,0 +1,44 @@
+import type { LeadStage } from "@tara/shared";
+
+export interface LeadDetail {
+  id: string;
+  name: string;
+  phone: string;
+  email: string | null;
+  source: string;
+  stage: LeadStage;
+  priority: string;
+  lostReason: string | null;
+  score: number;
+  scoreReason: string | null;
+  scoreOverridden: boolean;
+  preferredLocation: string | null;
+  propertyType: string | null;
+  configuration: string | null;
+  budgetText: string | null;
+  timeline: string | null;
+  financingNeed: string | null;
+  objections: string | null;
+  preferredContactTime: string | null;
+  nextAction: string | null;
+  nextFollowUpAt: string | null;
+  aiSummary: string | null;
+  optedOut: boolean;
+  dndRegistered: boolean;
+  archivedAt: string | null;
+  ownerId: string | null;
+  projectId: string | null;
+  campaignId: string | null;
+  utmSource: string | null;
+  utmCampaign: string | null;
+  project: { id: string; name: string } | null;
+  owner: { id: string; name: string } | null;
+  campaignRecord: { name: string } | null;
+  pendingDuplicates: number;
+  consents: Array<{ id: string; channel: string; granted: boolean; source: string; createdAt: string }>;
+  activities: Array<{ id: string; type: string; actor: string; payloadJson: string; createdAt: string }>;
+  followUps: Array<{ id: string; title: string; channel: string; dueAt: string; status: string; automated: boolean; outcome: string | null }>;
+  siteVisits: Array<{ id: string; slotAt: string; status: string; project: { name: string } }>;
+  calls: Array<{ id: string; status: string; outcome: string | null; summary: string | null; durationSec: number | null; createdAt: string }>;
+  conversations: Array<{ id: string; channel: string; status: string; updatedAt: string; messages: Array<{ id: string; sender: string; content: string }> }>;
+}

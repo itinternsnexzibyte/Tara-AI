@@ -9,7 +9,8 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
   ({ className, label, error, hint, id, ...props }, ref) => {
-    const inputId = id ?? (label ? `tara-input-${label.toLowerCase().replace(/\W+/g, "-")}` : undefined);
+    const autoId = React.useId();
+    const inputId = id ?? (label ? autoId : undefined);
     const errorId = error && inputId ? `${inputId}-error` : undefined;
 
     return (
@@ -58,7 +59,8 @@ export interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElemen
 
 export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
   ({ className, label, error, id, children, ...props }, ref) => {
-    const selectId = id ?? (label ? `tara-select-${label.toLowerCase().replace(/\W+/g, "-")}` : undefined);
+    const autoId = React.useId();
+    const selectId = id ?? (label ? autoId : undefined);
     return (
       <div className="w-full space-y-1.5">
         {label && (
@@ -96,7 +98,8 @@ export interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextArea
 
 export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
   ({ className, label, error, id, ...props }, ref) => {
-    const taId = id ?? (label ? `tara-textarea-${label.toLowerCase().replace(/\W+/g, "-")}` : undefined);
+    const autoId = React.useId();
+    const taId = id ?? (label ? autoId : undefined);
     return (
       <div className="w-full space-y-1.5">
         {label && (

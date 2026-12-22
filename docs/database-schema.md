@@ -22,3 +22,14 @@ Source of truth: `packages/db/prisma/schema.prisma` (PostgreSQL 16 + `pgvector`)
 | `Sale` | Transactional bookings & conversions | `leadId`, `projectId`, `unitId`, `amountPaise` |
 | `WebhookEvent` | Idempotent provider event ledger | `providerEventId` unique |
 | `AuditLog` | Security & business audit trail | `userId`, `action`, `entityType`, `entityId` |
+| `LandingPage`, `MarketingAsset` | Campaign pages, videos, images and copy | `slug` unique |
+| `MessageTemplate` | WhatsApp, SMS and email templates | Only approved ones can be sent |
+| `HoldRequest`, `UnitHistory`, `ShareLink` | Holds, unit changes and shortlist links | Holds expire |
+| `DuplicateCandidate`, `ImportJob`, `SavedView` | Duplicate review, imports and saved filters | |
+| `KnowledgeVersion`, `KnowledgeDocument` | Knowledge history and source files | |
+| `AiAgentConfig`, `AiAgentConfigVersion`, `EvaluationRun` | Tara's settings, their history and test results | |
+| `RolePermission`, `AppSetting` | Edited role permissions and CRM settings | |
+| `PasswordResetToken`, `Notification` | Password resets and in-app alerts | Only a hash of the token is stored |
+
+## Applying changes
+Render runs `pnpm --filter @tara/db push`, which stops instead of losing data. A PostgreSQL baseline migration is in `packages/db/prisma/migrations/0_init`; see the [deployment guide](deployment.md) to switch to migrations. SQLite is for local work only and uses `db push`.

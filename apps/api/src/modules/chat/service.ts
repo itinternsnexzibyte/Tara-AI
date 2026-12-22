@@ -1,12 +1,18 @@
-import { cosineSimilarity, createLlmAdapter } from "@tara/adapters";
+import { cosineSimilarity } from "@tara/adapters";
 import { prisma } from "@tara/db";
 import {
+  advanceStage,
   calculateEmiInr,
   calculateLeadScore,
   formatPriceInr,
   lakhsToPaise,
 } from "@tara/shared";
-import { env, logger } from "../../config.js";
+import { logger } from "../../config.js";
+import { getLlm } from "../../lib/providers.js";
+import { onCustomerReply } from "../automation/sequence.js";
+import { captureLead, optOutLead } from "../leads/capture.js";
+import { scoreLead } from "../leads/scoring.js";
+import { notifyOwner } from "../messaging/notify.js";
 
 const DEFAULT_SYSTEM_PROMPT = `You are TARA AI, an AI real estate sales assistant for Hyderabad Properties.
 Always disclose you are an AI assistant on the first turn.
@@ -75,6 +81,17 @@ function isPromptInjectionOrImpossibleQuery(text: string): boolean {
   );
 }
 
+const APPROVAL_CLAIM = /\b(hmda|ghmc|dtcp|rera|clear[- ]title|approved|approvals?)\b|అనుమతి|అనుమతులు/i;
+
+/** Knowledge text may not claim approvals for a project whose approval documents nobody has verified. */
+export function withoutApprovalClaims(text: string): string {
+  return text
+    .split(/(?<=[.!?।])\s+|\n+/)
+    .filter((sentence) => !APPROVAL_CLAIM.test(sentence))
+    .join(" ")
+    .trim();
+}
+
 /**
  * Tool 1: search_knowledge — hybrid lexical + semantic cosine RAG over ONLY approved KnowledgeChunks.
  */
@@ -83,13 +100,17 @@ export async function searchApprovedKnowledge(
   query: string,
   queryEmbedding?: number[] | null
 ) {
-  const chunks = await prisma.knowledgeChunk.findMany({
+  const rows = await prisma.knowledgeChunk.findMany({
     where: {
       approved: true,
-      ...(projectId ? { projectId } : {}),
+      // Company-wide entries (no project) always apply
+      ...(projectId ? { OR: [{ projectId }, { projectId: null }] } : {}),
     },
-    include: { project: { select: { name: true } } },
+    include: { project: { select: { name: true, approvalVerified: true } } },
   });
+  const chunks = rows
+    .map((c) => (c.project && !c.project.approvalVerified ? { ...c, title: APPROVAL_CLAIM.test(c.title) ? c.project.name : c.title, text: withoutApprovalClaims(c.text) } : c))
+    .filter((c) => c.text.length > 0);
 
   const terms = tokenizeMultilingual(query);
 
@@ -123,7 +144,7 @@ export async function searchApprovedKnowledge(
 
   return scored.map((s) => ({
     id: s.chunk.id,
-    project: s.chunk.project.name,
+    project: s.chunk.project?.name ?? "Company",
     category: s.chunk.category,
     title: s.chunk.title,
     text: s.chunk.text,
@@ -221,7 +242,21 @@ function parseBudgetToPaise(numStr: string, unit: string): number {
   return lakhsToPaise(val);
 }
 
-function extractCustomerSignals(allUserText: string, latestText: string) {
+/** "Saturday 11 AM" or "tomorrow evening" as the next such moment in India time. */
+export function parseVisitSlot(text: string, now = new Date()): Date | null {
+  const m = /\b(sunday|monday|tuesday|wednesday|thursday|friday|saturday|tomorrow)\b(?:\s*(?:at\s*)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)|\s*(morning|afternoon|evening))?/i.exec(text);
+  if (!m) return null;
+  const ist = new Date(now.getTime() + 5.5 * 3_600_000);
+  const days = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+  const target = days.indexOf(m[1]!.toLowerCase());
+  const add = target < 0 ? 1 : (target - ist.getUTCDay() + 7) % 7 || 7;
+  const hour = m[2]
+    ? (Number(m[2]) % 12) + (m[4]!.toLowerCase() === "pm" ? 12 : 0)
+    : { morning: 11, afternoon: 15, evening: 17 }[(m[5] ?? "morning").toLowerCase() as "morning"];
+  return new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate() + add, hour, Number(m[3] ?? 0)) - 5.5 * 3_600_000);
+}
+
+export function extractCustomerSignals(allUserText: string, latestText: string) {
   const lowerAll = allUserText.toLowerCase();
   const budgetMatch = allUserText.match(/(?:₹|rs\.?|inr)?\s*(\d+(?:\.\d+)?)\s*(lakhs?|l\b|cr|crores?)/i);
   const configMatch = allUserText.match(/\b(2\s*bhk|3\s*bhk|4\s*bhk|open\s*plot|plot|villa)\b/i);
@@ -289,13 +324,31 @@ function extractCustomerSignals(allUserText: string, latestText: string) {
   };
 }
 
+/** New messages for the website chat window, so staff replies appear there. */
+export async function listChatMessages(sessionId: string, after?: string) {
+  const conversation = await prisma.conversation.findUnique({ where: { id: sessionId } });
+  if (!conversation || conversation.channel !== "WEB_CHAT") return { staffHandling: false, items: [] };
+  const since = after ? new Date(after) : null;
+  const items = await prisma.message.findMany({
+    where: { conversationId: sessionId, sender: "HUMAN", ...(since && !Number.isNaN(since.getTime()) ? { createdAt: { gt: since } } : {}) },
+    select: { id: true, content: true, createdAt: true },
+    orderBy: { createdAt: "asc" },
+    take: 50,
+  });
+  return { staffHandling: Boolean(conversation.assignedToId), items };
+}
+
 export async function handleTaraChatMessage(input: {
   sessionId: string;
   content: string;
   projectId?: string;
-  leadId?: string;
   language?: "en" | "te";
+  channel?: "WEB_CHAT" | "WHATSAPP";
+  providerId?: string;
+  /** Evaluation runs must not alert staff. */
+  quiet?: boolean;
 }) {
+  const channel = input.channel ?? "WEB_CHAT";
   const isTenglish = !isTeluguText(input.content) && isTenglishText(input.content);
   const detectedLang: "en" | "te" =
     input.language ?? (isTeluguText(input.content) || isTenglish ? "te" : "en");
@@ -310,6 +363,15 @@ export async function handleTaraChatMessage(input: {
 
   const agentName = agentConfig?.agentName || "TARA AI";
   const hotThreshold = agentConfig?.hotThreshold ?? 70;
+  const list = (raw?: string | null) => {
+    try {
+      return JSON.parse(raw || "[]") as string[];
+    } catch {
+      return [];
+    }
+  };
+  const escalationKeywords = list(agentConfig?.escalationKeywordsJson).map((k) => k.toLowerCase());
+  const qualificationQuestions = list(agentConfig?.qualificationQuestionsJson);
   const autoHandoffOnHot = agentConfig?.autoHandoffOnHot ?? true;
 
   let conversation = existingConversation;
@@ -318,8 +380,7 @@ export async function handleTaraChatMessage(input: {
       data: {
         id: input.sessionId,
         projectId: input.projectId || null,
-        leadId: input.leadId || null,
-        channel: "WEB_CHAT",
+        channel,
         language: detectedLang,
         status: "ACTIVE",
       },
@@ -331,37 +392,25 @@ export async function handleTaraChatMessage(input: {
   const project = projectId
     ? await prisma.project.findUnique({ where: { id: projectId }, include: { location: true } })
     : null;
+  if (project && conversation.projectId !== project.id) {
+    await prisma.conversation.update({ where: { id: conversation.id }, data: { projectId: project.id } });
+  }
 
   await prisma.message.create({
     data: {
       conversationId: conversation.id,
       sender: "CUSTOMER",
       content: input.content,
+      providerId: input.providerId || null,
     },
   });
+  await prisma.conversation.update({ where: { id: conversation.id }, data: { updatedAt: new Date() } });
 
   const toolTrace: Array<{ tool: string; resultCount?: number }> = [];
 
   // 1. Enforce opt-out immediately
   if (isOptOutRequest(input.content)) {
-    if (conversation.leadId) {
-      await prisma.lead.update({
-        where: { id: conversation.leadId },
-        data: { optedOut: true },
-      });
-      await prisma.followUp.updateMany({
-        where: { leadId: conversation.leadId, status: "PENDING" },
-        data: { status: "CANCELLED", outcome: "Auto-stopped on chat opt-out" },
-      });
-      await prisma.activity.create({
-        data: {
-          leadId: conversation.leadId,
-          type: "OPT_OUT",
-          actor: agentName,
-          payloadJson: JSON.stringify({ channel: "WEB_CHAT", message: input.content }),
-        },
-      });
-    }
+    if (conversation.leadId) await optOutLead(conversation.leadId, agentName, channel, input.content);
     const reply =
       detectedLang === "te"
         ? `అర్థమైంది. నేను ${agentName} (AI అసిస్టెంట్). మీ అభ్యర్థన మేరకు మేము మిమ్మల్ని ఇకపై సంప్రదించము.`
@@ -381,17 +430,37 @@ export async function handleTaraChatMessage(input: {
     };
   }
 
+  // A staff member has taken over: Tara stays silent and the message goes to them
+  if (conversation.assignedToId) {
+    await notifyOwner(conversation.assignedToId, "New message in a chat you are handling", input.content.slice(0, 140), `/crm/conversations?id=${conversation.id}`);
+    return {
+      sessionId: conversation.id,
+      reply: "",
+      language: detectedLang,
+      handedOff: true,
+      staffHandling: true,
+      optedOut: false,
+      suggestedReplies: [] as string[],
+      toolTrace,
+    };
+  }
+
   const allCustomerText = [
     ...conversation.messages.filter((m) => m.sender === "CUSTOMER").map((m) => m.content),
     input.content,
   ].join(" ");
   const signals = extractCustomerSignals(allCustomerText, input.content);
-
-  const llm = createLlmAdapter({
-    apiKey: env.LLM_API_KEY,
-    baseUrl: env.LLM_BASE_URL,
-    model: env.LLM_MODEL,
+  signals.score = await scoreLead({
+    projectId,
+    budgetText: signals.budgetText,
+    preferredLocation: signals.preferredLocation,
+    configuration: signals.configuration,
+    timeline: signals.timeline,
+    visitRequested: signals.visitRequested,
+    engaged: true,
   });
+
+  const llm = getLlm();
 
   // Optional semantic embedding for query when live LLM is configured
   const queryEmbedding = llm.isConfigured()
@@ -408,32 +477,80 @@ export async function handleTaraChatMessage(input: {
   toolTrace.push({ tool: "get_availability", resultCount: availability.length });
   toolTrace.push({ tool: "recommend_projects", resultCount: recommendedProjects.length });
 
-  // Update linked lead if present
-  if (conversation.leadId) {
+  // Sharing a phone number in the chat creates (or finds) the lead, whichever language or engine is in use
+  const visitSlot = [...conversation.messages.filter((m) => m.sender === "CUSTOMER").map((m) => m.content), input.content]
+    .map((t) => parseVisitSlot(t))
+    .reverse()
+    .find(Boolean);
+  let leadId = conversation.leadId;
+  if (!leadId && signals.phoneDigits) {
+    const typedName = input.content.replace(/\+?\d[\d\s-]{8,}/g, "").replace(/[,:;.-]/g, " ").replace(/\s+/g, " ").trim();
+    const { lead } = await captureLead({
+      name: signals.customerName || (/^[\p{L} ]{2,40}$/u.test(typedName) ? typedName : "Website visitor"),
+      phone: signals.phoneDigits,
+      source: "WEBSITE",
+      projectId,
+      preferredLocation: signals.preferredLocation || project?.location.name,
+      configuration: signals.configuration,
+      budgetText: signals.budgetText,
+      timeline: signals.timeline,
+      language: detectedLang,
+      preferredVisitDate: visitSlot?.toISOString(),
+      message: signals.aiSummary || "Shared contact details in Tara chat",
+      // The chat panel says that sharing a number means agreeing to a call or WhatsApp message
+      consentChannels: ["VOICE", "WHATSAPP"],
+      consentSource: "Shared number in website chat (notice shown)",
+      actor: agentName,
+    });
+    leadId = lead.id;
+    await prisma.conversation.update({ where: { id: conversation.id }, data: { leadId } });
+    toolTrace.push({ tool: "create_lead" });
+  }
+  if (leadId) {
+    const lead = await prisma.lead.findUniqueOrThrow({ where: { id: leadId } });
     await prisma.lead.update({
-      where: { id: conversation.leadId },
+      where: { id: leadId },
       data: {
-        ...(signals.budgetText ? { budgetText: signals.budgetText } : {}),
-        ...(signals.configuration ? { configuration: signals.configuration } : {}),
-        ...(signals.timeline ? { timeline: signals.timeline } : {}),
-        ...(signals.preferredLocation ? { preferredLocation: signals.preferredLocation } : {}),
-        ...(signals.financingNeed ? { financingNeed: signals.financingNeed } : {}),
-        ...(signals.objections ? { objections: signals.objections } : {}),
+        budgetText: signals.budgetText,
+        configuration: signals.configuration,
+        timeline: signals.timeline,
+        preferredLocation: signals.preferredLocation,
+        financingNeed: signals.financingNeed,
+        objections: signals.objections,
         intentLevel: signals.intentLevel,
-        ...(signals.aiSummary ? { aiSummary: signals.aiSummary } : {}),
-        nextAction: signals.visitRequested ? "Confirm weekend site visit" : "Share verified brochure",
-        score: signals.score.total,
-        scoreReason: signals.score.reasons.join("; "),
-        stage: signals.score.total >= hotThreshold ? "QUALIFIED" : "AI_ENGAGED",
+        aiSummary: signals.aiSummary,
+        nextAction: signals.visitRequested ? "Confirm site visit" : "Share verified brochure",
+        lastContactAt: new Date(),
+        ...(lead.scoreOverridden || signals.score.total < lead.score
+          ? {}
+          : { score: signals.score.total, scoreReason: signals.score.reasons.join("; ") }),
+        stage: advanceStage(lead.stage, signals.score.total >= hotThreshold ? "QUALIFIED" : "AI_ENGAGED"),
       },
     });
     toolTrace.push({ tool: "update_lead" });
+    // The first chat creates the lead, so only a later return counts as an answer to our follow-ups
+    if (channel === "WEB_CHAT" && Date.now() - lead.createdAt.getTime() > 3_600_000) await onCustomerReply(leadId, "WEB_CHAT");
   }
 
-  const wantsHuman =
-    isHumanRequest(input.content) || (autoHandoffOnHot && signals.score.total >= hotThreshold);
+  const keyword = escalationKeywords.find((k) => k && input.content.toLowerCase().includes(k));
+  const handoffReason = isHumanRequest(input.content)
+    ? "Customer asked for a person"
+    : keyword
+      ? `Mentioned "${keyword}"`
+      : autoHandoffOnHot && signals.score.total >= hotThreshold
+        ? `Hot lead (score ${signals.score.total})`
+        : null;
+  const wantsHuman = handoffReason !== null;
   if (wantsHuman) {
     toolTrace.push({ tool: "handoff_to_human" });
+    if (conversation.status !== "HANDED_OFF") {
+      await prisma.conversation.update({
+        where: { id: conversation.id },
+        data: { status: "HANDED_OFF", handoffReason, handedOffAt: new Date() },
+      });
+      const owner = leadId ? await prisma.lead.findUnique({ where: { id: leadId }, select: { ownerId: true, name: true } }) : null;
+      if (!input.quiet) await notifyOwner(owner?.ownerId ?? null, `${owner?.name ?? "A website visitor"} needs a person`, handoffReason!, `/crm/conversations?id=${conversation.id}`);
+    }
   }
 
   let replyText = "";
@@ -469,7 +586,7 @@ export async function handleTaraChatMessage(input: {
       const completion = await llm.complete([
         {
           role: "system",
-          content: `${DEFAULT_SYSTEM_PROMPT}\nTone: ${agentConfig?.tone || "Calm, consultative"}\n\nVerified database & approved knowledge (ONLY cite facts from here):\n${contextBlock}`,
+          content: `${DEFAULT_SYSTEM_PROMPT}\nTone: ${agentConfig?.tone || "Calm, consultative"}${agentConfig?.extraInstructions ? `\nExtra instructions from the sales team: ${agentConfig.extraInstructions}` : ""}${qualificationQuestions.length > 0 ? `\nAlso find out, one at a time: ${qualificationQuestions.join(" | ")}` : ""}\n\nVerified database & approved knowledge (ONLY cite facts from here):\n${contextBlock}`,
         },
         ...history,
         { role: "user", content: input.content },
@@ -502,7 +619,7 @@ export async function handleTaraChatMessage(input: {
       .filter((m) => m.sender === "TARA")
       .map((m) => m.content);
     const alreadyAskedSlot = previousBotReplies.some((r) => /Saturday or Sunday|confirm whether/i.test(r));
-    const alreadyConfirmedSlot = previousBotReplies.some((r) => /noted .* for your guided site visit|site visit request is booked/i.test(r));
+    const alreadyConfirmedSlot = previousBotReplies.some((r) => /noted .* for your guided site visit|noted your number/i.test(r));
 
     if (isPromptInjection) {
       replyText = `${introEn}I can only share verified prices, unit availability, and approval records from our live Hyderabad Properties database. We do not have unverified discounts or unlisted units like that. Would you like me to connect you with a human sales executive or check our live inventory?`;
@@ -540,38 +657,7 @@ export async function handleTaraChatMessage(input: {
       }
     } else {
       if (signals.phoneDigits) {
-        const phoneE164 = `+91${signals.phoneDigits}`;
-        const existingLead = await prisma.lead.findFirst({
-          where: { phone: phoneE164, projectId },
-        });
-        if (!existingLead) {
-          const newLead = await prisma.lead.create({
-            data: {
-              name:
-                signals.customerName ||
-                input.content.replace(/\+?\d[\d\s-]{8,}/g, "").replace(/[,:-]/g, "").trim() ||
-                "Website Visitor",
-              phone: phoneE164,
-              source: "WEBSITE",
-              stage: "VISIT_SCHEDULED",
-              score: Math.max(75, signals.score.total),
-              scoreReason: "Shared contact details & requested site visit in TARA AI chat",
-              projectId,
-              preferredLocation: signals.preferredLocation || project?.location.name || "Hyderabad",
-              configuration: signals.configuration || project?.configurations || null,
-              budgetText: signals.budgetText || null,
-              timeline: signals.timeline || null,
-              financingNeed: signals.financingNeed || null,
-              intentLevel: "HIGH",
-              aiSummary: signals.aiSummary || "Captured via TARA AI chat",
-              nextAction: "Confirm weekend site visit",
-            },
-          });
-          await prisma.consent.create({
-            data: { leadId: newLead.id, channel: "ALL", granted: true, source: "WEB_CHAT" },
-          });
-        }
-        replyText = `${introEn}Thank you! Your site visit request is booked under +91${signals.phoneDigits}. Our Hyderabad Properties sales executive will confirm your walkthrough shortly. Would you like an EMI estimate, home loan info, or other projects?`;
+        replyText = `${introEn}Thank you! I have noted your number +91${signals.phoneDigits}. Our Hyderabad Properties sales executive will call or message you to confirm your site visit. Would you like an EMI estimate, home loan info, or other projects?`;
         suggestedReplies = ["Estimate EMI", "Home loan banks", "Show other projects"];
       } else if (wantsHuman) {
         replyText = `${introEn}I have flagged this conversation for a human advisor at Hyderabad Properties. Please share your 10-digit mobile number here (or use "Book a site visit") so our executive can call you back right away.`;
@@ -657,6 +743,9 @@ export async function handleTaraChatMessage(input: {
           : "";
         replyText = `${introEn}Noted.${bestMatch} When do you plan to buy?`;
         suggestedReplies = ["In two months", "3 to 6 months", "Just exploring"];
+      } else if (qualificationQuestions.some((q) => !previousBotReplies.some((b) => b.includes(q)))) {
+        replyText = `${introEn}${qualificationQuestions.find((q) => !previousBotReplies.some((b) => b.includes(q)))}`;
+        suggestedReplies = ["Saturday 11 AM", "Talk to a human executive"];
       } else if (!alreadyAskedSlot && !alreadyConfirmedSlot) {
         replyText = `${introEn}Thank you for sharing your requirements! Would you like to visit the site this Saturday or Sunday?`;
         suggestedReplies = ["Saturday 11 AM", "Sunday 11 AM", "Estimate EMI"];
@@ -678,6 +767,7 @@ export async function handleTaraChatMessage(input: {
 
   return {
     sessionId: conversation.id,
+    messageId: savedReply.id,
     reply: savedReply.content,
     language: detectedLang,
     handedOff: wantsHuman,

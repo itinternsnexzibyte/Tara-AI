@@ -8,13 +8,13 @@ import {
   Card,
   EmptyState,
   ErrorState,
-  PropertyIllustration,
   Select,
   Skeleton,
   type HeroTheme,
 } from "@tara/ui";
 import { SeoHead } from "../../components/SeoHead.js";
 import { apiFetch } from "../../lib/api.js";
+import { ProjectPicture } from "../../components/ProjectPicture.js";
 
 interface ProjectItem {
   id: string;
@@ -26,6 +26,7 @@ interface ProjectItem {
   approvals: string;
   minPricePaise: number;
   configurations: string;
+  images: string[];
   heroTheme: HeroTheme;
 }
 
@@ -167,7 +168,7 @@ export function ProjectsPage() {
               {data.items.map((project) => (
                 <Card key={project.id} padding="none" className="flex flex-col overflow-hidden">
                   <div className="aspect-[16/10] overflow-hidden">
-                    <PropertyIllustration theme={project.heroTheme} />
+                    <ProjectPicture name={project.name} image={project.images[0]} theme={project.heroTheme} />
                   </div>
                   <div className="flex flex-1 flex-col justify-between p-4">
                     <div>

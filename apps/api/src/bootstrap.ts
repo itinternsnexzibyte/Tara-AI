@@ -1,7 +1,23 @@
 import argon2 from "argon2";
 import { prisma } from "@tara/db";
 import { lakhsToPaise } from "@tara/shared";
-import { logger } from "./config.js";
+import { env, logger } from "./config.js";
+import { loadTemperatureThresholds } from "./modules/settings/service.js";
+
+/** Creates the first administrator from BOOTSTRAP_ADMIN_EMAIL and BOOTSTRAP_ADMIN_PASSWORD, once. */
+async function createFirstAdmin(): Promise<void> {
+  const email = env.BOOTSTRAP_ADMIN_EMAIL.trim().toLowerCase();
+  if (!email || !env.BOOTSTRAP_ADMIN_PASSWORD) return;
+  if (env.BOOTSTRAP_ADMIN_PASSWORD.length < 10) {
+    logger.error("BOOTSTRAP_ADMIN_PASSWORD must have at least 10 characters. No administrator was created.");
+    return;
+  }
+  if (await prisma.user.findUnique({ where: { email } })) return;
+  await prisma.user.create({
+    data: { email, name: "Administrator", role: "SUPER_ADMIN", passwordHash: await argon2.hash(env.BOOTSTRAP_ADMIN_PASSWORD) },
+  });
+  logger.info("Created the first administrator account.");
+}
 
 /**
  * Idempotent startup bootstrap so a fresh Neon PostgreSQL database on Render Free Tier
@@ -10,17 +26,17 @@ import { logger } from "./config.js";
  */
 export async function ensureDatabaseSeeded(): Promise<void> {
   try {
+    await createFirstAdmin();
+    await loadTemperatureThresholds();
+    // Sample accounts have published passwords, so production gets them only when asked for
+    if (env.NODE_ENV === "production" && env.SEED_DEMO_DATA !== "true") return;
+
     const [adminExists, projectCount] = await Promise.all([
       prisma.user.findUnique({ where: { email: "admin.tara@gmail.com" } }),
       prisma.project.count(),
     ]);
 
     if (adminExists && projectCount >= 6) {
-      // Ensure pre-seeded demo projects carry explicit verification date so UI renders verified badges honestly
-      await prisma.project.updateMany({
-        where: { approvalVerified: false, approvalVerifiedAt: null },
-        data: { approvalVerified: true, approvalVerifiedAt: new Date() },
-      });
       return;
     }
 

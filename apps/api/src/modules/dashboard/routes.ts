@@ -1,7 +1,8 @@
 import { Router } from "express";
 import { dashboardFilterSchema } from "@tara/shared";
-import { requireAuth, requireRoles } from "../../middleware/auth.js";
+import { requireAuth } from "../../middleware/auth.js";
 import { asyncHandler } from "../../middleware/error.js";
+import { requirePermission } from "../access/permissions.js";
 import {
   getAdminDashboard,
   getExecutiveDashboard,
@@ -13,7 +14,7 @@ export const dashboardRouter: Router = Router();
 dashboardRouter.get(
   "/dashboard/admin",
   requireAuth,
-  requireRoles("ADMIN"),
+  requirePermission("dashboard.business"),
   asyncHandler(async (req, res) => {
     const filters = dashboardFilterSchema.parse(req.query);
     const data = await getAdminDashboard(req.user!, filters);
@@ -24,7 +25,7 @@ dashboardRouter.get(
 dashboardRouter.get(
   "/dashboard/manager",
   requireAuth,
-  requireRoles("ADMIN", "MANAGER"),
+  requirePermission("dashboard.team", "dashboard.business"),
   asyncHandler(async (req, res) => {
     const filters = dashboardFilterSchema.parse(req.query);
     const data = await getManagerDashboard(req.user!, filters);
@@ -35,7 +36,6 @@ dashboardRouter.get(
 dashboardRouter.get(
   "/dashboard/executive",
   requireAuth,
-  requireRoles("ADMIN", "MANAGER", "EXECUTIVE"),
   asyncHandler(async (req, res) => {
     const filters = dashboardFilterSchema.parse(req.query);
     const data = await getExecutiveDashboard(req.user!, filters);

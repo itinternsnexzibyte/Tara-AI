@@ -1,6 +1,6 @@
 import React, { Suspense, lazy } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
-import type { Role } from "@tara/shared";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import type { Permission } from "@tara/shared";
 import { Skeleton } from "@tara/ui";
 import { CrmLayout } from "./components/CrmLayout.js";
 import { PublicLayout } from "./components/PublicLayout.js";
@@ -11,85 +11,78 @@ import {
   DesignSystemPage,
 } from "./features/public/AboutContactGalleryPages.js";
 import { MainLoginPage, SignupPage } from "./features/public/AuthPages.js";
-import { CampaignLandingPage, FamilySharePage, VisitPassPage } from "./features/public/ExtensionPages.js";
+import { CampaignLandingPage, FamilySharePage } from "./features/public/ExtensionPages.js";
+import { VisitPassPage } from "./features/public/VisitPassPage.js";
 import { HomePage } from "./features/public/HomePage.js";
 import { LandingPage } from "./features/public/LandingPage.js";
+import { captureAttribution } from "./lib/attribution.js";
+import { ForgotPasswordPage, ResetPasswordPage } from "./features/public/PasswordPages.js";
 import { ProjectDetailPage } from "./features/public/ProjectDetailPage.js";
 import { ProjectsPage } from "./features/public/ProjectsPage.js";
 import { getRoleDashboardPath } from "./lib/roleRoutes.js";
 
-const LeadDetailPage = lazy(() =>
-  import("./features/crm/LeadDetailPage.js").then((m) => ({ default: m.LeadDetailPage }))
-);
-const LeadsPage = lazy(() =>
-  import("./features/crm/LeadsPage.js").then((m) => ({ default: m.LeadsPage }))
-);
-const LoginPage = lazy(() =>
-  import("./features/crm/LoginPage.js").then((m) => ({ default: m.LoginPage }))
-);
-const MarketingPage = lazy(() =>
-  import("./features/crm/MarketingPage.js").then((m) => ({ default: m.MarketingPage }))
-);
-const CallsPage = lazy(() =>
-  import("./features/crm/OperationsPages.js").then((m) => ({ default: m.CallsPage }))
-);
-const FollowUpsPage = lazy(() =>
-  import("./features/crm/OperationsPages.js").then((m) => ({ default: m.FollowUpsPage }))
-);
-const KnowledgePage = lazy(() =>
-  import("./features/crm/OperationsPages.js").then((m) => ({ default: m.KnowledgePage }))
-);
-const PropertiesAdminPage = lazy(() =>
-  import("./features/crm/OperationsPages.js").then((m) => ({ default: m.PropertiesAdminPage }))
-);
-const ReportsPage = lazy(() =>
-  import("./features/crm/OperationsPages.js").then((m) => ({ default: m.ReportsPage }))
-);
-const SiteVisitsPage = lazy(() =>
-  import("./features/crm/OperationsPages.js").then((m) => ({ default: m.SiteVisitsPage }))
-);
-const PipelinePage = lazy(() =>
-  import("./features/crm/PipelinePage.js").then((m) => ({ default: m.PipelinePage }))
-);
-const SalesPage = lazy(() =>
-  import("./features/crm/SalesAndSettingsPages.js").then((m) => ({ default: m.SalesPage }))
-);
-const SettingsPage = lazy(() =>
-  import("./features/crm/SalesAndSettingsPages.js").then((m) => ({ default: m.SettingsPage }))
-);
-const UsersPage = lazy(() =>
-  import("./features/crm/UsersPage.js").then((m) => ({ default: m.UsersPage }))
-);
-const VoiceAgentPage = lazy(() =>
-  import("./features/crm/VoiceAgentPage.js").then((m) => ({ default: m.VoiceAgentPage }))
-);
-const WhatsAppPage = lazy(() =>
-  import("./features/crm/WhatsAppPage.js").then((m) => ({ default: m.WhatsAppPage }))
-);
-const AiDepartmentPage = lazy(() =>
-  import("./features/crm/AiDepartmentPage.js").then((m) => ({ default: m.AiDepartmentPage }))
-);
-const HoldsConsolePage = lazy(() =>
-  import("./features/crm/ExtensionConsoles.js").then((m) => ({ default: m.HoldsConsolePage }))
-);
-const LandingPagesConsolePage = lazy(() =>
-  import("./features/crm/ExtensionConsoles.js").then((m) => ({ default: m.LandingPagesConsolePage }))
-);
-const InsightsDashboardPage = lazy(() =>
-  import("./features/crm/ExtensionConsoles.js").then((m) => ({ default: m.InsightsDashboardPage }))
-);
-const AdminDashboardPage = lazy(() =>
-  import("./features/dashboards/AdminDashboardPage.js").then((m) => ({ default: m.AdminDashboardPage }))
-);
-const ExecutiveDashboardPage = lazy(() =>
-  import("./features/dashboards/ExecutiveDashboardPage.js").then((m) => ({ default: m.ExecutiveDashboardPage }))
-);
-const ManagerDashboardPage = lazy(() =>
-  import("./features/dashboards/ManagerDashboardPage.js").then((m) => ({ default: m.ManagerDashboardPage }))
-);
+const LoginPage = lazy(() => import("./features/crm/LoginPage.js").then((m) => ({ default: m.LoginPage })));
+const AccountPage = lazy(() => import("./features/crm/AccountPage.js").then((m) => ({ default: m.AccountPage })));
+const AdminDashboardPage = lazy(() => import("./features/dashboards/AdminDashboardPage.js").then((m) => ({ default: m.AdminDashboardPage })));
+const ManagerDashboardPage = lazy(() => import("./features/dashboards/ManagerDashboardPage.js").then((m) => ({ default: m.ManagerDashboardPage })));
+const ExecutiveDashboardPage = lazy(() => import("./features/dashboards/ExecutiveDashboardPage.js").then((m) => ({ default: m.ExecutiveDashboardPage })));
+const LeadsPage = lazy(() => import("./features/crm/LeadsPage.js").then((m) => ({ default: m.LeadsPage })));
+const LeadDetailPage = lazy(() => import("./features/crm/LeadDetailPage.js").then((m) => ({ default: m.LeadDetailPage })));
+const DuplicatesPage = lazy(() => import("./features/crm/DuplicatesPage.js").then((m) => ({ default: m.DuplicatesPage })));
+const PipelinePage = lazy(() => import("./features/crm/PipelinePage.js").then((m) => ({ default: m.PipelinePage })));
+const ConversationsPage = lazy(() => import("./features/crm/ConversationsPage.js").then((m) => ({ default: m.ConversationsPage })));
+const WhatsAppPage = lazy(() => import("./features/crm/WhatsAppPage.js").then((m) => ({ default: m.WhatsAppPage })));
+const CallsPage = lazy(() => import("./features/crm/CallsPage.js").then((m) => ({ default: m.CallsPage })));
+const FollowUpsPage = lazy(() => import("./features/crm/FollowUpsPage.js").then((m) => ({ default: m.FollowUpsPage })));
+const SiteVisitsPage = lazy(() => import("./features/crm/SiteVisitsPage.js").then((m) => ({ default: m.SiteVisitsPage })));
+const SalesPage = lazy(() => import("./features/crm/SalesPage.js").then((m) => ({ default: m.SalesPage })));
+const HoldsConsolePage = lazy(() => import("./features/crm/HoldsConsolePage.js").then((m) => ({ default: m.HoldsConsolePage })));
+const PropertiesAdminPage = lazy(() => import("./features/crm/PropertiesAdminPage.js").then((m) => ({ default: m.PropertiesAdminPage })));
+const MarketingPage = lazy(() => import("./features/crm/MarketingPage.js").then((m) => ({ default: m.MarketingPage })));
+const LandingPagesConsolePage = lazy(() => import("./features/crm/LandingPagesConsolePage.js").then((m) => ({ default: m.LandingPagesConsolePage })));
+const TemplatesPage = lazy(() => import("./features/crm/TemplatesPage.js").then((m) => ({ default: m.TemplatesPage })));
+const InsightsDashboardPage = lazy(() => import("./features/crm/InsightsDashboardPage.js").then((m) => ({ default: m.InsightsDashboardPage })));
+const ReportsPage = lazy(() => import("./features/crm/ReportsPage.js").then((m) => ({ default: m.ReportsPage })));
+const VoiceAgentPage = lazy(() => import("./features/crm/VoiceAgentPage.js").then((m) => ({ default: m.VoiceAgentPage })));
+const KnowledgePage = lazy(() => import("./features/crm/KnowledgePage.js").then((m) => ({ default: m.KnowledgePage })));
+const AiDepartmentPage = lazy(() => import("./features/crm/AiDepartmentPage.js").then((m) => ({ default: m.AiDepartmentPage })));
+const UsersPage = lazy(() => import("./features/crm/UsersPage.js").then((m) => ({ default: m.UsersPage })));
+const IntegrationsPage = lazy(() => import("./features/crm/IntegrationsPage.js").then((m) => ({ default: m.IntegrationsPage })));
+const SettingsPage = lazy(() => import("./features/crm/SettingsPage.js").then((m) => ({ default: m.SettingsPage })));
+const AuditLogPage = lazy(() => import("./features/crm/AuditLogPage.js").then((m) => ({ default: m.AuditLogPage })));
+const PrivacyPage = lazy(() => import("./features/crm/PrivacyPage.js").then((m) => ({ default: m.PrivacyPage })));
+
+const CRM_PAGES: Array<[path: string, any: Permission[], Page: React.ComponentType]> = [
+  ["leads", ["leads.view"], LeadsPage],
+  ["leads/duplicates", ["leads.merge"], DuplicatesPage],
+  ["leads/:id", ["leads.view"], LeadDetailPage],
+  ["pipeline", ["leads.view"], PipelinePage],
+  ["conversations", ["conversations.view"], ConversationsPage],
+  ["whatsapp", ["conversations.reply"], WhatsAppPage],
+  ["calls", ["calls.view"], CallsPage],
+  ["follow-ups", ["followups.manage"], FollowUpsPage],
+  ["site-visits", ["visits.manage"], SiteVisitsPage],
+  ["sales", ["sales.view"], SalesPage],
+  ["holds", ["holds.view"], HoldsConsolePage],
+  ["properties", ["projects.view"], PropertiesAdminPage],
+  ["marketing", ["campaigns.view"], MarketingPage],
+  ["landing-pages", ["campaigns.view"], LandingPagesConsolePage],
+  ["templates", ["templates.manage"], TemplatesPage],
+  ["insights", ["dashboard.team", "dashboard.business", "campaigns.view"], InsightsDashboardPage],
+  ["reports", ["reports.view"], ReportsPage],
+  ["voice-agent", ["ai.configure"], VoiceAgentPage],
+  ["knowledge", ["knowledge.view"], KnowledgePage],
+  ["ai-department", ["campaigns.view"], AiDepartmentPage],
+  ["users", ["users.view"], UsersPage],
+  ["integrations", ["integrations.view"], IntegrationsPage],
+  ["settings", ["settings.manage"], SettingsPage],
+  ["audit", ["audit.view"], AuditLogPage],
+  ["privacy", ["privacy.manage"], PrivacyPage],
+];
 
 function WebsiteAuthGuard({ children }: { children: React.ReactElement }) {
   const { user, loading } = useAuth();
+  const location = useLocation();
   if (loading) {
     return (
       <div className="mx-auto max-w-[1280px] p-8">
@@ -97,17 +90,17 @@ function WebsiteAuthGuard({ children }: { children: React.ReactElement }) {
       </div>
     );
   }
-  if (!user) return <Navigate to="/login" replace />;
+  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   return children;
 }
 
-function RoleGuard({ allowed, children }: { allowed: Role[]; children: React.ReactElement }) {
-  const { user } = useAuth();
+captureAttribution();
+
+/** Sends people without the permission to My Day, which every staff member may open. The API enforces the same rule. */
+function Need({ any, children }: { any: Permission[]; children: React.ReactElement }) {
+  const { user, can } = useAuth();
   if (!user) return <Navigate to="/crm/login" replace />;
-  if (!allowed.includes(user.role)) {
-    return <Navigate to={getRoleDashboardPath(user.role)} replace />;
-  }
-  return children;
+  return can(...any) ? children : <Navigate to="/my-day" replace />;
 }
 
 function RoleDashboardRedirect() {
@@ -124,6 +117,8 @@ export function App() {
       <Route path="/" element={<LandingPage />} />
       <Route path="/signup" element={<SignupPage />} />
       <Route path="/login" element={<MainLoginPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
 
       {/* Gated Real Estate Website (requires account / login) */}
       <Route element={<PublicLayout />}>
@@ -184,130 +179,18 @@ export function App() {
       {/* CRM Auth & Role-Based Dashboards */}
       <Route path="/crm/login" element={<LoginPage />} />
       <Route element={<CrmLayout />}>
-        <Route
-          path="/admin"
-          element={
-            <RoleGuard allowed={["ADMIN"]}>
-              <AdminDashboardPage />
-            </RoleGuard>
-          }
-        />
-        <Route
-          path="/manager"
-          element={
-            <RoleGuard allowed={["ADMIN", "MANAGER"]}>
-              <ManagerDashboardPage />
-            </RoleGuard>
-          }
-        />
-        <Route
-          path="/my-day"
-          element={
-            <RoleGuard allowed={["ADMIN", "MANAGER", "EXECUTIVE"]}>
-              <ExecutiveDashboardPage />
-            </RoleGuard>
-          }
-        />
+        <Route path="/admin" element={<Need any={["dashboard.business"]}><AdminDashboardPage /></Need>} />
+        <Route path="/manager" element={<Need any={["dashboard.team", "dashboard.business"]}><ManagerDashboardPage /></Need>} />
+        {/* Every staff role may open My Day, so it is also the fallback */}
+        <Route path="/my-day" element={<ExecutiveDashboardPage />} />
       </Route>
 
       <Route path="/crm" element={<CrmLayout />}>
         <Route index element={<RoleDashboardRedirect />} />
-        <Route path="leads" element={<LeadsPage />} />
-        <Route path="leads/:id" element={<LeadDetailPage />} />
-        <Route path="pipeline" element={<PipelinePage />} />
-        <Route
-          path="voice-agent"
-          element={
-            <RoleGuard allowed={["ADMIN", "MANAGER"]}>
-              <VoiceAgentPage />
-            </RoleGuard>
-          }
-        />
-        <Route
-          path="ai-department"
-          element={
-            <RoleGuard allowed={["ADMIN", "MANAGER"]}>
-              <AiDepartmentPage />
-            </RoleGuard>
-          }
-        />
-        <Route path="whatsapp" element={<WhatsAppPage />} />
-        <Route path="calls" element={<CallsPage />} />
-        <Route path="follow-ups" element={<FollowUpsPage />} />
-        <Route path="site-visits" element={<SiteVisitsPage />} />
-        <Route
-          path="marketing"
-          element={
-            <RoleGuard allowed={["ADMIN", "MANAGER"]}>
-              <MarketingPage />
-            </RoleGuard>
-          }
-        />
-        <Route
-          path="landing-pages"
-          element={
-            <RoleGuard allowed={["ADMIN", "MANAGER"]}>
-              <LandingPagesConsolePage />
-            </RoleGuard>
-          }
-        />
-        <Route
-          path="holds"
-          element={
-            <RoleGuard allowed={["ADMIN", "MANAGER"]}>
-              <HoldsConsolePage />
-            </RoleGuard>
-          }
-        />
-        <Route
-          path="insights"
-          element={
-            <RoleGuard allowed={["ADMIN", "MANAGER"]}>
-              <InsightsDashboardPage />
-            </RoleGuard>
-          }
-        />
-        <Route path="sales" element={<SalesPage />} />
-        <Route
-          path="properties"
-          element={
-            <RoleGuard allowed={["ADMIN", "MANAGER"]}>
-              <PropertiesAdminPage />
-            </RoleGuard>
-          }
-        />
-        <Route
-          path="knowledge"
-          element={
-            <RoleGuard allowed={["ADMIN", "MANAGER"]}>
-              <KnowledgePage />
-            </RoleGuard>
-          }
-        />
-        <Route
-          path="reports"
-          element={
-            <RoleGuard allowed={["ADMIN", "MANAGER"]}>
-              <ReportsPage />
-            </RoleGuard>
-          }
-        />
-        <Route
-          path="users"
-          element={
-            <RoleGuard allowed={["ADMIN"]}>
-              <UsersPage />
-            </RoleGuard>
-          }
-        />
-        <Route
-          path="settings"
-          element={
-            <RoleGuard allowed={["ADMIN"]}>
-              <SettingsPage />
-            </RoleGuard>
-          }
-        />
+        {CRM_PAGES.map(([path, any, Page]) => (
+          <Route key={path} path={path} element={<Need any={any}><Page /></Need>} />
+        ))}
+        <Route path="account" element={<AccountPage />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />

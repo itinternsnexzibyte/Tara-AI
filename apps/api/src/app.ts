@@ -4,24 +4,37 @@ import { fileURLToPath } from "node:url";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import express from "express";
-import rateLimit from "express-rate-limit";
 import helmet from "helmet";
 import { prisma } from "@tara/db";
 import { env } from "./config.js";
 import { errorHandler } from "./middleware/error.js";
+import { apiRateLimit } from "./middleware/rateLimit.js";
+import { adminRouter } from "./modules/admin/routes.js";
+import { aiAgentRouter } from "./modules/ai-agent/routes.js";
 import { aiDepartmentRouter } from "./modules/ai-department/routes.js";
 import { authRouter } from "./modules/auth/routes.js";
 import { chatRouter } from "./modules/chat/routes.js";
+import { conversationsRouter } from "./modules/conversations/routes.js";
 import { dashboardRouter } from "./modules/dashboard/routes.js";
 import { extensionsRouter } from "./modules/extensions/routes.js";
+import { knowledgeRouter } from "./modules/knowledge/routes.js";
 import { leadsRouter } from "./modules/leads/routes.js";
+import { marketingRouter } from "./modules/marketing/routes.js";
 import { operationsRouter } from "./modules/operations/routes.js";
 import { projectsRouter } from "./modules/projects/routes.js";
+import { reportsRouter } from "./modules/reports/routes.js";
+import { salesRouter } from "./modules/sales/routes.js";
 import { tdsRouter } from "./modules/tds/routes.js";
 import { usersAndMediaRouter } from "./modules/users/routes.js";
+import { webhooksRouter } from "./modules/webhooks/routes.js";
+
+/** Routes that receive files as base64. Everything else keeps the small body limit. */
+const UPLOAD_PATHS = /^\/api\/(projects\/[^/]+\/media|marketing\/assets|knowledge-documents|leads\/import(\/parse)?)$/;
 
 export function createApp() {
   const app = express();
+  // Render puts one proxy in front of the app; without this every visitor shares one rate limit
+  if (env.NODE_ENV === "production") app.set("trust proxy", 1);
 
   app.use(helmet({ contentSecurityPolicy: false }));
   app.use(
@@ -31,21 +44,19 @@ export function createApp() {
     })
   );
   app.use(cookieParser());
-  app.use(
-    express.json({
-      limit: "2mb",
-      verify: (req, _res, buf) => {
-        (req as unknown as { rawBody?: string }).rawBody = buf.toString("utf8");
-      },
-    })
+  const keepRaw = (req: unknown, _res: unknown, buf: Buffer) => {
+    (req as { rawBody?: string }).rawBody = buf.toString("utf8");
+  };
+  const smallJson = express.json({ limit: "2mb", verify: keepRaw });
+  const uploadJson = express.json({ limit: "15mb" });
+  app.use((req, res, next) =>
+    (UPLOAD_PATHS.test(req.path) && req.headers.authorization ? uploadJson : smallJson)(req, res, next)
   );
   app.use(
     express.urlencoded({
       extended: false,
       limit: "2mb",
-      verify: (req, _res, buf) => {
-        (req as unknown as { rawBody?: string }).rawBody = buf.toString("utf8");
-      },
+      verify: keepRaw,
     })
   );
 
@@ -60,20 +71,20 @@ export function createApp() {
 
   app.use("/uploads", express.static(path.resolve(process.cwd(), "uploads")));
 
-  app.use(
-    "/api",
-    rateLimit({
-      windowMs: 15 * 60 * 1000,
-      max: env.NODE_ENV === "test" ? 5000 : 600,
-      standardHeaders: true,
-      legacyHeaders: false,
-    })
-  );
+  app.use("/api", apiRateLimit());
   app.use("/api/auth", authRouter);
   app.use("/api", dashboardRouter);
   app.use("/api", projectsRouter);
   app.use("/api", leadsRouter);
   app.use("/api", chatRouter);
+  app.use("/api", conversationsRouter);
+  app.use("/api", salesRouter);
+  app.use("/api", marketingRouter);
+  app.use("/api", knowledgeRouter);
+  app.use("/api", aiAgentRouter);
+  app.use("/api", webhooksRouter);
+  app.use("/api", reportsRouter);
+  app.use("/api", adminRouter);
   app.use("/api", operationsRouter);
   app.use("/api", usersAndMediaRouter);
   app.use("/api", tdsRouter);

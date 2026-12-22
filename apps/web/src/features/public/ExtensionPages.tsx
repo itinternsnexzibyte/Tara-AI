@@ -1,12 +1,16 @@
 import React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
-import { CalendarCheck, ExternalLink, MapPin, ShieldCheck } from "lucide-react";
+import { CalendarCheck, MapPin, MessageCircle, ShieldCheck } from "lucide-react";
 import { formatPriceInr } from "@tara/shared";
-import { Badge, Button, Card, ErrorState, PropertyIllustration, Skeleton, type HeroTheme } from "@tara/ui";
+import { Badge, Button, Card, ErrorState, Skeleton, type HeroTheme } from "@tara/ui";
 import { EnquiryForm } from "../../components/EnquiryForm.js";
 import { SeoHead } from "../../components/SeoHead.js";
-import { apiFetch } from "../../lib/api.js";
+import { ProjectPicture, ProjectVideo } from "../../components/ProjectPicture.js";
+import { apiFetch, mediaUrl } from "../../lib/api.js";
+
+/** Digits only, with country code. The button stays hidden until the number is set. */
+const WHATSAPP_NUMBER = String(import.meta.env.VITE_WHATSAPP_NUMBER ?? "").replace(/\D/g, "");
 
 /* ================= TRACKED CAMPAIGN LANDING PAGE (/lp/:slug) ================= */
 export function CampaignLandingPage() {
@@ -22,6 +26,7 @@ export function CampaignLandingPage() {
           title: string;
           subtitle: string | null;
           videoUrl: string | null;
+          images: string[];
           whatsappEnabled: boolean;
         };
         project: {
@@ -34,6 +39,7 @@ export function CampaignLandingPage() {
           approvalVerified: boolean;
           approvalVerifiedAt: string | null;
           amenities: string[];
+          images: string[];
           minPricePaise: number;
           maxPricePaise: number;
           configurations: string;
@@ -53,25 +59,33 @@ export function CampaignLandingPage() {
   }
 
   const { page, project } = data;
+  const images = page.images.length > 0 ? page.images : project.images;
   return (
     <div className="mx-auto max-w-[1140px] px-4 py-10 sm:px-6 lg:px-8 space-y-8">
       <SeoHead title={page.title} description={page.subtitle || `${project.name} in ${project.location.name}`} />
       <div className="grid gap-8 lg:grid-cols-12 items-start">
         <div className="lg:col-span-7 space-y-5">
-          <Badge tone="teal">Tracking ID: {page.trackingId}</Badge>
           <h1 className="font-display text-[32px] leading-[40px] font-semibold text-[#101014]">{page.title}</h1>
           {page.subtitle && <p className="text-[16px] text-[#3D3D47]">{page.subtitle}</p>}
           <div className="overflow-hidden rounded-[14px] border border-[#D0D1DB] aspect-[16/10]">
-            <PropertyIllustration theme={project.heroTheme} />
+            <ProjectPicture name={project.name} image={images[0]} theme={project.heroTheme} />
           </div>
-          {page.videoUrl && (
+          {images.length > 1 && (
+            <div className="grid grid-cols-3 gap-3">
+              {images.slice(1, 7).map((url) => (
+                <img key={url} src={mediaUrl(url)} alt={project.name} loading="lazy" className="aspect-[4/3] w-full rounded-[10px] object-cover" />
+              ))}
+            </div>
+          )}
+          {page.videoUrl && <ProjectVideo url={page.videoUrl} title={`${project.name} video`} />}
+          {page.whatsappEnabled && WHATSAPP_NUMBER && (
             <a
-              href={page.videoUrl}
+              href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`Hello, I would like to know more about ${project.name}.`)}`}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-2 text-[14px] font-bold text-[#4169E1] hover:underline"
+              className="inline-flex h-11 items-center gap-2 rounded-[8px] border border-[#D0D1DB] bg-white px-5 text-[14px] font-bold hover:bg-[#E6E6E6]"
             >
-              Watch project walkthrough video <ExternalLink className="h-4 w-4" />
+              <MessageCircle className="h-4 w-4" /> Ask on WhatsApp
             </a>
           )}
           <Card className="space-y-3">
@@ -81,9 +95,7 @@ export function CampaignLandingPage() {
               <p className="flex items-center gap-1.5 text-[13px] font-medium text-[#0F4C45]">
                 <ShieldCheck className="h-4 w-4" /> {project.approvals}
               </p>
-            ) : (
-              <p className="text-[13px] text-[#52635F]">Approval verification date pending admin review.</p>
-            )}
+            ) : null}
             <div className="flex flex-wrap gap-2">
               {project.amenities.map((a) => <Badge key={a} tone="neutral">{a}</Badge>)}
             </div>
@@ -91,7 +103,7 @@ export function CampaignLandingPage() {
         </div>
         <div className="lg:col-span-5">
           <Card>
-            <EnquiryForm projectId={project.id} source="LANDING_PAGE" />
+            <EnquiryForm projectId={project.id} projectName={project.name} defaultLocation={project.location.name} source="LANDING_PAGE" landingPageId={page.id} />
           </Card>
         </div>
       </div>
@@ -147,7 +159,7 @@ export function FamilySharePage() {
     <div className="mx-auto max-w-[900px] px-4 py-10 sm:px-6 space-y-6">
       <SeoHead title={`Shared Shortlist — ${data.label}`} />
       <Card className="space-y-2 border-[#4169E1]/30">
-        <Badge tone="teal">PII-free Family Shortlist</Badge>
+        <Badge tone="teal">Family shortlist</Badge>
         <h1 className="font-display text-[28px] font-semibold text-[#101014]">{data.label}</h1>
         <p className="text-[13px] text-[#3D3D47]">
           No personal contact data is included in this shared view.
@@ -194,84 +206,6 @@ export function FamilySharePage() {
           </div>
         </Card>
       )}
-    </div>
-  );
-}
-
-/* ================= VISIT PASS (/visit-pass/:visitId) ================= */
-export function VisitPassPage() {
-  const { visitId } = useParams();
-  const { data, isLoading, error } = useQuery({
-    queryKey: ["visit-pass", visitId],
-    queryFn: () =>
-      apiFetch<{
-        id: string;
-        status: string;
-        slotAt: string;
-        project: {
-          name: string;
-          slug: string;
-          address: string;
-          location: string;
-          mapUrl: string | null;
-          latitude: number | null;
-          longitude: number | null;
-        };
-        coordinator: { name: string } | null;
-      }>(`/api/public/visit-pass/${visitId}`),
-    enabled: Boolean(visitId),
-  });
-
-  if (isLoading) return <div className="mx-auto max-w-[640px] p-8"><Skeleton className="h-64" /></div>;
-  if (error || !data) {
-    return (
-      <div className="mx-auto max-w-[640px] p-8">
-        <ErrorState title="Visit pass not found" message="Check your confirmation link or contact our team." />
-      </div>
-    );
-  }
-
-  const mapsHref =
-    data.project.mapUrl ||
-    `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${data.project.name} ${data.project.address}`)}`;
-
-  return (
-    <div className="mx-auto max-w-[640px] px-4 py-10">
-      <SeoHead title={`Visit Pass — ${data.project.name}`} />
-      <Card className="space-y-5">
-        <div className="flex items-center justify-between">
-          <Badge tone="teal">{data.status}</Badge>
-          <span className="font-mono text-[12px] text-[#3D3D47]">Pass #{data.id.slice(-8).toUpperCase()}</span>
-        </div>
-        <div>
-          <h1 className="font-display text-[28px] font-semibold text-[#101014]">{data.project.name}</h1>
-          <p className="mt-1 flex items-center gap-1.5 text-[14px] text-[#3D3D47]">
-            <MapPin className="h-4 w-4 text-[#4169E1]" /> {data.project.address}
-          </p>
-        </div>
-        <div className="rounded-[12px] bg-[#F4F5F7] p-4 flex items-center gap-3">
-          <CalendarCheck className="h-6 w-6 text-[#4169E1]" />
-          <div>
-            <p className="text-[12px] font-semibold text-[#3D3D47]">Scheduled Slot (IST)</p>
-            <p className="text-[16px] font-bold text-[#101014]">
-              {new Date(data.slotAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}
-            </p>
-          </div>
-        </div>
-        {data.coordinator && (
-          <p className="text-[14px] text-[#3D3D47]">
-            Coordinator: <strong className="text-[#101014]">{data.coordinator.name}</strong>
-          </p>
-        )}
-        <div className="flex flex-wrap gap-3">
-          <a href={mapsHref} target="_blank" rel="noreferrer">
-            <Button leftIcon={<MapPin className="h-4 w-4" />}>Open Map Directions</Button>
-          </a>
-          <Link to="/contact">
-            <Button variant="secondary">Request Reschedule</Button>
-          </Link>
-        </div>
-      </Card>
     </div>
   );
 }

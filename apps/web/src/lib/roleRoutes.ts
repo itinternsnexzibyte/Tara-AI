@@ -1,7 +1,8 @@
-import { ADMIN_ROLES, MANAGER_ROLES, type Role } from "@tara/shared";
+import { ADMIN_ROLES, isStaffRole, MANAGER_ROLES, type Role } from "@tara/shared";
 
-export function getRoleDashboardPath(role: Role): "/admin" | "/manager" | "/my-day" {
-  if ((ADMIN_ROLES as readonly string[]).includes(role)) return "/admin";
-  if ((MANAGER_ROLES as readonly string[]).includes(role)) return "/manager";
+export function getRoleDashboardPath(role: Role): "/admin" | "/manager" | "/my-day" | "/home" {
+  if (!isStaffRole(role)) return "/home";
+  if (ADMIN_ROLES.includes(role)) return "/admin";
+  if (MANAGER_ROLES.includes(role)) return "/manager";
   return "/my-day";
 }

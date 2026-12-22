@@ -1,15 +1,15 @@
 import React, { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
-import { ShieldCheck } from "lucide-react";
 import { Button, Card, Input, TaraLogo } from "@tara/ui";
+import { DemoLogins } from "../../components/DemoLogins.js";
 import { useAuth } from "../../context/AuthContext.js";
 import { getRoleDashboardPath } from "../../lib/roleRoutes.js";
 
 export function LoginPage() {
   const { user, login } = useAuth();
   const navigate = useNavigate();
-  const [email, setEmail] = useState("admin.tara@gmail.com");
-  const [password, setPassword] = useState("Admin@1234");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -70,43 +70,17 @@ export function LoginPage() {
             </Button>
           </form>
 
-          <div className="mt-6 border-t border-[#D0D1DB] pt-4">
-            <p className="flex items-center gap-1.5 text-[12px] font-semibold text-[#3D3D47]">
-              <ShieldCheck className="h-4 w-4 text-[#4169E1]" /> Sample accounts (1-click fill)
-            </p>
-            <div className="mt-2.5 grid grid-cols-3 gap-2">
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => {
-                  setEmail("admin.tara@gmail.com");
-                  setPassword("Admin@1234");
-                }}
-              >
-                Admin
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => {
-                  setEmail("manager.tara@gmail.com");
-                  setPassword("Manager@1234");
-                }}
-              >
-                Manager
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => {
-                  setEmail("executive.tara@gmail.com");
-                  setPassword("Executive@1234");
-                }}
-              >
-                Executive
-              </Button>
-            </div>
-          </div>
+          <p className="mt-4 text-center text-[14px]">
+            <Link to="/forgot-password" className="font-medium text-[#4169E1] hover:underline">
+              Forgot your password?
+            </Link>
+          </p>
+          <DemoLogins
+            onPick={(nextEmail, nextPassword) => {
+              setEmail(nextEmail);
+              setPassword(nextPassword);
+            }}
+          />
         </Card>
 
         <p className="text-center text-[13px] text-[#3D3D47]">

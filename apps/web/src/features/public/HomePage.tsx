@@ -14,6 +14,7 @@ import {
 } from "@tara/ui";
 import { SeoHead } from "../../components/SeoHead.js";
 import { apiFetch } from "../../lib/api.js";
+import { ProjectPicture } from "../../components/ProjectPicture.js";
 
 interface ProjectSummary {
   id: string;
@@ -25,6 +26,7 @@ interface ProjectSummary {
   approvals: string;
   minPricePaise: number;
   configurations: string;
+  images: string[];
   heroTheme: HeroTheme;
 }
 
@@ -225,10 +227,7 @@ export function HomePage() {
               >
                 <Card padding="none" className="tara-card-hover overflow-hidden">
                   <div className="aspect-[16/10] overflow-hidden">
-                    <PropertyIllustration
-                      theme={project.heroTheme}
-                      className="w-full h-full transition-transform duration-500 ease-out group-hover:scale-[1.04]"
-                    />
+                    <ProjectPicture name={project.name} image={project.images[0]} theme={project.heroTheme} className="w-full h-full transition-transform duration-500 ease-out group-hover:scale-[1.04]" />
                   </div>
                   <div className="p-5">
                     <div className="flex items-start justify-between gap-2">

@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { Button, Input, Select, Textarea } from "@tara/ui";
 import { apiFetch, ApiClientError } from "../lib/api.js";
+import { getAttribution, sourceFromUtm } from "../lib/attribution.js";
 
 export interface EnquiryFormProps {
   projectId?: string;
@@ -70,7 +71,9 @@ export function EnquiryForm({
             timeline,
             preferredVisitDate: preferredVisitDate || undefined,
             message: message.trim() || undefined,
-            source,
+            // An ad link beats the generic source, except on landing pages, which have their own
+            source: landingPageId ? source : (sourceFromUtm(getAttribution().utmSource) ?? source),
+            ...getAttribution(),
             ...(landingPageId ? { landingPageId } : {}),
             consentGranted: true,
           }),

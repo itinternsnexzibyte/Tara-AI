@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import { X } from "lucide-react";
 import { cn } from "./utils.js";
 
@@ -19,10 +19,29 @@ export function Dialog({
   children,
   maxWidthClass = "max-w-lg",
 }: DialogProps) {
+  const panel = useRef<HTMLDivElement>(null);
+  // Move focus into the dialog, and back to where it was afterwards
+  useEffect(() => {
+    if (!open) return;
+    const before = document.activeElement as HTMLElement | null;
+    panel.current?.focus();
+    return () => before?.focus();
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
+      if (e.key !== "Tab" || !panel.current) return;
+      const items = [...panel.current.querySelectorAll<HTMLElement>("a[href],button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled)")];
+      const [first, last] = [items[0], items.at(-1)];
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === panel.current)) {
+        e.preventDefault();
+        last?.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first?.focus();
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -41,8 +60,10 @@ export function Dialog({
       }}
     >
       <div
+        ref={panel}
+        tabIndex={-1}
         className={cn(
-          "w-full rounded-[14px] border border-[#D5DDD9] bg-white p-6",
+          "max-h-[calc(100dvh-2rem)] w-full overflow-y-auto rounded-[14px] border border-[#D5DDD9] bg-white p-4 outline-none sm:p-6",
           maxWidthClass
         )}
         style={{ boxShadow: "var(--tara-shadow-popover)" }}

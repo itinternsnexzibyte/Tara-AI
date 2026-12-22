@@ -14,12 +14,26 @@ Copy `.env.example` to your secret manager (never commit `.env` to Git) and conf
 - `CORS_ORIGIN` (e.g. `https://tarahomes.in`)
 - Provider keys as approved: `LLM_API_KEY`, `WHATSAPP_*`, `VOICE_*`, `META_APP_SECRET`, `S3_*`
 
-## 3. Database Migration
+Every variable is listed in `.env.example`. A production server also needs `PUBLIC_API_URL` and `PUBLIC_WEB_URL` for links and Twilio signatures, and refuses webhooks from any provider whose secret is not set.
+
+## 3. Database
+Take a backup first (see the [backup runbook](rollback-and-backups.md)). Then use one of these.
+
+**Schema push (what Render does now).** It stops instead of dropping data:
 ```bash
-pnpm db:generate
-pnpm --filter @tara/db exec prisma migrate deploy --schema=prisma/schema.prisma
+pnpm db:generate && pnpm --filter @tara/db push
 ```
-Do **not** run `pnpm db:seed` in production; create the first Admin account via a one-time bootstrap script or SQL insert with an Argon2 hash.
+
+**Migrations.** On a new database, run `migrate deploy`. On a database that already has tables, run the schema push once, mark the baseline as applied, and use `migrate deploy` from then on:
+```bash
+cd packages/db
+npx prisma migrate resolve --applied 0_init --schema=prisma/schema.prisma   # existing database only
+npx prisma migrate deploy --schema=prisma/schema.prisma
+```
+
+**First administrator.** Set `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` (10 characters or more), start the API once, sign in, change the password and remove both variables. Sample data is not loaded in production unless `SEED_DEMO_DATA=true`.
+
+**Uploads.** Without `S3_*`, files are kept on the server's disk. Render clears that disk on every deploy, so set up S3-compatible storage before uploading real photos.
 
 ## 4. Build & Deploy Containers
 ```bash

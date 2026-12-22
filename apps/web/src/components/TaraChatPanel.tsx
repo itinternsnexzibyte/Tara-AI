@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Send, Sparkles, X } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@tara/ui";
 import { apiFetch } from "../lib/api.js";
 
 interface ChatMessage {
   id: string;
-  sender: "TARA" | "CUSTOMER";
+  sender: "TARA" | "CUSTOMER" | "STAFF";
   content: string;
 }
 
@@ -14,8 +15,18 @@ interface ChatResponse {
   reply: string;
   language: "en" | "te";
   handedOff: boolean;
+  staffHandling?: boolean;
   optedOut: boolean;
   suggestedReplies: string[];
+}
+
+/** Random enough that nobody can guess another visitor's chat. Works on plain http too, unlike crypto.randomUUID. */
+function newSessionId(): string {
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6]! & 0x0f) | 0x40;
+  b[8] = (b[8]! & 0x3f) | 0x80;
+  const hex = [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+  return hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5");
 }
 
 export function TaraChatPanel({
@@ -27,7 +38,14 @@ export function TaraChatPanel({
   projectName?: string;
   onClose?: () => void;
 }) {
-  const [sessionId] = useState(() => `web_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`);
+  const [sessionId] = useState(newSessionId);
+  const [started, setStarted] = useState(false);
+  const [staff, setStaff] = useState(false);
+  const { data: agent } = useQuery({
+    queryKey: ["public-ai-agent"],
+    queryFn: () => apiFetch<{ agentName: string; languages: string[]; welcomeEn: string; welcomeTe: string }>("/api/public/ai-agent"),
+    staleTime: 5 * 60_000,
+  });
   const [language, setLanguage] = useState<"en" | "te">("en");
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
@@ -38,15 +56,27 @@ export function TaraChatPanel({
     "Saturday",
     "Sunday",
   ]);
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: "welcome",
-      sender: "TARA",
-      content: projectName
-        ? `Hello! I am TARA AI, an AI assistant for Hyderabad Properties. Ask me about ${projectName} pricing, approvals, or which configuration suits you.`
-        : "Hello! I am TARA AI, an AI assistant for Hyderabad Properties. Which location, property type, or budget suits you?",
-    },
-  ]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const welcome = (language === "te" ? agent?.welcomeTe : agent?.welcomeEn) ?? "Hello! I am Tara, an AI assistant. Which location, property type and budget suits you?";
+  const shown: ChatMessage[] = [{ id: "welcome", sender: "TARA", content: projectName ? `${welcome}\n\n${projectName}` : welcome }, ...messages];
+
+  // Replies typed by a person arrive between the visitor's own messages
+  useEffect(() => {
+    if (!started) return;
+    const timer = setInterval(() => {
+      if (document.hidden) return;
+      apiFetch<{ staffHandling: boolean; items: Array<{ id: string; content: string }> }>(`/api/chat/sessions/${sessionId}/messages`)
+        .then((r) => {
+          setStaff(r.staffHandling);
+          setMessages((prev) => {
+            const fresh = r.items.filter((i) => !prev.some((m) => m.id === i.id));
+            return fresh.length ? [...prev, ...fresh.map((i) => ({ id: i.id, sender: "STAFF" as const, content: i.content }))] : prev;
+          });
+        })
+        .catch(() => {}); // The next round tries again
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [started, sessionId]);
 
   const listRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -66,13 +96,10 @@ export function TaraChatPanel({
         method: "POST",
         body: JSON.stringify({ content: trimmed, projectId, language }),
       });
-      setMessages((prev) => [
-        ...prev,
-        { id: `t_${Date.now()}`, sender: "TARA", content: res.reply },
-      ]);
-      if (res.suggestedReplies.length > 0) {
-        setSuggestions(res.suggestedReplies);
-      }
+      setStarted(true);
+      setStaff(Boolean(res.staffHandling));
+      if (res.reply) setMessages((prev) => [...prev, { id: `t_${Date.now()}`, sender: "TARA", content: res.reply }]);
+      setSuggestions(res.suggestedReplies);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not reach Tara right now.");
     } finally {
@@ -81,7 +108,7 @@ export function TaraChatPanel({
   }
 
   return (
-    <div className="flex h-[560px] flex-col overflow-hidden rounded-[14px] border border-[#D5DDD9] bg-white">
+    <div className="flex h-[min(560px,calc(100dvh-8rem))] flex-col overflow-hidden rounded-[14px] border border-[#D5DDD9] bg-white">
       {/* Minimalist Dark Header */}
       <div className="flex items-center justify-between bg-[#101014] px-5 py-4 text-white">
         <div className="flex items-center gap-2.5">
@@ -89,14 +116,15 @@ export function TaraChatPanel({
             <Sparkles className="h-4 w-4" aria-hidden="true" />
           </div>
           <div>
-            <p className="text-[16px] font-bold leading-5">TARA AI</p>
-            <p className="text-[12px] text-[#D0D1DB]/80">AI assistant • Live inventory</p>
+            <p className="text-[16px] font-bold leading-5">{agent?.agentName ?? "Tara"}</p>
+            <p className="text-[12px] text-[#D0D1DB]/80">{staff ? "A person from our team is answering" : "AI assistant"}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
           <div className="flex rounded-[8px] border border-white/20 p-0.5 text-[12px]">
             <button
               type="button"
+  aria-pressed={language === "en"}
               onClick={() => setLanguage("en")}
               className={`rounded-[6px] px-2.5 py-1 font-medium transition-colors ${
                 language === "en" ? "bg-white text-[#101014]" : "text-white/80 hover:text-white"
@@ -106,6 +134,7 @@ export function TaraChatPanel({
             </button>
             <button
               type="button"
+              aria-pressed={language === "te"}
               onClick={() => setLanguage("te")}
               className={`font-telugu rounded-[6px] px-2.5 py-1 font-medium transition-colors ${
                 language === "te" ? "bg-white text-[#101014]" : "text-white/80 hover:text-white"
@@ -133,7 +162,7 @@ export function TaraChatPanel({
         className="flex-1 space-y-3 overflow-y-auto bg-[#F6F7F4]/50 p-4"
         aria-live="polite"
       >
-        {messages.map((m) => (
+        {shown.map((m) => (
           <div
             key={m.id}
             className={`flex ${m.sender === "CUSTOMER" ? "justify-end" : "justify-start"}`}
@@ -145,7 +174,8 @@ export function TaraChatPanel({
                   : "bg-[#E6E6E6] text-[#101014]"
               } ${language === "te" ? "font-telugu" : ""}`}
             >
-              {m.content}
+              {m.sender === "STAFF" && <p className="text-[12px] font-bold">Our team</p>}
+              <p className="whitespace-pre-wrap break-words">{m.content}</p>
             </div>
           </div>
         ))}
@@ -173,9 +203,13 @@ export function TaraChatPanel({
         </div>
       )}
 
+      <p className="border-t border-[#D5DDD9] px-4 pt-2 text-[12px] leading-4 text-[#52635F]">
+        If you share your number, you agree that we may call or message you about your enquiry. Say &ldquo;stop&rdquo; at any time.
+      </p>
+
       {/* Composer */}
       <form
-        className="flex items-center gap-2 border-t border-[#D5DDD9] bg-white p-3"
+        className="flex items-center gap-2 bg-white p-3"
         onSubmit={(e) => {
           e.preventDefault();
           sendMessage(input);
