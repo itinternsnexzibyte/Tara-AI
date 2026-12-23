@@ -5,6 +5,8 @@ import { createApp } from "./app.js";
 import { ensureDatabaseSeeded } from "./bootstrap.js";
 import { env, logger } from "./config.js";
 import type { AuthUser } from "./middleware/auth.js";
+import { isAdminRole, isExecutiveRole } from "./modules/access/scope.js";
+import { startAutomation } from "./modules/automation/service.js";
 
 const app = createApp();
 const server = http.createServer(app);
@@ -31,8 +33,8 @@ io.use((socket, next) => {
 io.on("connection", (socket) => {
   const user = socket.data.user as AuthUser | undefined;
   if (user) {
-    if (user.role === "ADMIN") socket.join("role:ADMIN");
-    else if (user.role === "MANAGER") socket.join(`manager:${user.id}`);
+    if (isAdminRole(user.role)) socket.join("role:ADMIN");
+    else if (!isExecutiveRole(user.role)) socket.join(`manager:${user.id}`);
     else socket.join(`exec:${user.id}`);
   }
   logger.debug({ socketId: socket.id, role: user?.role }, "Socket.IO client connected");
@@ -44,5 +46,6 @@ io.on("connection", (socket) => {
 ensureDatabaseSeeded().finally(() => {
   server.listen(env.PORT, () => {
     logger.info({ port: env.PORT }, "Tara API listening");
+    startAutomation();
   });
 });

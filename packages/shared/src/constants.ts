@@ -8,6 +8,7 @@ export const ROLES = [
   "FIELD_SALES_EXECUTIVE",
   "EXECUTIVE",
   "SUPPORT_ADMIN",
+  "CUSTOMER",
 ] as const;
 export type Role = (typeof ROLES)[number];
 
@@ -21,7 +22,14 @@ export const ROLE_LABELS: Record<Role, string> = {
   FIELD_SALES_EXECUTIVE: "Field Sales Executive",
   EXECUTIVE: "Sales Executive",
   SUPPORT_ADMIN: "Support Administrator",
+  CUSTOMER: "Website customer",
 };
+
+/** Roles that may open the CRM. CUSTOMER accounts are created by public sign-up and see the website only. */
+export const STAFF_ROLES = ROLES.filter((r) => r !== "CUSTOMER");
+export function isStaffRole(role: string): boolean {
+  return (STAFF_ROLES as readonly string[]).includes(role);
+}
 
 export const ADMIN_ROLES: readonly Role[] = ["SUPER_ADMIN", "ADMIN", "BUSINESS_OWNER", "SUPPORT_ADMIN"];
 export const MANAGER_ROLES: readonly Role[] = ["MANAGER", "MARKETING_MANAGER"];
@@ -70,6 +78,7 @@ export const LEAD_STAGES = [
   "NEW",
   "AI_ENGAGED",
   "CONTACTED",
+  "FOLLOW_UP_PENDING",
   "INTERESTED",
   "QUALIFIED",
   "VISIT_SCHEDULED",
@@ -84,6 +93,7 @@ export const LEAD_STAGE_LABELS: Record<LeadStage, string> = {
   NEW: "New",
   AI_ENGAGED: "AI Engaged",
   CONTACTED: "Contacted",
+  FOLLOW_UP_PENDING: "Follow-up pending",
   INTERESTED: "Interested",
   QUALIFIED: "Qualified",
   VISIT_SCHEDULED: "Site visit",
@@ -92,6 +102,13 @@ export const LEAD_STAGE_LABELS: Record<LeadStage, string> = {
   CONVERTED: "Converted",
   LOST: "Lost",
 };
+
+/** Automation may only move a lead forward, and never reopens a closed one. */
+export function advanceStage(current: string, target: LeadStage): LeadStage {
+  if (current === "CONVERTED" || current === "LOST") return current;
+  const from = LEAD_STAGES.indexOf(current as LeadStage);
+  return LEAD_STAGES.indexOf(target) > from ? target : (current as LeadStage);
+}
 
 export const PROPERTY_TYPES = [
   "APARTMENT",
@@ -102,6 +119,21 @@ export const PROPERTY_TYPES = [
   "COMMERCIAL",
 ] as const;
 export type PropertyType = (typeof PROPERTY_TYPES)[number];
+
+export const LISTING_PURPOSES = ["SALE", "RENT"] as const;
+export const LISTING_STATUSES = ["DRAFT", "PUBLISHED", "SOLD", "RENTED", "ARCHIVED"] as const;
+export const PRICE_UNITS = ["TOTAL", "PER_SQYD", "PER_SQFT", "PER_MONTH"] as const;
+export const AREA_UNITS = ["SQFT", "SQYD", "ACRE"] as const;
+export const FURNISHINGS = ["UNFURNISHED", "SEMI_FURNISHED", "FURNISHED"] as const;
+export const POSSESSIONS = ["READY", "UNDER_CONSTRUCTION"] as const;
+export const FACINGS = [
+  "NORTH", "SOUTH", "EAST", "WEST", "NORTH_EAST", "NORTH_WEST", "SOUTH_EAST", "SOUTH_WEST",
+] as const;
+export const LISTING_SORTS = ["relevance", "newest", "price_asc", "price_desc", "area_desc"] as const;
+
+/** How many listings can be compared side by side, and how many can be saved. */
+export const MAX_COMPARE = 4;
+export const MAX_FAVOURITES = 60;
 
 export const PROJECT_STATUSES = [
   "READY",
@@ -133,6 +165,7 @@ export const LEAD_SOURCES = [
   "IMPORT",
   "MANUAL",
   "REFERRAL",
+  "PHONE_CALL",
 ] as const;
 export type LeadSource = (typeof LEAD_SOURCES)[number];
 
@@ -160,10 +193,21 @@ export type SiteVisitStatus = (typeof SITE_VISIT_STATUSES)[number];
 
 export type LeadTemperature = "Hot" | "Warm" | "Cold" | "Invalid";
 
+const thresholds = { hot: 70, warm: 40 };
+
+/** Hot and Warm cut-offs are configurable in Tara's settings; API and web both load them at start. */
+export function setTemperatureThresholds(hot: number, warm: number): void {
+  thresholds.hot = hot;
+  thresholds.warm = warm;
+}
+export function getTemperatureThresholds(): { hot: number; warm: number } {
+  return { ...thresholds };
+}
+
 export function getLeadTemperature(score: number, optedOut?: boolean): LeadTemperature {
   if (optedOut || score < 0) return "Invalid";
-  if (score >= 70) return "Hot";
-  if (score >= 40) return "Warm";
+  if (score >= thresholds.hot) return "Hot";
+  if (score >= thresholds.warm) return "Warm";
   return "Cold";
 }
 

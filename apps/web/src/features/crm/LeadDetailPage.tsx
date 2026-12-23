@@ -1,232 +1,149 @@
 import React, { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, CalendarCheck, PhoneCall, ShieldAlert } from "lucide-react";
-import {
-  getLeadTemperature,
-  LEAD_PRIORITIES,
-  LEAD_STAGES,
-  LEAD_STAGE_LABELS,
-  LOST_REASONS,
-  LOST_REASON_LABELS,
-} from "@tara/shared";
-import { Badge, Button, Card, ErrorState, Input, Select, Skeleton, Textarea } from "@tara/ui";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft, CalendarCheck, Clock, MessageCircle, Pencil, PhoneCall } from "lucide-react";
+import { getLeadTemperature, LEAD_PRIORITIES, LEAD_STAGE_LABELS, LEAD_STAGES, LOST_REASON_LABELS, LOST_REASONS } from "@tara/shared";
+import { Badge, Button, Card, Select, Textarea } from "@tara/ui";
+import { dateTime, label, Notice, QueryView, useAction, useApi } from "../../components/CrmKit.js";
+import { OwnerSelect, placeName } from "../../components/pickers.js";
 import { useAuth } from "../../context/AuthContext.js";
-import { apiFetch } from "../../lib/api.js";
-
-interface LeadDetail {
-  id: string;
-  name: string;
-  phone: string;
-  email: string | null;
-  source: string;
-  stage: string;
-  score: number;
-  scoreReason: string | null;
-  preferredLocation: string | null;
-  configuration: string | null;
-  budgetText: string | null;
-  timeline: string | null;
-  aiSummary: string | null;
-  optedOut: boolean;
-  ownerId: string | null;
-  projectId: string | null;
-  project: { id: string; name: string } | null;
-  owner: { id: string; name: string; role: string } | null;
-  activities: Array<{
-    id: string;
-    type: string;
-    actor: string;
-    payloadJson: string;
-    createdAt: string;
-  }>;
-  followUps: Array<{ id: string; title: string; dueAt: string; status: string }>;
-  siteVisits: Array<{
-    id: string;
-    slotAt: string;
-    status: string;
-    project: { name: string };
-  }>;
-}
+import { ConsentCard } from "./ConsentCard.js";
+import { CallDialog, EditLeadDialog, FollowUpDialog, LostDialog, SendMessageDialog, VisitDialog } from "./LeadDialogs.js";
+import type { LeadDetail } from "./leadTypes.js";
 
 export function LeadDetailPage() {
   const { id } = useParams();
-  const { user } = useAuth();
-  const qc = useQueryClient();
-  const [note, setNote] = useState("");
-  const [visitDate, setVisitDate] = useState(() => {
-    const d = new Date(Date.now() + 2 * 86_400_000);
-    return d.toISOString().slice(0, 16);
-  });
-  const [notice, setNotice] = useState<string | null>(null);
-
-  const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ["crm-lead", id],
-    queryFn: () => apiFetch<{ lead: LeadDetail }>(`/api/leads/${id}`),
-    enabled: Boolean(id),
-  });
-
-  const { data: usersData } = useQuery({
-    queryKey: ["crm-users"],
-    queryFn: () => apiFetch<{ items: Array<{ id: string; name: string; role: string }> }>("/api/auth/users"),
-  });
-
-  const { data: projectsData } = useQuery({
-    queryKey: ["crm-projects-mini"],
-    queryFn: () => apiFetch<{ items: Array<{ id: string; name: string }> }>("/api/projects"),
-  });
-
-  const patchMutation = useMutation({
-    mutationFn: (payload: Record<string, unknown>) =>
-      apiFetch(`/api/leads/${id}`, { method: "PATCH", body: JSON.stringify(payload) }),
-    onSuccess: () => {
-      setNote("");
-      qc.invalidateQueries({ queryKey: ["crm-lead", id] });
-      qc.invalidateQueries({ queryKey: ["crm-leads"] });
-      qc.invalidateQueries({ queryKey: ["crm-pipeline"] });
-      qc.invalidateQueries({ queryKey: ["crm-overview"] });
-    },
-  });
-
-  const callMutation = useMutation({
-    mutationFn: () =>
-      apiFetch<{ call: { status: string; outcome: string } }>("/api/calls", {
-        method: "POST",
-        body: JSON.stringify({ leadId: id, language: "en" }),
-      }),
-    onSuccess: (res) => {
-      setNotice(`Call recorded (${res.call.status}): ${res.call.outcome}`);
-      qc.invalidateQueries({ queryKey: ["crm-lead", id] });
-    },
-    onError: (err) => setNotice(err instanceof Error ? err.message : "Could not queue call."),
-  });
-
-  const visitMutation = useMutation({
-    mutationFn: () => {
-      const targetProjectId = data?.lead.projectId || projectsData?.items[0]?.id;
-      return apiFetch("/api/site-visits", {
-        method: "POST",
-        body: JSON.stringify({
-          leadId: id,
-          projectId: targetProjectId,
-          slotAt: new Date(visitDate).toISOString(),
-        }),
-      });
-    },
-    onSuccess: () => {
-      setNotice("Site visit scheduled and stage updated.");
-      qc.invalidateQueries({ queryKey: ["crm-lead", id] });
-      qc.invalidateQueries({ queryKey: ["crm-visits"] });
-    },
-    onError: (err) => setNotice(err instanceof Error ? err.message : "Could not schedule visit."),
-  });
-
-  if (isLoading) return <Skeleton className="h-[460px]" />;
-  if (error || !data?.lead) {
-    return (
-      <ErrorState
-        title="Lead unavailable"
-        message={error instanceof Error ? error.message : "Could not load lead profile."}
-        onRetry={() => refetch()}
-      />
-    );
-  }
-
-  const lead = data.lead;
-  const temp = getLeadTemperature(lead.score);
-
+  const query = useApi<{ lead: LeadDetail }>(`/api/leads/${id}`);
   return (
     <div className="space-y-6">
-      <Link
-        to="/crm/leads"
-        className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[#0F4C45] hover:underline"
-      >
+      <Link to="/crm/leads" className="inline-flex items-center gap-1.5 text-[14px] font-medium text-burgundy hover:underline">
         <ArrowLeft className="h-4 w-4" /> Back to leads
       </Link>
+      <QueryView query={query}>{({ lead }) => <Lead lead={lead} />}</QueryView>
+    </div>
+  );
+}
 
+type DialogName = "edit" | "lost" | "call" | "message" | "visit" | "followUp";
+
+function Lead({ lead }: { lead: LeadDetail }) {
+  const { can } = useAuth();
+  const navigate = useNavigate();
+  const { run, pending, notice, setNotice } = useAction();
+  const [dialog, setDialog] = useState<DialogName | null>(null);
+  const [note, setNote] = useState("");
+  const temp = getLeadTemperature(lead.score);
+  const edit = can("leads.edit");
+  const patch = (body: object, done: string, then?: () => void) => run({ method: "PATCH", path: `/api/leads/${lead.id}`, body, done, then });
+  const close = (text?: string) => {
+    setDialog(null);
+    if (text) setNotice({ ok: true, text });
+  };
+  const details: Array<[string, React.ReactNode]> = [
+    ["Project", lead.project?.name],
+    ["Wants", [lead.configuration, lead.propertyType && label(lead.propertyType)].filter(Boolean).join(", ")],
+    ["Location", lead.preferredLocation],
+    ["Budget", lead.budgetText],
+    ["Timeline", lead.timeline],
+    ["Home loan", lead.financingNeed],
+    ["Objections", lead.objections],
+    ["Best time to contact", lead.preferredContactTime],
+    ["Next action", lead.nextAction],
+    ["Next follow-up", lead.nextFollowUpAt && dateTime(lead.nextFollowUpAt)],
+    ["Campaign", lead.campaignRecord?.name ?? lead.utmCampaign],
+  ];
+
+  return (
+    <>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="font-display text-[30px] leading-[38px] font-semibold text-[#0A302C]">
-              {lead.name}
-            </h1>
+            <h1 className="font-display text-[30px] leading-[38px] font-semibold text-ink">{lead.name}</h1>
             <Badge tone={temp === "Hot" ? "hot" : temp === "Warm" ? "warm" : "cold"}>
               {temp} ({lead.score})
             </Badge>
             {lead.optedOut && <Badge tone="danger">Opted out</Badge>}
+            {lead.dndRegistered && <Badge tone="danger">Do not disturb</Badge>}
+            {lead.archivedAt && <Badge>Archived</Badge>}
           </div>
-          <p className="mt-1 text-[14px] text-[#52635F]">
-            {lead.phone} {lead.email ? `• ${lead.email}` : ""} • Source: {lead.source}
+          <p className="mt-1 text-[14px] text-muted">
+            {lead.phone}
+            {lead.email ? ` • ${lead.email}` : ""} • {label(lead.source)}
           </p>
         </div>
-
         <div className="flex flex-wrap gap-2">
-          <Button
-            leftIcon={<PhoneCall className="h-4 w-4" />}
-            disabled={lead.optedOut}
-            loading={callMutation.isPending}
-            onClick={() => callMutation.mutate()}
-          >
-            Call {lead.name.split(" ")[0]}
-          </Button>
-          <Button
-            variant="destructive"
-            leftIcon={<ShieldAlert className="h-4 w-4" />}
-            disabled={lead.optedOut}
-            onClick={() => patchMutation.mutate({ optedOut: true })}
-          >
-            {lead.optedOut ? "Opted out" : "Mark opt-out"}
-          </Button>
+          {can("calls.place") && (
+            <Button leftIcon={<PhoneCall className="h-4 w-4" />} disabled={lead.optedOut || lead.dndRegistered} onClick={() => setDialog("call")}>
+              AI call
+            </Button>
+          )}
+          {can("conversations.reply") && (
+            <Button variant="secondary" leftIcon={<MessageCircle className="h-4 w-4" />} disabled={lead.optedOut} onClick={() => setDialog("message")}>
+              Message
+            </Button>
+          )}
+          {can("visits.manage") && (
+            <Button variant="secondary" leftIcon={<CalendarCheck className="h-4 w-4" />} onClick={() => setDialog("visit")}>
+              Site visit
+            </Button>
+          )}
+          {can("followups.manage") && (
+            <Button variant="secondary" leftIcon={<Clock className="h-4 w-4" />} disabled={lead.optedOut} onClick={() => setDialog("followUp")}>
+              Follow-up
+            </Button>
+          )}
         </div>
       </div>
-
-      {notice && (
-        <div className="rounded-[10px] border border-[#C8DBD0] bg-[#DDE8E2]/60 px-4 py-3 text-[14px] text-[#0A302C]">
-          {notice}
-        </div>
+      <Notice value={notice} />
+      {lead.pendingDuplicates > 0 && can("leads.merge") && (
+        <p className="rounded-card border border-line bg-white px-4 py-3 text-[14px]">
+          This customer may have another lead.{" "}
+          <Link to="/crm/leads/duplicates" className="font-bold text-burgundy hover:underline">
+            Review duplicates
+          </Link>
+        </p>
       )}
 
       <div className="grid gap-6 lg:grid-cols-12">
-        {/* Left profile cards */}
-        <div className="lg:col-span-5 space-y-5">
+        <div className="space-y-5 lg:col-span-5">
           <Card className="space-y-4">
-            <h2 className="text-[16px] font-bold text-[#0A302C]">Lead details</h2>
-            <div className="grid gap-3 text-[14px]">
-              <div className="flex justify-between border-b border-[#D5DDD9] pb-2">
-                <span className="text-[#52635F]">Wants</span>
-                <span className="font-semibold">
-                  {lead.configuration || "—"}, {lead.preferredLocation || "Hyderabad"}
-                </span>
-              </div>
-              <div className="flex justify-between border-b border-[#D5DDD9] pb-2">
-                <span className="text-[#52635F]">Budget</span>
-                <span className="font-semibold">{lead.budgetText || "Not specified"}</span>
-              </div>
-              <div className="flex justify-between border-b border-[#D5DDD9] pb-2">
-                <span className="text-[#52635F]">Timeline</span>
-                <span className="font-semibold">{lead.timeline || "Not specified"}</span>
-              </div>
-              <div className="flex justify-between pb-1">
-                <span className="text-[#52635F]">Score reason</span>
-                <span className="text-right text-[13px] text-[#0F4C45]">
-                  {lead.scoreReason || "Initial enquiry"}
-                </span>
-              </div>
+            <div className="flex items-center justify-between">
+              <h2 className="text-[16px] font-bold text-ink">Lead details</h2>
+              {edit && (
+                <Button size="sm" variant="secondary" leftIcon={<Pencil className="h-3.5 w-3.5" />} onClick={() => setDialog("edit")}>
+                  Edit
+                </Button>
+              )}
             </div>
-
+            <dl className="text-[14px]">
+              {details.map(([k, v]) => (
+                <div key={k} className="flex justify-between gap-4 border-b border-line py-2">
+                  <dt className="shrink-0 text-muted">{k}</dt>
+                  <dd className="text-right font-semibold">{v || "Not shared"}</dd>
+                </div>
+              ))}
+              <div className="flex justify-between gap-4 pt-2">
+                <dt className="shrink-0 text-muted">Score</dt>
+                <dd className="text-right text-[13px] text-burgundy">
+                  {lead.scoreReason || "Initial enquiry"}
+                  {lead.scoreOverridden && edit && (
+                    <button type="button" className="ml-2 font-bold underline" onClick={() => patch({ resetScoreOverride: true }, "Tara is scoring this lead again.")}>
+                      Use Tara&apos;s score
+                    </button>
+                  )}
+                </dd>
+              </div>
+            </dl>
             {lead.aiSummary && (
-              <div className="rounded-[10px] bg-[#DDE8E2]/60 p-3.5 text-[14px] text-[#0A302C]">
-                <p className="text-[12px] font-bold uppercase tracking-wide text-[#0F4C45]">
-                  Tara AI Summary
-                </p>
+              <div className="rounded-card bg-beige/60 p-3.5 text-[14px] text-ink">
+                <p className="text-[13px] font-bold">Tara&apos;s summary</p>
                 <p className="mt-1">{lead.aiSummary}</p>
               </div>
             )}
-
             <Select
               label="Pipeline stage"
               value={lead.stage}
-              onChange={(e) => patchMutation.mutate({ stage: e.target.value })}
+              disabled={!edit || pending}
+              onChange={(e) => (e.target.value === "LOST" ? setDialog("lost") : patch({ stage: e.target.value }, "Stage updated."))}
             >
               {LEAD_STAGES.map((s) => (
                 <option key={s} value={s}>
@@ -234,13 +151,8 @@ export function LeadDetailPage() {
                 </option>
               ))}
             </Select>
-
             {lead.stage === "LOST" && (
-              <Select
-                label="Lost reason"
-                value={(lead as { lostReason?: string | null }).lostReason || "OTHER"}
-                onChange={(e) => patchMutation.mutate({ lostReason: e.target.value })}
-              >
+              <Select label="Lost reason" value={lead.lostReason ?? "OTHER"} disabled={!edit} onChange={(e) => patch({ lostReason: e.target.value }, "Reason updated.")}>
                 {LOST_REASONS.map((r) => (
                   <option key={r} value={r}>
                     {LOST_REASON_LABELS[r]}
@@ -248,143 +160,149 @@ export function LeadDetailPage() {
                 ))}
               </Select>
             )}
-
-            <Select
-              label="Priority"
-              value={(lead as { priority?: string }).priority || "NORMAL"}
-              onChange={(e) => patchMutation.mutate({ priority: e.target.value })}
-            >
+            <Select label="Priority" value={lead.priority} disabled={!edit} onChange={(e) => patch({ priority: e.target.value }, "Priority updated.")}>
               {LEAD_PRIORITIES.map((p) => (
                 <option key={p} value={p}>
-                  {p}
+                  {label(p)}
                 </option>
               ))}
             </Select>
-
-            <div className="flex flex-wrap gap-2 pt-1">
+            {can("leads.assign") && (
+              <OwnerSelect label="Assigned owner" value={lead.ownerId ?? ""} onChange={(e) => patch({ ownerId: e.target.value || null }, "Owner updated.")} />
+            )}
+            {edit && (
               <Button
                 variant="secondary"
                 size="sm"
                 onClick={() =>
-                  patchMutation.mutate({
-                    dndRegistered: !(lead as { dndRegistered?: boolean }).dndRegistered,
-                  })
+                  patch({ archived: !lead.archivedAt }, lead.archivedAt ? "Lead restored." : "Lead archived.", () => !lead.archivedAt && navigate("/crm/leads"))
                 }
               >
-                {(lead as { dndRegistered?: boolean }).dndRegistered ? "DND: Active" : "Mark DND"}
+                {lead.archivedAt ? "Restore lead" : "Archive lead"}
               </Button>
-              <Button
-                variant="destructive"
-                size="sm"
-                onClick={() => patchMutation.mutate({ archived: true })}
-              >
-                Archive Lead
-              </Button>
-            </div>
-
-            {user?.role !== "EXECUTIVE" && usersData && (
-              <Select
-                label="Assigned owner"
-                value={lead.ownerId || ""}
-                onChange={(e) => patchMutation.mutate({ ownerId: e.target.value || null })}
-              >
-                <option value="">Unassigned</option>
-                {usersData.items.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.name} ({u.role})
-                  </option>
-                ))}
-              </Select>
             )}
           </Card>
-
-          <Card className="space-y-3">
-            <h2 className="text-[16px] font-bold text-[#0A302C]">Schedule site visit</h2>
-            <Input
-              label="Date & time"
-              type="datetime-local"
-              value={visitDate}
-              onChange={(e) => setVisitDate(e.target.value)}
-            />
-            <Button
-              variant="secondary"
-              className="w-full"
-              leftIcon={<CalendarCheck className="h-4 w-4" />}
-              loading={visitMutation.isPending}
-              onClick={() => visitMutation.mutate()}
-            >
-              Schedule visit
-            </Button>
-          </Card>
+          <ConsentCard lead={lead} editable={edit} />
         </div>
 
-        {/* Right timeline + add note */}
-        <div className="lg:col-span-7 space-y-5">
+        <div className="space-y-5 lg:col-span-7">
+          {edit && (
+            <Card>
+              <form
+                className="space-y-3"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (note.trim()) patch({ note }, "Note saved.", () => setNote(""));
+                }}
+              >
+                <Textarea label="Add a note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Call outcome, preference or negotiation details" />
+                <Button type="submit" size="sm" loading={pending} disabled={!note.trim()}>
+                  Save note
+                </Button>
+              </form>
+            </Card>
+          )}
+          <Schedule lead={lead} />
+          <Contact lead={lead} />
           <Card>
-            <h2 className="text-[16px] font-bold text-[#0A302C] mb-3">Add activity note</h2>
-            <form
-              className="space-y-3"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!note.trim()) return;
-                patchMutation.mutate({ note });
-              }}
-            >
-              <Textarea
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder="Record call outcome, customer preference, or negotiation details..."
-              />
-              <Button type="submit" size="sm" loading={patchMutation.isPending}>
-                Save note
-              </Button>
-            </form>
-          </Card>
-
-          <Card>
-            <h2 className="text-[16px] font-bold text-[#0A302C] mb-4">
-              Chronological activity timeline
-            </h2>
-            <div className="space-y-4">
-              {lead.activities.map((act) => {
-                let detail = "";
-                try {
-                  const p = JSON.parse(act.payloadJson) as Record<string, unknown>;
-                  if (p.from && p.to) detail = `Moved from ${p.from} → ${p.to}`;
-                  else if (p.text) detail = String(p.text);
-                  else if (p.project) detail = `Site visit for ${p.project}`;
-                  else if (p.source) detail = `Source: ${p.source}`;
-                  else detail = act.payloadJson;
-                } catch {
-                  detail = act.payloadJson;
-                }
-                return (
-                  <div
-                    key={act.id}
-                    className="flex items-start justify-between gap-4 border-l-2 border-[#0F4C45] pl-4 py-1"
-                  >
-                    <div>
-                      <p className="text-[14px] font-bold text-[#0A302C]">
-                        {act.type.replace(/_/g, " ")}
-                      </p>
-                      <p className="text-[13px] text-[#52635F]">{detail}</p>
-                      <p className="mt-0.5 text-[12px] text-[#52635F]">By {act.actor}</p>
-                    </div>
-                    <time className="shrink-0 text-[12px] text-[#52635F]">
-                      {new Date(act.createdAt).toLocaleString("en-IN", {
-                        day: "numeric",
-                        month: "short",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                    </time>
+            <h2 className="mb-4 text-[16px] font-bold text-ink">Timeline</h2>
+            {lead.activities.length === 0 && <p className="text-[14px] text-muted">Nothing has happened yet.</p>}
+            <ol className="space-y-4">
+              {lead.activities.map((a) => (
+                <li key={a.id} className="flex items-start justify-between gap-4 border-l-2 border-burgundy py-1 pl-4">
+                  <div className="min-w-0">
+                    <p className="text-[14px] font-bold text-ink">{label(a.type)}</p>
+                    <p className="break-words text-[13px] text-muted">{describe(a.payloadJson)}</p>
+                    <p className="mt-0.5 text-[12px] text-muted">By {a.actor}</p>
                   </div>
-                );
-              })}
-            </div>
+                  <time className="shrink-0 text-[12px] text-muted">{dateTime(a.createdAt)}</time>
+                </li>
+              ))}
+            </ol>
           </Card>
         </div>
       </div>
-    </div>
+
+      {dialog === "edit" && <EditLeadDialog lead={lead} onClose={close} />}
+      {dialog === "lost" && <LostDialog lead={lead} onClose={close} />}
+      {dialog === "call" && <CallDialog lead={lead} onClose={close} />}
+      {dialog === "message" && <SendMessageDialog lead={lead} onClose={close} />}
+      {dialog === "visit" && <VisitDialog lead={lead} onClose={close} />}
+      {dialog === "followUp" && <FollowUpDialog lead={lead} onClose={close} />}
+    </>
+  );
+}
+
+/** Turns stored activity details into a readable line. */
+function describe(json: string): string {
+  try {
+    const p = JSON.parse(json) as Record<string, unknown>;
+    if (p.from && p.to) return `${label(String(p.from))} → ${label(String(p.to))}`;
+    if (p.text) return String(p.text);
+    return Object.entries(p)
+      .filter(([k, v]) => v !== null && v !== undefined && v !== "" && typeof v !== "object" && !/id$/i.test(k))
+      .map(([k, v]) => `${label(k.replace(/([A-Z])/g, " $1"))}: ${/At$/.test(k) ? dateTime(String(v)) : /^[A-Z_]+$/.test(String(v)) ? label(String(v)) : String(v)}`)
+      .join(" • ");
+  } catch {
+    return json;
+  }
+}
+
+function Schedule({ lead }: { lead: LeadDetail }) {
+  const followUps = lead.followUps.filter((f) => f.status === "PENDING");
+  if (followUps.length === 0 && lead.siteVisits.length === 0) return null;
+  return (
+    <Card>
+      <h2 className="mb-3 text-[16px] font-bold text-ink">Visits and follow-ups</h2>
+      <ul className="divide-y divide-line text-[14px]">
+        {lead.siteVisits.map((v) => (
+          <li key={v.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+            <span>
+              Visit: {placeName(v)}, {dateTime(v.slotAt)}
+            </span>
+            <Badge tone={v.status === "COMPLETED" ? "teal" : "warm"}>{label(v.status)}</Badge>
+          </li>
+        ))}
+        {followUps.map((f) => (
+          <li key={f.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+            <span>
+              {f.title}, {dateTime(f.dueAt)}
+            </span>
+            <Badge>{f.automated ? "Automatic" : label(f.channel)}</Badge>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+function Contact({ lead }: { lead: LeadDetail }) {
+  if (lead.calls.length === 0 && lead.conversations.length === 0) return null;
+  return (
+    <Card>
+      <h2 className="mb-3 text-[16px] font-bold text-ink">Calls and conversations</h2>
+      <ul className="divide-y divide-line text-[14px]">
+        {lead.conversations.map((c) => (
+          <li key={c.id} className="flex items-center justify-between gap-3 py-2.5">
+            <div className="min-w-0">
+              <p className="font-semibold">{label(c.channel)}</p>
+              <p className="truncate text-[13px] text-muted">{c.messages.at(-1)?.content ?? "No messages"}</p>
+            </div>
+            <Link to={`/crm/conversations?id=${c.id}`} className="shrink-0 font-bold text-burgundy hover:underline">
+              Open
+            </Link>
+          </li>
+        ))}
+        {lead.calls.map((c) => (
+          <li key={c.id} className="py-2.5">
+            <p className="font-semibold">
+              Call, {dateTime(c.createdAt)} — {label(c.status)}
+              {c.durationSec ? ` (${Math.ceil(c.durationSec / 60)} min)` : ""}
+            </p>
+            <p className="text-[13px] text-muted">{c.summary || c.outcome}</p>
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }

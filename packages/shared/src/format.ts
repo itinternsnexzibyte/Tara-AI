@@ -1,3 +1,5 @@
+import { getLeadTemperature } from "./constants.js";
+
 /**
  * Format price stored in integer paise into Indian lakh / crore display.
  * 1 rupee = 100 paise
@@ -54,6 +56,45 @@ export function maskPhone(phone: string): string {
   return `${phone.slice(0, 4)}****${phone.slice(-2)}`;
 }
 
+/** Parse free text such as "₹60–80 lakh", "80L" or "1.2 crore" into paise bounds. */
+export function parseBudgetRange(text?: string | null): { min?: number; max?: number } {
+  if (!text) return {};
+  const re = /(\d+(?:\.\d+)?)\s*(lakhs?|lacs?|l\b|crores?|cr\b|లక్ష\S*|కోట్\S*)?/gi;
+  const found = [...text.replace(/,/g, "").matchAll(re)].slice(0, 2);
+  if (found.length === 0 || !found.some((m) => m[2])) return {};
+  const fallback = found.find((m) => m[2])![2]!;
+  const values = found
+    .map((m) => Number(m[1]) * (/^(cr|కోట్)/i.test(m[2] ?? fallback) ? 100 : 1))
+    .filter((v) => v > 0)
+    .map(lakhsToPaise)
+    .sort((a, b) => a - b);
+  if (values.length === 0) return {};
+  if (values.length === 1) {
+    return /under|below|up ?to|max|లోపు/i.test(text) ? { min: 0, max: values[0] } : { min: values[0], max: values[0] };
+  }
+  return { min: values[0], max: values[1] };
+}
+
+export function isBuyingWithin3Months(timeline?: string | null): boolean {
+  const t = (timeline ?? "").toLowerCase();
+  if (!t || /explor|not sure|next year|year/.test(t)) return false;
+  if (/immediate|this month|asap|వెంటనే/.test(t)) return true;
+  if (/\b(two|three|one) months?\b/.test(t)) return true;
+  const nums = [...t.matchAll(/\d+/g)].map((m) => Number(m[0]));
+  if (nums.length === 0) return false;
+  if (/week|day/.test(t)) return true;
+  return Math.max(...nums) <= 3 && /month|నెల/.test(t);
+}
+
+export interface ScoreWeights {
+  budget: number;
+  locationAndType: number;
+  timeline: number;
+  visit: number;
+  engagement: number;
+}
+export const DEFAULT_SCORE_WEIGHTS: ScoreWeights = { budget: 30, locationAndType: 20, timeline: 30, visit: 20, engagement: 0 };
+
 export interface ScoreBreakdown {
   total: number;
   temperature: "Hot" | "Warm" | "Cold";
@@ -72,25 +113,31 @@ export interface ScoreBreakdown {
  * - visit request: 20
  * Hot: 70+, Warm: 40-69, Cold: <40
  */
-export function calculateLeadScore(input: {
-  budgetFit?: boolean;
-  locationAndTypeMatch?: boolean;
-  buyingWithin3Months?: boolean;
-  visitRequested?: boolean;
-}): ScoreBreakdown {
-  const budgetFit = input.budgetFit ? 30 : 0;
-  const locationAndType = input.locationAndTypeMatch ? 20 : 0;
-  const timeline = input.buyingWithin3Months ? 30 : 0;
-  const visitInterest = input.visitRequested ? 20 : 0;
-  const total = budgetFit + locationAndType + timeline + visitInterest;
+export function calculateLeadScore(
+  input: {
+    budgetFit?: boolean;
+    locationAndTypeMatch?: boolean;
+    buyingWithin3Months?: boolean;
+    visitRequested?: boolean;
+    engaged?: boolean;
+  },
+  weights: ScoreWeights = DEFAULT_SCORE_WEIGHTS
+): ScoreBreakdown {
+  const budgetFit = input.budgetFit ? weights.budget : 0;
+  const locationAndType = input.locationAndTypeMatch ? weights.locationAndType : 0;
+  const timeline = input.buyingWithin3Months ? weights.timeline : 0;
+  const visitInterest = input.visitRequested ? weights.visit : 0;
+  const engagement = input.engaged ? weights.engagement : 0;
+  const total = budgetFit + locationAndType + timeline + visitInterest + engagement;
 
   const reasons: string[] = [];
-  if (budgetFit) reasons.push("Budget fits available inventory (+30)");
-  if (locationAndType) reasons.push("Location and property type matched (+20)");
-  if (timeline) reasons.push("Purchase timeline within 3 months (+30)");
-  if (visitInterest) reasons.push("Requested or open to site visit (+20)");
+  if (budgetFit) reasons.push(`Budget fits available inventory (+${budgetFit})`);
+  if (locationAndType) reasons.push(`Location and property type matched (+${locationAndType})`);
+  if (timeline) reasons.push(`Purchase timeline within 3 months (+${timeline})`);
+  if (visitInterest) reasons.push(`Requested or open to site visit (+${visitInterest})`);
+  if (engagement) reasons.push(`Replied more than once (+${engagement})`);
   if (reasons.length === 0) reasons.push("Initial enquiry — awaiting qualification");
 
-  const temperature = total >= 70 ? "Hot" : total >= 40 ? "Warm" : "Cold";
+  const temperature = getLeadTemperature(total) as "Hot" | "Warm" | "Cold";
   return { total, temperature, budgetFit, locationAndType, timeline, visitInterest, reasons };
 }

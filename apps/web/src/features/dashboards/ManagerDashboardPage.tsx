@@ -95,10 +95,10 @@ export function ManagerDashboardPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display text-[30px] leading-[38px] font-semibold text-[#101014]">
+        <h1 className="font-display text-[30px] leading-[38px] font-semibold text-ink">
           Sales Manager Dashboard
         </h1>
-        <p className="text-[14px] text-[#3D3D47]">
+        <p className="text-[14px] text-muted">
           Your team&apos;s pipeline, unassigned leads, overdue follow-ups, and conversion table.
         </p>
       </div>
@@ -112,13 +112,13 @@ export function ManagerDashboardPage() {
       {notice && (
         <div
           role="status"
-          className="flex items-center justify-between rounded-[10px] border border-[#C5D4FA] bg-[#EBF0FF] px-4 py-3 text-[14px] text-[#101014]"
+          className="flex items-center justify-between rounded-card border border-rose-line bg-rose px-4 py-3 text-[14px] text-ink"
         >
           <span>{notice}</span>
           <button
             type="button"
             onClick={() => setNotice(null)}
-            className="text-[13px] font-bold text-[#4169E1] hover:underline"
+            className="text-[13px] font-bold text-burgundy hover:underline"
           >
             Dismiss
           </button>
@@ -141,7 +141,7 @@ export function ManagerDashboardPage() {
           {/* Team Pipeline by Stage + Site Visits Summary */}
           <div className="grid gap-4 lg:grid-cols-12">
             <Card className="lg:col-span-8">
-              <h2 className="text-[16px] font-bold text-[#101014] mb-4">Team Pipeline by Stage</h2>
+              <h2 className="text-[16px] font-bold text-ink mb-4">Team Pipeline by Stage</h2>
               {data.pipelineByStage.length === 0 ? (
                 <EmptyState
                   title="No leads in selected period"
@@ -154,12 +154,12 @@ export function ManagerDashboardPage() {
                       key={s.stage}
                       type="button"
                       onClick={() => goToLeads({ stage: s.stage })}
-                      className="tara-card-hover rounded-[10px] border border-[#D0D1DB] bg-[#F4F5F7] p-3.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4169E1]"
+                      className="tara-card-hover rounded-card border border-line bg-ivory p-3.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                     >
-                      <p className="text-[12px] font-medium text-[#3D3D47]">
+                      <p className="text-[12px] font-medium text-muted">
                         {LEAD_STAGE_LABELS[s.stage as keyof typeof LEAD_STAGE_LABELS] ?? s.stage}
                       </p>
-                      <p className="mt-1 font-display text-[24px] font-semibold text-[#101014]">
+                      <p className="mt-1 font-display text-[24px] font-semibold text-ink">
                         {s.count}
                       </p>
                     </button>
@@ -170,19 +170,19 @@ export function ManagerDashboardPage() {
 
             <Card className="lg:col-span-4 flex flex-col justify-between">
               <div>
-                <h2 className="flex items-center gap-2 text-[16px] font-bold text-[#101014] mb-4">
-                  <CalendarCheck className="h-4 w-4 text-[#4169E1]" /> Site Visits
+                <h2 className="flex items-center gap-2 text-[16px] font-bold text-ink mb-4">
+                  <CalendarCheck className="h-4 w-4 text-burgundy" /> Site Visits
                 </h2>
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="rounded-[10px] border border-[#D0D1DB] bg-[#F4F5F7] p-4">
-                    <p className="text-[12px] text-[#3D3D47]">Scheduled</p>
-                    <p className="mt-1 font-display text-[28px] font-semibold text-[#101014]">
+                  <div className="rounded-card border border-line bg-ivory p-4">
+                    <p className="text-[12px] text-muted">Scheduled</p>
+                    <p className="mt-1 font-display text-[28px] font-semibold text-ink">
                       {data.visitsSummary.scheduled}
                     </p>
                   </div>
-                  <div className="rounded-[10px] border border-[#D0D1DB] bg-[#F4F5F7] p-4">
-                    <p className="text-[12px] text-[#3D3D47]">Completed</p>
-                    <p className="mt-1 font-display text-[28px] font-semibold text-[#4169E1]">
+                  <div className="rounded-card border border-line bg-ivory p-4">
+                    <p className="text-[12px] text-muted">Completed</p>
+                    <p className="mt-1 font-display text-[28px] font-semibold text-burgundy">
                       {data.visitsSummary.completed}
                     </p>
                   </div>
@@ -190,7 +190,7 @@ export function ManagerDashboardPage() {
               </div>
               <Link
                 to="/crm/site-visits"
-                className="mt-4 inline-block text-[13px] font-bold text-[#4169E1] hover:underline"
+                className="mt-4 inline-block text-[13px] font-bold text-burgundy hover:underline"
               >
                 Open site visits schedule →
               </Link>
@@ -201,13 +201,13 @@ export function ManagerDashboardPage() {
           <div className="grid gap-6 lg:grid-cols-2">
             <Card className="space-y-4">
               <div className="flex items-center justify-between">
-                <h2 className="flex items-center gap-2 text-[16px] font-bold text-[#101014]">
-                  <Flame className="h-4 w-4 text-[#C93B3B]" /> Hot Leads Waiting ({data.hotLeadsWaiting.length})
+                <h2 className="flex items-center gap-2 text-[16px] font-bold text-ink">
+                  <Flame className="h-4 w-4 text-danger" /> Hot Leads Waiting ({data.hotLeadsWaiting.length})
                 </h2>
                 <button
                   type="button"
                   onClick={() => goToLeads({ temperature: "hot" })}
-                  className="text-[13px] font-bold text-[#4169E1] hover:underline"
+                  className="text-[13px] font-bold text-burgundy hover:underline"
                 >
                   View all →
                 </button>
@@ -215,17 +215,17 @@ export function ManagerDashboardPage() {
               {data.hotLeadsWaiting.length === 0 ? (
                 <EmptyState title="No hot leads waiting" description="All hot leads are handled." />
               ) : (
-                <div className="divide-y divide-[#D0D1DB]">
+                <div className="divide-y divide-line">
                   {data.hotLeadsWaiting.map((lead) => (
                     <div key={lead.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                       <div className="min-w-0">
                         <Link
                           to={`/crm/leads/${lead.id}`}
-                          className="text-[14px] font-bold text-[#101014] hover:text-[#4169E1] hover:underline"
+                          className="text-[14px] font-bold text-ink hover:text-burgundy hover:underline"
                         >
                           {lead.name}
                         </Link>
-                        <p className="text-[12px] text-[#3D3D47]">
+                        <p className="text-[12px] text-muted">
                           {lead.configuration} • {lead.budgetText} • {lead.preferredLocation}
                         </p>
                       </div>
@@ -239,7 +239,7 @@ export function ManagerDashboardPage() {
                             ownerId: e.target.value || null,
                           })
                         }
-                        className="h-9 rounded-[8px] border border-[#D0D1DB] bg-white px-2.5 text-[13px] font-medium text-[#101014] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4169E1]"
+                        className="h-9 rounded-control border border-line bg-white px-2.5 text-[13px] font-medium text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                       >
                         <option value="">Unassigned</option>
                         {data.filterOptions.executives.map((ex) => (
@@ -256,13 +256,13 @@ export function ManagerDashboardPage() {
 
             <Card className="space-y-4">
               <div className="flex items-center justify-between">
-                <h2 className="flex items-center gap-2 text-[16px] font-bold text-[#101014]">
-                  <Users className="h-4 w-4 text-[#4169E1]" /> Unassigned Leads ({data.unassignedLeads.length})
+                <h2 className="flex items-center gap-2 text-[16px] font-bold text-ink">
+                  <Users className="h-4 w-4 text-burgundy" /> Unassigned Leads ({data.unassignedLeads.length})
                 </h2>
                 <button
                   type="button"
                   onClick={() => goToLeads({ ownerId: "UNASSIGNED" })}
-                  className="text-[13px] font-bold text-[#4169E1] hover:underline"
+                  className="text-[13px] font-bold text-burgundy hover:underline"
                 >
                   View all →
                 </button>
@@ -273,17 +273,17 @@ export function ManagerDashboardPage() {
                   description="Every incoming lead has been assigned to an executive."
                 />
               ) : (
-                <div className="divide-y divide-[#D0D1DB]">
+                <div className="divide-y divide-line">
                   {data.unassignedLeads.map((lead) => (
                     <div key={lead.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                       <div className="min-w-0">
                         <Link
                           to={`/crm/leads/${lead.id}`}
-                          className="text-[14px] font-bold text-[#101014] hover:text-[#4169E1] hover:underline"
+                          className="text-[14px] font-bold text-ink hover:text-burgundy hover:underline"
                         >
                           {lead.name}
                         </Link>
-                        <p className="text-[12px] text-[#3D3D47]">
+                        <p className="text-[12px] text-muted">
                           {lead.configuration} • {lead.budgetText} • {lead.source}
                         </p>
                       </div>
@@ -295,7 +295,7 @@ export function ManagerDashboardPage() {
                           if (!e.target.value) return;
                           assignMutation.mutate({ leadId: lead.id, ownerId: e.target.value });
                         }}
-                        className="h-9 rounded-[8px] border border-[#4169E1] bg-white px-2.5 text-[13px] font-semibold text-[#101014] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4169E1]"
+                        className="h-9 rounded-control border border-burgundy bg-white px-2.5 text-[13px] font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                       >
                         <option value="">Assign to executive...</option>
                         {data.filterOptions.executives.map((ex) => (
@@ -314,7 +314,7 @@ export function ManagerDashboardPage() {
           {/* Lost-lead reasons breakdown */}
           {data.lostReasons && (
             <Card className="space-y-4">
-              <h2 className="text-[16px] font-bold text-[#101014]">Lost-Lead Reasons</h2>
+              <h2 className="text-[16px] font-bold text-ink">Lost-Lead Reasons</h2>
               {data.lostReasons.length === 0 ? (
                 <EmptyState
                   title="No lost leads in this period"
@@ -327,9 +327,9 @@ export function ManagerDashboardPage() {
                       key={lr.reason}
                       type="button"
                       onClick={() => goToLeads({ stage: "LOST" })}
-                      className="flex items-center justify-between rounded-[10px] border border-[#D0D1DB] bg-[#F4F5F7] px-4 py-3 text-left transition-colors hover:border-[#4169E1]"
+                      className="flex items-center justify-between rounded-card border border-line bg-ivory px-4 py-3 text-left transition-colors hover:border-burgundy"
                     >
-                      <span className="text-[13px] font-semibold text-[#101014]">
+                      <span className="text-[13px] font-semibold text-ink">
                         {LOST_REASON_LABELS[lr.reason as LostReason] ??
                           (lr.reason === "UNSPECIFIED" ? "Unspecified" : lr.reason)}
                       </span>
@@ -343,8 +343,8 @@ export function ManagerDashboardPage() {
 
           {/* Overdue Follow-Ups by Executive */}
           <Card className="space-y-4">
-            <h2 className="flex items-center gap-2 text-[16px] font-bold text-[#101014]">
-              <AlertCircle className="h-4 w-4 text-[#C93B3B]" /> Overdue Follow-ups by Executive
+            <h2 className="flex items-center gap-2 text-[16px] font-bold text-ink">
+              <AlertCircle className="h-4 w-4 text-danger" /> Overdue Follow-ups by Executive
             </h2>
             {data.overdueByExecutive.length === 0 ? (
               <EmptyState title="No overdue follow-ups" description="Your team is on schedule." />
@@ -353,10 +353,10 @@ export function ManagerDashboardPage() {
                 {data.overdueByExecutive.map((group) => (
                   <div
                     key={group.executiveId}
-                    className="min-w-0 overflow-hidden rounded-[12px] border border-[#F5C2C2] bg-[#FDECEC]/50 p-4 space-y-2"
+                    className="min-w-0 overflow-hidden rounded-card border border-danger-line bg-danger-soft/50 p-4 space-y-2"
                   >
                     <div className="flex items-center justify-between">
-                      <p className="font-bold text-[#101014]">{group.executiveName}</p>
+                      <p className="font-bold text-ink">{group.executiveName}</p>
                       <Badge tone="danger">{group.count} overdue</Badge>
                     </div>
                     <ul className="space-y-1.5 text-[13px]">
@@ -364,11 +364,11 @@ export function ManagerDashboardPage() {
                         <li key={item.id} className="flex items-center justify-between gap-2">
                           <Link
                             to={`/crm/leads/${item.leadId}`}
-                            className="font-medium text-[#101014] hover:underline truncate"
+                            className="font-medium text-ink hover:underline truncate"
                           >
                             {item.title}
                           </Link>
-                          <span className="shrink-0 text-[12px] text-[#A82C2C]">
+                          <span className="shrink-0 text-[12px] text-danger-dark">
                             {new Date(item.dueAt).toLocaleDateString("en-IN", {
                               timeZone: "Asia/Kolkata",
                               day: "numeric",
@@ -386,7 +386,7 @@ export function ManagerDashboardPage() {
 
           {/* Per-Executive Performance Table */}
           <Card className="space-y-4">
-            <h2 className="text-[16px] font-bold text-[#101014]">Team Executive Performance</h2>
+            <h2 className="text-[16px] font-bold text-ink">Team Executive Performance</h2>
             {data.executiveTable.length === 0 ? (
               <EmptyState
                 title="No executives on your team yet"
@@ -394,7 +394,7 @@ export function ManagerDashboardPage() {
               />
             ) : (
               <Table>
-                <thead className="bg-[#F4F5F7] text-[13px] font-semibold text-[#3D3D47]">
+                <thead className="bg-ivory text-[13px] font-semibold text-muted">
                   <tr>
                     <th className="px-4 py-3">Executive</th>
                     <th className="px-4 py-3">Assigned</th>
@@ -403,23 +403,23 @@ export function ManagerDashboardPage() {
                     <th className="px-4 py-3">Conversion Rate</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#D0D1DB]">
+                <tbody className="divide-y divide-line">
                   {data.executiveTable.map((row) => (
-                    <tr key={row.id} className="hover:bg-[#F4F5F7]/60">
+                    <tr key={row.id} className="hover:bg-ivory/60">
                       <td className="px-4 py-3">
                         <button
                           type="button"
                           onClick={() => goToLeads({ ownerId: row.id })}
-                          className="font-bold text-[#101014] hover:text-[#4169E1] hover:underline"
+                          className="font-bold text-ink hover:text-burgundy hover:underline"
                         >
                           {row.name}
                         </button>
-                        <p className="text-[12px] text-[#3D3D47]">{row.email}</p>
+                        <p className="text-[12px] text-muted">{row.email}</p>
                       </td>
                       <td className="px-4 py-3 font-semibold">{row.assigned}</td>
                       <td className="px-4 py-3">{row.contacted}</td>
                       <td className="px-4 py-3">{row.visits}</td>
-                      <td className="px-4 py-3 font-bold text-[#101014]">
+                      <td className="px-4 py-3 font-bold text-ink">
                         {row.conversionRate === null ? "—" : `${row.conversionRate}%`}
                       </td>
                     </tr>

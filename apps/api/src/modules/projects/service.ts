@@ -6,7 +6,11 @@ import type {
   updateProjectSchema,
   updateUnitSchema,
 } from "@tara/shared";
+import { env } from "../../config.js";
 import { AppError } from "../../middleware/error.js";
+
+/** Postgres matches case exactly unless told otherwise; SQLite already ignores case. */
+const insensitive = env.DATABASE_URL.startsWith("postgres") ? { mode: "insensitive" } : {};
 
 function safeParseArray(raw?: string | null): string[] {
   try {
@@ -66,7 +70,7 @@ function serializeProject(p: {
     status: string;
   }>;
   _count?: { units: number; leads: number };
-}) {
+}, staff = false) {
   return {
     id: p.id,
     slug: p.slug,
@@ -76,7 +80,8 @@ function serializeProject(p: {
     propertyType: p.propertyType,
     status: p.status,
     approvals: p.approvalVerified ? p.approvals : "",
-    rawApprovals: p.approvals,
+    // Unverified approval text, internal notes and lead counts are for staff only
+    ...(staff ? { rawApprovals: p.approvals } : {}),
     approvalVerified: p.approvalVerified,
     approvalVerifiedAt: p.approvalVerifiedAt,
     developer: p.developer,
@@ -101,26 +106,27 @@ function serializeProject(p: {
     heroTheme: p.heroTheme,
     createdAt: p.createdAt,
     updatedAt: p.updatedAt,
-    ...(p.units ? { units: p.units } : {}),
-    ...(p._count ? { counts: p._count } : {}),
+    ...(p.units ? { units: staff ? p.units : p.units.map((u) => ({ ...u, notes: null })) } : {}),
+    ...(p._count ? { counts: staff ? p._count : { units: p._count.units } } : {}),
   };
 }
 
 export async function listProjects(filters: {
+  staff?: boolean;
   location?: string;
   propertyType?: string;
   status?: string;
   maxBudgetPaise?: number;
   search?: string;
 }) {
-  const where: Record<string, unknown> = {};
+  const where: Record<string, unknown> = filters.staff ? {} : { status: { not: "ARCHIVED" } };
   if (filters.location && filters.location !== "ALL") {
     where.location = { name: filters.location };
   }
   if (filters.propertyType && filters.propertyType !== "ALL") {
     where.propertyType = filters.propertyType;
   }
-  if (filters.status && filters.status !== "ALL") {
+  if (filters.status && filters.status !== "ALL" && (filters.staff || filters.status !== "ARCHIVED")) {
     where.status = filters.status;
   }
   if (filters.maxBudgetPaise) {
@@ -129,9 +135,9 @@ export async function listProjects(filters: {
   if (filters.search?.trim()) {
     const q = filters.search.trim();
     where.OR = [
-      { name: { contains: q } },
-      { address: { contains: q } },
-      { configurations: { contains: q } },
+      { name: { contains: q, ...insensitive } },
+      { address: { contains: q, ...insensitive } },
+      { configurations: { contains: q, ...insensitive } },
     ];
   }
 
@@ -145,16 +151,20 @@ export async function listProjects(filters: {
       },
       orderBy: { createdAt: "asc" },
     }),
-    prisma.location.findMany({ orderBy: { name: "asc" } }),
+    // Leave out areas that exist only because an individual listing uses them
+    prisma.location.findMany({
+      where: { OR: [{ projects: { some: {} } }, { listings: { none: {} } }] },
+      orderBy: { name: "asc" },
+    }),
   ]);
 
   return {
-    items: projects.map(serializeProject),
+    items: projects.map((p) => serializeProject(p, filters.staff)),
     locations,
   };
 }
 
-export async function getProjectBySlugOrId(slugOrId: string) {
+export async function getProjectBySlugOrId(slugOrId: string, staff = false) {
   const project = await prisma.project.findFirst({
     where: { OR: [{ slug: slugOrId }, { id: slugOrId }] },
     include: {
@@ -163,10 +173,10 @@ export async function getProjectBySlugOrId(slugOrId: string) {
       _count: { select: { units: true, leads: true } },
     },
   });
-  if (!project) {
+  if (!project || (!staff && project.status === "ARCHIVED")) {
     throw new AppError(404, "PROJECT_NOT_FOUND", "Project not found.");
   }
-  return serializeProject(project);
+  return serializeProject(project, staff);
 }
 
 export async function createProject(
@@ -228,7 +238,7 @@ export async function createProject(
     },
   });
 
-  return serializeProject(project);
+  return serializeProject(project, true);
 }
 
 export async function updateProject(
@@ -286,7 +296,7 @@ export async function updateProject(
     },
   });
 
-  return serializeProject(project);
+  return serializeProject(project, true);
 }
 
 export async function createUnit(
@@ -350,6 +360,13 @@ export async function updateUnit(
     );
   }
 
+  if (input.status && input.status !== existing.status) {
+    const sale = await prisma.sale.findFirst({ where: { unitId, status: { in: ["BOOKED", "SOLD"] } } });
+    if (sale) throw new AppError(409, "UNIT_HAS_SALE", "This unit has an active sale. Cancel the sale to change its status.");
+    const hold = await prisma.holdRequest.findFirst({ where: { unitId, status: "APPROVED" } });
+    if (hold) throw new AppError(409, "UNIT_ON_HOLD", "This unit is on hold. Release the hold to change its status.");
+  }
+
   const updated = await prisma.$transaction(async (tx) => {
     const next = await tx.unit.update({
       where: { id: unitId },
@@ -357,6 +374,9 @@ export async function updateUnit(
         ...(input.status ? { status: input.status } : {}),
         ...(input.pricePaise ? { pricePaise: input.pricePaise } : {}),
         ...(input.config ? { config: input.config } : {}),
+        areaSqft: input.areaSqft,
+        floor: input.floor,
+        facing: input.facing,
         ...(input.notes !== undefined ? { notes: input.notes } : {}),
         version: { increment: 1 },
       },

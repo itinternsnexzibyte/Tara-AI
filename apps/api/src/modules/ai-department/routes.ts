@@ -1,69 +1,70 @@
 import { Router } from "express";
 import { z } from "zod";
-import { createEmailAdapter, createLlmAdapter, createVoiceAdapter } from "@tara/adapters";
 import { prisma } from "@tara/db";
-import { formatPriceInr } from "@tara/shared";
+import { formatPriceInr, listingSeo } from "@tara/shared";
 import { env } from "../../config.js";
-import { requireAuth, requireRoles } from "../../middleware/auth.js";
+import { getEmail, getLlm, getVoice, publicWebUrl } from "../../lib/providers.js";
+import { requireAuth } from "../../middleware/auth.js";
 import { AppError, asyncHandler } from "../../middleware/error.js";
+import { requirePermission } from "../access/permissions.js";
 import { assertCanAccessLead } from "../access/scope.js";
+import { campaignMetrics } from "../marketing/routes.js";
+import { sendToLead } from "../messaging/service.js";
 
 export const aiDepartmentRouter = Router();
 
 /* ================= 1. DYNAMIC LLMS.TXT FOR AEO / GEO (ChatGPT, Perplexity, AI Search) ================= */
-aiDepartmentRouter.get(
-  "/llms.txt",
-  asyncHandler(async (_req, res) => {
-    const projects = await prisma.project.findMany({
+/** A short guide to the website for AI assistants: what is published, with links. */
+export async function llmsText(): Promise<string> {
+  const origin = publicWebUrl();
+  const [projects, listings] = await Promise.all([
+    prisma.project.findMany({
       where: { status: { not: "ARCHIVED" } },
-      include: {
-        location: true,
-        units: { where: { status: "AVAILABLE" }, select: { id: true } },
-      },
+      include: { location: true, units: { where: { status: "AVAILABLE" }, select: { id: true } } },
       orderBy: { createdAt: "asc" },
-    });
+    }),
+    prisma.listing.findMany({ where: { status: "PUBLISHED" }, include: { location: true }, orderBy: { publishedAt: "desc" }, take: 200 }),
+  ]);
+  // A title could otherwise end its link early
+  const text = (t: string) => t.replace(/[[\]\r\n]+/g, " ");
+  return [
+    "# The Hyderabad Properties",
+    "",
+    "> Homes, plots and commercial property across Hyderabad, with an AI assistant that answers in English and Telugu.",
+    "",
+    "## Projects",
+    ...projects.map((p) => {
+      const approvals = p.approvalVerified && p.approvals ? `, approvals: ${p.approvals}` : "";
+      return `- [${text(p.name)}](${origin}/projects/${p.slug}): ${p.location.name}, ${p.configurations}, ${formatPriceInr(p.minPricePaise)} to ${formatPriceInr(p.maxPricePaise)}, ${p.units.length} units available${approvals}`;
+    }),
+    "",
+    "## Properties",
+    ...listings.map((l) => {
+      const { title, description } = listingSeo({ ...l, pricePaise: l.pricePaise === null ? null : Number(l.pricePaise), images: [] });
+      return `- [${text(title)}](${origin}/properties/${l.slug}): ${text(description)}`;
+    }),
+    "",
+    "## More",
+    `- [Contact](${origin}/contact)`,
+    `- [Common questions](${origin}/faqs)`,
+    `- [Every page](${origin}/sitemap.xml)`,
+    "",
+  ].join("\n");
+}
 
-    const lines = [
-      "# Hyderabad Properties — Powered by TARA AI",
-      "",
-      "> Verified residential plots, apartments, and villas across Hyderabad growth corridors, with live unit availability and bilingual (English & Telugu) AI assistance.",
-      "",
-      "## Live Projects",
-      ...projects.map((p) => {
-        const approvalText = p.approvalVerified && p.approvals ? ` | Approvals: ${p.approvals}` : "";
-        return `- **${p.name}** (${p.location.name}, Hyderabad): ${p.configurations} | ${formatPriceInr(p.minPricePaise)} – ${formatPriceInr(p.maxPricePaise)} | ${p.units.length} units available${approvalText} | URL: /projects/${p.slug}`;
-      }),
-      "",
-      "## Official Endpoints",
-      "- Sitemap: /api/sitemap.xml",
-      "- Live Inventory Stats: /api/public/live-stats",
-    ];
-
-    res.setHeader("Content-Type", "text/plain; charset=utf-8");
-    res.send(lines.join("\n"));
-  })
-);
+aiDepartmentRouter.get("/llms.txt", asyncHandler(async (_req, res) => {
+  res.type("text/plain").send(await llmsText());
+}));
 
 /* ================= 2. UNIFIED AI SALES DEPARTMENT OVERVIEW ================= */
 aiDepartmentRouter.get(
   "/ai-department/overview",
   requireAuth,
-  requireRoles("ADMIN", "SUPER_ADMIN", "BUSINESS_OWNER", "MANAGER", "MARKETING_MANAGER"),
+  requirePermission("campaigns.view"),
   asyncHandler(async (_req, res) => {
-    const llm = createLlmAdapter({
-      apiKey: env.LLM_API_KEY,
-      baseUrl: env.LLM_BASE_URL,
-      model: env.LLM_MODEL,
-    });
-    const email = createEmailAdapter({
-      smtpHost: env.SMTP_HOST,
-      smtpPort: env.SMTP_PORT,
-      smtpUser: env.SMTP_USER,
-      smtpPass: env.SMTP_PASS,
-      brevoApiKey: env.BREVO_API_KEY,
-      from: env.SMTP_FROM || env.EMAIL_FROM,
-    });
-    const voice = createVoiceAdapter({ apiKey: env.VOICE_API_KEY });
+    const llm = getLlm();
+    const email = getEmail();
+    const voice = getVoice();
 
     const [
       allLeads,
@@ -84,7 +85,7 @@ aiDepartmentRouter.get(
       prisma.call.count(),
       prisma.siteVisit.count(),
       prisma.project.count({ where: { status: { not: "ARCHIVED" } } }),
-      prisma.sale.aggregate({ _sum: { amountPaise: true }, _count: { _all: true } }),
+      prisma.sale.aggregate({ where: { status: { not: "CANCELLED" } }, _sum: { amountPaise: true }, _count: { _all: true } }),
       prisma.aiAgentConfig.findUnique({ where: { id: "default" } }),
     ]);
 
@@ -140,7 +141,7 @@ aiDepartmentRouter.get(
           configured: true,
           metricLabel: "Indexed Projects",
           metricValue: projectsCount,
-          requiredKey: "Built-in (sitemap.xml, llms.txt, JSON-LD, prerender; LLM optional)",
+          requiredKey: "Built-in (sitemap.xml, llms.txt, JSON-LD, page previews; LLM optional)",
         },
         {
           id: "meta-ads",
@@ -189,14 +190,10 @@ const leadGenSchema = z.object({
 aiDepartmentRouter.post(
   "/ai-department/lead-gen",
   requireAuth,
-  requireRoles("ADMIN", "SUPER_ADMIN", "BUSINESS_OWNER", "MANAGER", "MARKETING_MANAGER"),
+  requirePermission("campaigns.view"),
   asyncHandler(async (req, res) => {
     const input = leadGenSchema.parse(req.body);
-    const llm = createLlmAdapter({
-      apiKey: env.LLM_API_KEY,
-      baseUrl: env.LLM_BASE_URL,
-      model: env.LLM_MODEL,
-    });
+    const llm = getLlm();
 
     let apolloStatus: "CONNECTED" | "PROVIDER_NOT_CONFIGURED" | "ERROR" = "PROVIDER_NOT_CONFIGURED";
     let prospects: Array<{ name: string; title: string; organization: string }> = [];
@@ -266,7 +263,7 @@ const seoAeoSchema = z.object({
 aiDepartmentRouter.post(
   "/ai-department/seo-aeo",
   requireAuth,
-  requireRoles("ADMIN", "SUPER_ADMIN", "BUSINESS_OWNER", "MANAGER", "MARKETING_MANAGER"),
+  requirePermission("campaigns.view"),
   asyncHandler(async (req, res) => {
     const input = seoAeoSchema.parse(req.body);
     const project = await prisma.project.findUnique({
@@ -303,11 +300,7 @@ aiDepartmentRouter.post(
 
     let brief = `Primary SEO Keywords: ${project.name}, ${project.configurations} in ${project.location.name} Hyderabad, ${project.propertyType.toLowerCase()} near ${project.location.name}.\nAEO/GEO Citation Summary: ${project.name} by Hyderabad Properties in ${project.location.name} offers ${project.configurations} from ${priceRange} (Approvals: ${verifiedApprovals}).`;
 
-    const llm = createLlmAdapter({
-      apiKey: env.LLM_API_KEY,
-      baseUrl: env.LLM_BASE_URL,
-      model: env.LLM_MODEL,
-    });
+    const llm = getLlm();
     if (llm.isConfigured()) {
       try {
         const out = await llm.complete([
@@ -336,7 +329,7 @@ aiDepartmentRouter.post(
     res.json({
       brief,
       llmsTxtUrl: "/api/llms.txt",
-      sitemapUrl: "/api/sitemap.xml",
+      sitemapUrl: "/sitemap.xml",
       faqSchema,
     });
   })
@@ -346,43 +339,22 @@ aiDepartmentRouter.post(
 aiDepartmentRouter.post(
   "/ai-department/meta-ads-optimize",
   requireAuth,
-  requireRoles("ADMIN", "SUPER_ADMIN", "BUSINESS_OWNER", "MANAGER", "MARKETING_MANAGER"),
+  requirePermission("campaigns.view"),
   asyncHandler(async (_req, res) => {
-    const [campaigns, leads] = await Promise.all([
-      prisma.campaign.findMany({ orderBy: { createdAt: "desc" } }),
-      prisma.lead.findMany({
-        where: { archivedAt: null },
-        select: { source: true, campaign: true, stage: true },
-      }),
-    ]);
-
-    const summary = campaigns.map((c) => {
-      const matched = leads.filter(
-        (l) => (c.utmCampaign && l.campaign === c.utmCampaign) || l.source === c.channel
-      );
-      const qualified = matched.filter((l) =>
-        ["QUALIFIED", "VISIT_SCHEDULED", "VISIT_DONE", "NEGOTIATION", "CONVERTED"].includes(l.stage)
-      ).length;
-      const spend = c.spendPaise || c.budgetPaise;
-      return {
-        name: c.name,
-        channel: c.channel,
-        leads: matched.length,
-        qualified,
-        cpl: matched.length && spend > 0 ? formatPriceInr(Math.round(spend / matched.length)) : "N/A",
-      };
-    });
+    const summary = (await campaignMetrics()).map((c) => ({
+      name: c.name,
+      channel: c.channel,
+      leads: c.leadsCount,
+      qualified: c.qualifiedCount,
+      cpl: c.costPerLeadPaise === null ? "N/A" : formatPriceInr(c.costPerLeadPaise),
+    }));
 
     let recommendations =
       summary.length === 0
         ? "No campaigns found yet. Create a Google Ads campaign in Marketing to track CPL & conversions, and point Google Lead Form Extensions to POST /api/webhooks/google."
         : `Analyzed ${summary.length} campaign(s). Focus budget on high-intent Hyderabad search keywords (e.g. 'HMDA plots Narapally', '3 BHK flats Kokapet'), use bilingual landing pages (/lp/:slug), and route Google Lead Forms via /api/webhooks/google.`;
 
-    const llm = createLlmAdapter({
-      apiKey: env.LLM_API_KEY,
-      baseUrl: env.LLM_BASE_URL,
-      model: env.LLM_MODEL,
-    });
+    const llm = getLlm();
     if (llm.isConfigured() && summary.length > 0) {
       try {
         const out = await llm.complete([
@@ -419,6 +391,7 @@ const emailDraftSchema = z.object({
 aiDepartmentRouter.post(
   "/ai-department/email/draft",
   requireAuth,
+  requirePermission("conversations.reply"),
   asyncHandler(async (req, res) => {
     const input = emailDraftSchema.parse(req.body);
     const lead = await prisma.lead.findUnique({
@@ -433,11 +406,7 @@ aiDepartmentRouter.post(
     let subject = `${projectName} (${loc}) — Floor Plans & Weekend Site Visit`;
     let body = `Hi ${lead.name},\n\nThank you for your interest in ${projectName} in ${loc}. Based on your preference (${lead.configuration || "residential property"}, ${lead.budgetText || "flexible budget"}), we would be happy to share verified floor plans and arrange a guided weekend walkthrough.\n\nReply to this email with a convenient time, or let us know if you prefer not to receive updates.\n\nWarm regards,\n${req.user!.name}\nHyderabad Properties`;
 
-    const llm = createLlmAdapter({
-      apiKey: env.LLM_API_KEY,
-      baseUrl: env.LLM_BASE_URL,
-      model: env.LLM_MODEL,
-    });
+    const llm = getLlm();
     if (llm.isConfigured()) {
       try {
         const out = await llm.complete([
@@ -479,68 +448,25 @@ const emailSendSchema = z.object({
 aiDepartmentRouter.post(
   "/ai-department/email/send",
   requireAuth,
+  requirePermission("conversations.reply"),
   asyncHandler(async (req, res) => {
     const input = emailSendSchema.parse(req.body);
-    const lead = await prisma.lead.findUnique({
-      where: { id: input.leadId },
-      include: { consents: { where: { granted: true } } },
-    });
+    const lead = await prisma.lead.findUnique({ where: { id: input.leadId } });
     if (!lead) throw new AppError(404, "LEAD_NOT_FOUND", "Lead not found.");
     await assertCanAccessLead(req.user!, lead);
-    if (lead.optedOut) {
-      throw new AppError(400, "LEAD_OPTED_OUT", "Opted-out leads cannot be emailed.");
+    if (lead.email && lead.email.toLowerCase() !== input.toEmail.toLowerCase()) {
+      throw new AppError(400, "EMAIL_MISMATCH", "Emails go only to the address saved on the lead. Update the lead first.");
     }
-    if (lead.consents.length === 0) {
-      throw new AppError(400, "CONSENT_REQUIRED", "Recorded consent is required before emailing.");
-    }
-
-    const emailAdapter = createEmailAdapter({
-      smtpHost: env.SMTP_HOST,
-      smtpPort: env.SMTP_PORT,
-      smtpUser: env.SMTP_USER,
-      smtpPass: env.SMTP_PASS,
-      brevoApiKey: env.BREVO_API_KEY,
-      from: env.SMTP_FROM || env.EMAIL_FROM,
-    });
-
-    const sendResult = await emailAdapter.sendEmail({
-      to: input.toEmail,
+    if (!lead.email) await prisma.lead.update({ where: { id: lead.id }, data: { email: input.toEmail } });
+    const result = await sendToLead({
+      lead: { ...lead, email: input.toEmail },
+      channel: "EMAIL",
       subject: input.subject,
-      html: input.body.replace(/\n/g, "<br/>"),
-      text: input.body,
+      body: input.body,
+      actor: req.user!.name,
+      sender: "HUMAN",
     });
 
-    let conv = await prisma.conversation.findFirst({
-      where: { leadId: lead.id, channel: "EMAIL" },
-    });
-    if (!conv) {
-      conv = await prisma.conversation.create({
-        data: { leadId: lead.id, projectId: lead.projectId, channel: "EMAIL", status: "ACTIVE" },
-      });
-    }
-
-    const msg = await prisma.message.create({
-      data: {
-        conversationId: conv.id,
-        sender: "HUMAN",
-        content: `[Subject: ${input.subject}]\n${input.body}`,
-        providerId: sendResult.providerMessageId || null,
-      },
-    });
-
-    await prisma.activity.create({
-      data: {
-        leadId: lead.id,
-        type: "EMAIL_MESSAGE",
-        actor: req.user!.name,
-        payloadJson: JSON.stringify({
-          to: input.toEmail,
-          subject: input.subject,
-          status: sendResult.status,
-        }),
-      },
-    });
-
-    res.status(201).json({ message: msg, provider: sendResult });
+    res.status(201).json(result);
   })
 );

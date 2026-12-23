@@ -1,43 +1,60 @@
-/* Tara AI — Minimalist SaaS / Dark-Mode Ready Design System + Rich Animations */
+@import "@fontsource/cormorant-garamond/500.css";
+@import "@fontsource/cormorant-garamond/600.css";
+@import "@fontsource-variable/manrope/index.css";
+@import "@fontsource/noto-sans-telugu/400.css";
+@import "@fontsource/noto-sans-telugu/600.css";
+
+/*
+ * The Hyderabad Properties design tokens. Tailwind turns each one into utilities,
+ * for example --color-burgundy into bg-burgundy, text-burgundy and border-burgundy.
+ * Gold is too light for text on ivory or white: use gold-dark there.
+ */
+@theme static {
+  --color-burgundy: #421522;
+  --color-burgundy-soft: #5C2333;
+  --color-gold: #C6A36A;
+  --color-gold-dark: #7D5C2A;
+  --color-ivory: #F8F5EF;
+  --color-beige: #EDE6DC;
+  --color-line: #DCD2C4;
+  --color-ink: #252525;
+  --color-muted: #5F5852;
+  --color-night: #2A0D15;
+  --color-night-raised: #3A131E;
+  --color-night-line: #5E3340;
+  --color-rose: #F5ECEA;
+  --color-rose-line: #E0CBC8;
+  --color-focus: #9A7536;
+  --color-danger: #B23A32;
+  --color-danger-dark: #8F2D27;
+  --color-danger-soft: #FDECEA;
+  --color-danger-line: #F6C8C3;
+
+  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Manrope Variable", system-ui, -apple-system, sans-serif;
+
+  --radius-control: 2px;
+  --radius-card: 3px;
+}
+
 :root {
-  --tara-dark: #101014;
-  --tara-dark-elevated: #18181F;
-  --tara-slate: #3D3D47;
-  --tara-neutral-200: #D0D1DB;
-  --tara-neutral-100: #E6E6E6;
-  --tara-paper: #F4F5F7;
-  --tara-surface: #FFFFFF;
-  --tara-ink: #101014;
-  --tara-ink-muted: #3D3D47;
-  --tara-accent: #4169E1;
-  --tara-accent-hover: #3157CA;
-  --tara-line: #D0D1DB;
-  --tara-danger: #C93B3B;
-
-  --tara-font-display: "Lora", Georgia, serif;
-  --tara-font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
-  --tara-font-telugu: "Noto Sans Telugu", "DM Sans", sans-serif;
-
-  --tara-radius-control: 8px;
-  --tara-radius-card: 14px;
-  --tara-radius-chip: 9999px;
-
-  --tara-shadow-popover: 0 16px 40px -10px rgba(16, 16, 20, 0.28), 0 4px 12px -4px rgba(16, 16, 20, 0.12);
-  --tara-shadow-lift: 0 22px 48px -16px rgba(16, 16, 20, 0.24), 0 8px 20px -10px rgba(65, 105, 225, 0.22);
-  --tara-shadow-blue: 0 10px 28px -6px rgba(65, 105, 225, 0.45);
+  --tara-font-telugu: "Noto Sans Telugu", "Manrope Variable", sans-serif;
+  --tara-shadow-popover: 0 24px 60px -24px rgba(42, 13, 21, 0.35);
+  --tara-shadow-lift: 0 26px 50px -28px rgba(42, 13, 21, 0.45);
 }
 
 html {
-  background-color: var(--tara-paper);
-  color: var(--tara-ink);
-  font-family: var(--tara-font-sans);
+  background-color: var(--color-ivory);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
   scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Cormorant has old-style, light figures; headings that carry numbers read better with lining ones */
 .font-display {
-  font-family: var(--tara-font-display);
+  font-feature-settings: "lnum" 1;
 }
 
 .font-telugu {
@@ -45,53 +62,27 @@ html {
   line-height: 1.75;
 }
 
-/* Minimalist SaaS Dark Hero Mesh + Animated Grid */
 .tara-saas-hero {
-  background:
-    radial-gradient(58% 54% at 15% 15%, rgba(65, 105, 225, 0.22) 0%, rgba(16, 16, 20, 0) 68%),
-    radial-gradient(48% 50% at 86% 20%, rgba(61, 61, 71, 0.55) 0%, rgba(16, 16, 20, 0) 65%),
-    radial-gradient(60% 50% at 50% 95%, rgba(65, 105, 225, 0.14) 0%, rgba(16, 16, 20, 0) 70%),
-    linear-gradient(180deg, #101014 0%, #14141B 60%, #101014 100%);
+  background: var(--color-night);
 }
 
 .tara-grid-bg {
   background-image:
-    linear-gradient(to right, rgba(208, 209, 219, 0.06) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(208, 209, 219, 0.06) 1px, transparent 1px);
+    linear-gradient(to right, rgba(237, 230, 220, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(237, 230, 220, 0.05) 1px, transparent 1px);
   background-size: 44px 44px;
-  animation: taraGridShift 22s linear infinite;
 }
 
 .tara-gradient-dark {
-  background: linear-gradient(135deg, #101014 0%, #1C1C24 52%, #24293D 100%);
+  background: var(--color-burgundy);
 }
 
 .tara-text-gradient {
-  background: linear-gradient(115deg, #FFFFFF 0%, #D0D1DB 42%, #7AA0FF 76%, #4169E1 100%);
-  background-size: 200% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: taraTextShimmer 6s ease-in-out infinite;
-}
-
-.tara-text-gradient-light {
-  background: linear-gradient(120deg, #101014 0%, #3D3D47 50%, #4169E1 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-.tara-glass {
-  background: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  color: var(--color-gold);
 }
 
 .tara-glass-dark {
-  background: rgba(24, 24, 31, 0.78);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: var(--color-night);
 }
 
 /* Rich Keyframe Animations */
@@ -103,44 +94,6 @@ html {
   to {
     opacity: 1;
     transform: translateY(0);
-  }
-}
-
-@keyframes taraFloat {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-9px);
-  }
-}
-
-@keyframes taraAurora {
-  0%, 100% {
-    transform: translate(0, 0) scale(1);
-    opacity: 0.75;
-  }
-  50% {
-    transform: translate(26px, -18px) scale(1.1);
-    opacity: 1;
-  }
-}
-
-@keyframes taraGridShift {
-  0% {
-    background-position: 0 0;
-  }
-  100% {
-    background-position: 44px 44px;
-  }
-}
-
-@keyframes taraTextShimmer {
-  0%, 100% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
   }
 }
 
@@ -171,14 +124,6 @@ html {
 .tara-delay-3 { animation-delay: 240ms; }
 .tara-delay-4 { animation-delay: 320ms; }
 
-.tara-float {
-  animation: taraFloat 5.5s ease-in-out infinite;
-}
-
-.tara-aurora {
-  animation: taraAurora 10s ease-in-out infinite;
-}
-
 .tara-marquee-track {
   display: flex;
   width: max-content;
@@ -201,21 +146,69 @@ html {
 }
 
 .tara-card-hover:hover {
-  transform: translateY(-5px);
+  transform: translateY(-3px);
   box-shadow: var(--tara-shadow-lift);
-  border-color: rgba(65, 105, 225, 0.55);
-}
-
-.tara-btn-glow:hover {
-  box-shadow: var(--tara-shadow-blue);
+  border-color: var(--color-gold);
 }
 
 /* Reduced motion support (WCAG 2.2 AA) */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Website */
+@keyframes heroReveal {
+  from {
+    transform: scale(1.06);
+  }
+}
+
+.hero-reveal {
+  animation: heroReveal 2.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes siteMenuIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+.site-menu-in {
+  animation: siteMenuIn 0.22s ease-out;
+}
+
+.reveal {
+  transition: opacity 0.7s ease-out, transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal-wait {
+  opacity: 0;
+  transform: translateY(28px);
+}
+
+@keyframes scrollCue {
+  0% {
+    transform: translateY(-100%);
+  }
+  60%, 100% {
+    transform: translateY(100%);
+  }
+}
+
+.scroll-cue {
+  animation: scrollCue 2.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+@media print {
+  .reveal-wait {
+    opacity: 1;
+    transform: none;
   }
 }

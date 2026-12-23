@@ -1,14 +1,10 @@
 import crypto from "node:crypto";
 import { Router } from "express";
+import rateLimit from "express-rate-limit";
 import { z } from "zod";
-import { createLlmAdapter } from "@tara/adapters";
-import { prisma } from "@tara/db";
+import { prisma, type Listing, type Location, type Project } from "@tara/db";
 import {
-  ADMIN_ROLES,
-  ROLES,
-  ROLE_LABELS,
   createHoldRequestSchema,
-  createLandingPageSchema,
   createSavedViewSchema,
   createShareLinkSchema,
   formatPriceInr,
@@ -16,28 +12,15 @@ import {
   reviewHoldRequestSchema,
 } from "@tara/shared";
 import { env } from "../../config.js";
-import { requireAuth, requireRoles } from "../../middleware/auth.js";
+import { getLlm } from "../../lib/providers.js";
+import { requireAuth } from "../../middleware/auth.js";
+import { requirePermission } from "../access/permissions.js";
+import { expireOverdueHolds } from "../automation/service.js";
+import { campaignMetrics } from "../marketing/routes.js";
+import { notifyOwner } from "../messaging/notify.js";
 import { AppError, asyncHandler } from "../../middleware/error.js";
 
 export const extensionsRouter = Router();
-
-/* ================= ROLES & PERMISSIONS MATRIX ================= */
-extensionsRouter.get(
-  "/roles",
-  requireAuth,
-  asyncHandler(async (_req, res) => {
-    const items = ROLES.map((code) => ({
-      code,
-      label: ROLE_LABELS[code],
-      scope: (ADMIN_ROLES as readonly string[]).includes(code)
-        ? "ALL_RECORDS"
-        : code === "MANAGER" || code === "MARKETING_MANAGER"
-          ? "TEAM_AND_UNASSIGNED"
-          : "ASSIGNED_ONLY",
-    }));
-    res.json({ items });
-  })
-);
 
 /* ================= SAVED VIEWS ================= */
 extensionsRouter.get(
@@ -81,19 +64,6 @@ extensionsRouter.delete(
 );
 
 /* ================= NOTIFICATIONS ================= */
-extensionsRouter.get(
-  "/notifications",
-  requireAuth,
-  asyncHandler(async (req, res) => {
-    const items = await prisma.notification.findMany({
-      where: { userId: req.user!.id },
-      orderBy: { createdAt: "desc" },
-      take: 30,
-    });
-    res.json({ items });
-  })
-);
-
 extensionsRouter.patch(
   "/notifications/:id/read",
   requireAuth,
@@ -110,7 +80,7 @@ extensionsRouter.patch(
 extensionsRouter.get(
   "/import-jobs",
   requireAuth,
-  requireRoles("ADMIN", "SUPER_ADMIN", "BUSINESS_OWNER", "MANAGER"),
+  requirePermission("leads.import"),
   asyncHandler(async (_req, res) => {
     const items = await prisma.importJob.findMany({
       orderBy: { createdAt: "desc" },
@@ -126,44 +96,6 @@ extensionsRouter.get(
 );
 
 /* ================= LANDING PAGE BUILDER ================= */
-extensionsRouter.get(
-  "/landing-pages",
-  requireAuth,
-  asyncHandler(async (_req, res) => {
-    const items = await prisma.landingPage.findMany({ orderBy: { createdAt: "desc" } });
-    res.json({
-      items: items.map((lp) => ({
-        ...lp,
-        images: JSON.parse(lp.imagesJson || "[]") as string[],
-      })),
-    });
-  })
-);
-
-extensionsRouter.post(
-  "/landing-pages",
-  requireAuth,
-  requireRoles("ADMIN", "SUPER_ADMIN", "BUSINESS_OWNER", "MANAGER", "MARKETING_MANAGER"),
-  asyncHandler(async (req, res) => {
-    const input = createLandingPageSchema.parse(req.body);
-    const trackingId = `LP-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
-    const page = await prisma.landingPage.create({
-      data: {
-        slug: input.slug,
-        trackingId,
-        title: input.title,
-        subtitle: input.subtitle || null,
-        projectId: input.projectId,
-        videoUrl: input.videoUrl || null,
-        imagesJson: JSON.stringify(input.images),
-        whatsappEnabled: input.whatsappEnabled,
-        active: input.active,
-      },
-    });
-    res.status(201).json({ page });
-  })
-);
-
 extensionsRouter.get(
   "/public/landing-pages/:slug",
   asyncHandler(async (req, res) => {
@@ -197,6 +129,7 @@ extensionsRouter.get(
             approvalVerified: project.approvalVerified,
             approvalVerifiedAt: project.approvalVerifiedAt,
             amenities: JSON.parse(project.amenitiesJson || "[]") as string[],
+            images: JSON.parse(project.imagesJson || "[]") as string[],
             minPricePaise: project.minPricePaise,
             maxPricePaise: project.maxPricePaise,
             configurations: project.configurations,
@@ -209,23 +142,9 @@ extensionsRouter.get(
 );
 
 /* ================= UNIT HOLD REQUESTS (EXPIRING, 1 ACTIVE PER UNIT) ================= */
-async function expireOverdueHolds() {
-  const overdue = await prisma.holdRequest.findMany({
-    where: { status: "APPROVED", expiresAt: { lte: new Date() } },
-  });
-  for (const h of overdue) {
-    await prisma.$transaction(async (tx) => {
-      await tx.holdRequest.update({ where: { id: h.id }, data: { status: "EXPIRED" } });
-      await tx.unit.updateMany({
-        where: { id: h.unitId, status: "RESERVED" },
-        data: { status: "AVAILABLE", version: { increment: 1 } },
-      });
-    });
-  }
-}
-
 extensionsRouter.post(
   "/public/holds",
+  rateLimit({ windowMs: 15 * 60_000, max: env.NODE_ENV === "test" ? 5000 : 10, standardHeaders: true, legacyHeaders: false }),
   asyncHandler(async (req, res) => {
     await expireOverdueHolds();
     const input = createHoldRequestSchema.parse(req.body);
@@ -256,33 +175,41 @@ extensionsRouter.post(
         status: "PENDING",
       },
     });
-    res.status(201).json({ hold });
+    await notifyOwner(null, `Unit hold requested: ${unit.number}`, input.requesterName, "/crm/holds");
+    res.status(201).json({ hold: { id: hold.id, status: hold.status } });
   })
 );
 
 extensionsRouter.get(
   "/holds",
   requireAuth,
+  requirePermission("holds.view"),
   asyncHandler(async (_req, res) => {
     await expireOverdueHolds();
-    const items = await prisma.holdRequest.findMany({
-      orderBy: { createdAt: "desc" },
-      take: 100,
+    const items = await prisma.holdRequest.findMany({ orderBy: { createdAt: "desc" }, take: 100 });
+    const units = await prisma.unit.findMany({
+      where: { id: { in: items.map((h) => h.unitId) } },
+      select: { id: true, number: true, config: true, project: { select: { name: true } } },
     });
-    res.json({ items });
+    res.json({ items: items.map((h) => ({ ...h, unit: units.find((u) => u.id === h.unitId) ?? null })) });
   })
 );
 
 extensionsRouter.patch(
   "/holds/:id",
   requireAuth,
-  requireRoles("ADMIN", "SUPER_ADMIN", "BUSINESS_OWNER", "MANAGER"),
+  requirePermission("holds.manage"),
   asyncHandler(async (req, res) => {
     await expireOverdueHolds();
     const input = reviewHoldRequestSchema.parse(req.body);
     const id = String(req.params.id);
     const hold = await prisma.holdRequest.findUnique({ where: { id } });
     if (!hold) throw new AppError(404, "HOLD_NOT_FOUND", "Hold request not found.");
+
+    const allowed: Record<string, string[]> = { PENDING: ["APPROVED", "REJECTED"], APPROVED: ["RELEASED"] };
+    if (!allowed[hold.status]?.includes(input.status)) {
+      throw new AppError(409, "HOLD_CLOSED", `This hold is already ${hold.status.toLowerCase()}.`);
+    }
 
     const updated = await prisma.$transaction(async (tx) => {
       const expiresAt =
@@ -299,11 +226,18 @@ extensionsRouter.patch(
         },
       });
       if (input.status === "APPROVED") {
-        await tx.unit.update({
-          where: { id: hold.unitId },
+        const reserved = await tx.unit.updateMany({
+          where: { id: hold.unitId, status: "AVAILABLE" },
           data: { status: "RESERVED", version: { increment: 1 } },
         });
-      } else if (["REJECTED", "RELEASED", "EXPIRED"].includes(input.status)) {
+        if (reserved.count === 0) throw new AppError(409, "UNIT_UNAVAILABLE", "This unit is no longer available.");
+        await tx.unitHistory.create({
+          data: { unitId: hold.unitId, fromStatus: "AVAILABLE", toStatus: "RESERVED", actorUserId: req.user!.id, note: `Hold for ${hold.requesterName}` },
+        });
+      } else if (input.status === "RELEASED") {
+        await tx.unitHistory.create({
+          data: { unitId: hold.unitId, fromStatus: "RESERVED", toStatus: "AVAILABLE", actorUserId: req.user!.id, note: "Hold released" },
+        });
         await tx.unit.updateMany({
           where: { id: hold.unitId, status: "RESERVED" },
           data: { status: "AVAILABLE", version: { increment: 1 } },
@@ -402,6 +336,19 @@ extensionsRouter.patch(
   })
 );
 
+/** Where the customer is going, in one shape for a property, a project or a place still to be agreed. */
+function visitedPlace({ listing: l, project: p }: { listing: (Listing & { location: Location | null }) | null; project: (Project & { location: Location }) | null }) {
+  if (l) {
+    return {
+      name: l.title, slug: l.slug, address: l.address || [l.location?.name, l.location?.city].filter(Boolean).join(", "), location: l.location?.name ?? "",
+      mapUrl: l.latitude !== null && l.longitude !== null ? `https://www.google.com/maps/search/?api=1&query=${l.latitude},${l.longitude}` : null,
+      latitude: l.latitude, longitude: l.longitude,
+    };
+  }
+  if (p) return { name: p.name, slug: p.slug, address: p.address, location: p.location.name, mapUrl: p.mapUrl, latitude: p.latitude, longitude: p.longitude };
+  return { name: "Your site visit", slug: null, address: "", location: "", mapUrl: null, latitude: null, longitude: null };
+}
+
 /* ================= PUBLIC VISIT PASS (NO SENSITIVE PII) ================= */
 extensionsRouter.get(
   "/public/visit-pass/:visitId",
@@ -410,6 +357,7 @@ extensionsRouter.get(
       where: { id: String(req.params.visitId) },
       include: {
         project: { include: { location: true } },
+        listing: { include: { location: true } },
         owner: { select: { name: true, phone: true } },
       },
     });
@@ -418,15 +366,7 @@ extensionsRouter.get(
       id: visit.id,
       status: visit.status,
       slotAt: visit.slotAt,
-      project: {
-        name: visit.project.name,
-        slug: visit.project.slug,
-        address: visit.project.address,
-        location: visit.project.location.name,
-        mapUrl: visit.project.mapUrl,
-        latitude: visit.project.latitude,
-        longitude: visit.project.longitude,
-      },
+      project: visitedPlace(visit),
       coordinator: visit.owner ? { name: visit.owner.name } : null,
     });
   })
@@ -436,7 +376,7 @@ extensionsRouter.get(
 extensionsRouter.get(
   "/dashboard/insights",
   requireAuth,
-  requireRoles("ADMIN", "SUPER_ADMIN", "BUSINESS_OWNER", "MANAGER", "MARKETING_MANAGER"),
+  requirePermission("dashboard.team", "dashboard.business", "campaigns.view"),
   asyncHandler(async (_req, res) => {
     const [
       leads,
@@ -453,7 +393,7 @@ extensionsRouter.get(
       }),
       prisma.followUp.count({ where: { status: "PENDING" } }),
       prisma.siteVisit.count(),
-      prisma.campaign.findMany({ orderBy: { createdAt: "desc" } }),
+      campaignMetrics(),
       prisma.conversation.count(),
       prisma.conversation.count({ where: { status: "HANDED_OFF" } }),
       prisma.call.count(),
@@ -461,26 +401,16 @@ extensionsRouter.get(
 
     const countStage = (stages: string[]) => leads.filter((l) => stages.includes(l.stage)).length;
 
-    const marketing = campaigns.map((c) => {
-      const matched = leads.filter(
-        (l) => (c.utmCampaign && l.campaign === c.utmCampaign) || l.source === c.channel
-      );
-      const qualified = matched.filter((l) =>
-        ["QUALIFIED", "VISIT_SCHEDULED", "VISIT_DONE", "NEGOTIATION", "CONVERTED"].includes(l.stage)
-      ).length;
-      const converted = matched.filter((l) => l.stage === "CONVERTED").length;
-      const spend = c.spendPaise || c.budgetPaise;
-      return {
-        id: c.id,
-        name: c.name,
-        channel: c.channel,
-        leadsCount: matched.length,
-        qualifiedRate: matched.length ? Math.round((qualified / matched.length) * 100) : null,
-        conversionRate: matched.length ? Math.round((converted / matched.length) * 100) : null,
-        spendPaise: spend > 0 ? spend : null,
-        cplPaise: spend > 0 && matched.length > 0 ? Math.round(spend / matched.length) : null,
-      };
-    });
+    const marketing = campaigns.map((c) => ({
+      id: c.id,
+      name: c.name,
+      channel: c.channel,
+      leadsCount: c.leadsCount,
+      qualifiedRate: c.qualifiedRate,
+      conversionRate: c.conversionRate,
+      spendPaise: c.spendPaise > 0 ? c.spendPaise : null,
+      cplPaise: c.costPerLeadPaise,
+    }));
 
     res.json({
       businessOverview: {
@@ -515,7 +445,7 @@ const adCopySchema = z.object({
 extensionsRouter.post(
   "/marketing/ad-copy",
   requireAuth,
-  requireRoles("ADMIN", "SUPER_ADMIN", "BUSINESS_OWNER", "MANAGER", "MARKETING_MANAGER"),
+  requirePermission("campaigns.manage"),
   asyncHandler(async (req, res) => {
     const input = adCopySchema.parse(req.body);
     const project = await prisma.project.findUnique({
@@ -526,11 +456,7 @@ extensionsRouter.post(
 
     const verifiedApproval = project.approvalVerified ? project.approvals : "";
     const priceRange = `${formatPriceInr(project.minPricePaise)} – ${formatPriceInr(project.maxPricePaise)}`;
-    const llm = createLlmAdapter({
-      apiKey: env.LLM_API_KEY,
-      baseUrl: env.LLM_BASE_URL,
-      model: env.LLM_MODEL,
-    });
+    const llm = getLlm();
 
     if (llm.isConfigured()) {
       try {

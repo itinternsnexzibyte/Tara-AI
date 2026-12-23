@@ -1,272 +1,311 @@
 import React, { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
-import { Plus, Upload } from "lucide-react";
-import { getLeadTemperature, LEAD_STAGES, LEAD_STAGE_LABELS } from "@tara/shared";
-import {
-  Badge,
-  Button,
-  Card,
-  Dialog,
-  EmptyState,
-  ErrorState,
-  Input,
-  Select,
-  Skeleton,
-  Table,
-  Textarea,
-} from "@tara/ui";
-import { apiFetch } from "../../lib/api.js";
+import { Copy, Download, Plus, Save, Trash2, Upload } from "lucide-react";
+import { getLeadTemperature, LEAD_SOURCES, LEAD_STAGE_LABELS, LEAD_STAGES, PROPERTY_TYPES, type LeadStage } from "@tara/shared";
+import { Badge, Button, Card, Dialog, EmptyState, Input, Select, Textarea } from "@tara/ui";
+import { DataTable, errorText, FormButtons, formValues, label, Notice, PageHeader, QueryView, useAction, useApi } from "../../components/CrmKit.js";
+import { OwnerSelect, ProjectSelect } from "../../components/pickers.js";
+import { useAuth } from "../../context/AuthContext.js";
+import { downloadFile } from "../../lib/api.js";
+import { ImportLeadsDialog } from "./ImportLeadsDialog.js";
 
 interface LeadRow {
   id: string;
   name: string;
   phone: string;
   source: string;
-  stage: string;
+  stage: LeadStage;
   score: number;
+  optedOut: boolean;
   preferredLocation: string | null;
   configuration: string | null;
   budgetText: string | null;
-  owner: { id: string; name: string } | null;
-  project: { id: string; name: string } | null;
+  owner: { name: string } | null;
+  project: { name: string } | null;
+}
+interface SavedView {
+  id: string;
+  name: string;
+  filtersJson: string;
 }
 
-export function LeadsPage() {
-  const qc = useQueryClient();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const [search, setSearch] = useState(searchParams.get("search") || "");
-  const stage = searchParams.get("stage") || "ALL";
-  const source = searchParams.get("source") || "ALL";
-  const projectId = searchParams.get("projectId") || "ALL";
-  const ownerId = searchParams.get("ownerId") || "ALL";
-  const from = searchParams.get("from") || "";
-  const to = searchParams.get("to") || "";
-  const temperature = searchParams.get("temperature") || "";
-
-  const [importOpen, setImportOpen] = useState(false);
-  const [csvText, setCsvText] = useState(
-    "name,phone,preferredLocation,configuration,budgetText\nHarish Reddy,9848099111,Narapally,3 BHK,₹82 lakh\nDeepa Iyer,9848099222,Ghatkesar,Open plot,₹28 lakh"
+function AddLeadDialog({ onClose }: { onClose: () => void }) {
+  const { run, pending, notice, fields } = useAction();
+  const { can } = useAuth();
+  const [consent, setConsent] = useState(false);
+  const [result, setResult] = useState<{ merged: boolean; lead: { id: string; name: string } } | null>(null);
+  if (result) {
+    return (
+      <Dialog open onClose={onClose} title={result.merged ? "Added to an existing lead" : "Lead added"}>
+        <p className="text-[14px] text-muted">
+          {result.merged
+            ? "This phone number already had a lead for the project, so the new details were added to it."
+            : "Follow-ups have been planned and an executive was assigned."}
+        </p>
+        <Link to={`/crm/leads/${result.lead.id}`} className="mt-4 inline-block font-bold text-burgundy hover:underline">
+          Open {result.lead.name}
+        </Link>
+      </Dialog>
+    );
+  }
+  return (
+    <Dialog open onClose={onClose} title="Add lead" maxWidthClass="max-w-2xl">
+      <form
+        className="space-y-4"
+        onSubmit={(e) => run({ method: "POST", path: "/api/leads", body: { ...formValues(e), consentGranted: consent }, then: (r) => setResult(r) })}
+      >
+        <Notice value={notice} />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Input label="Name" name="name" required minLength={2} error={fields.name} />
+          <Input label="Mobile number" name="phone" type="tel" required error={fields.phone} />
+          <Input label="Email" name="email" type="email" error={fields.email} />
+          <Select label="Source" name="source" defaultValue="MANUAL">
+            {LEAD_SOURCES.map((s) => (
+              <option key={s} value={s}>
+                {label(s)}
+              </option>
+            ))}
+          </Select>
+          <ProjectSelect name="projectId" />
+          <Input label="Preferred location" name="preferredLocation" />
+          <Select label="Property type" name="propertyType" defaultValue="">
+            <option value="">Not known</option>
+            {PROPERTY_TYPES.map((t) => (
+              <option key={t} value={t}>
+                {label(t)}
+              </option>
+            ))}
+          </Select>
+          <Input label="Configuration" name="configuration" placeholder="3 BHK" />
+          <Input label="Budget" name="budgetText" placeholder="₹60–80 lakh" />
+          <Input label="Purchase timeline" name="timeline" placeholder="Within 3 months" />
+          <Input label="Best time to contact" name="preferredContactTime" placeholder="After 6 pm" />
+          {can("leads.assign") && <OwnerSelect name="ownerId" blank="Assign automatically" />}
+        </div>
+        <Textarea label="Notes" name="notes" />
+        <CheckConsent checked={consent} onChange={setConsent} />
+        <FormButtons onCancel={onClose} pending={pending} submit="Add lead" />
+      </form>
+    </Dialog>
   );
-  const [importSummary, setImportSummary] = useState<string | null>(null);
+}
 
-  const setStage = (nextStage: string) => {
-    const next = new URLSearchParams(searchParams);
-    if (nextStage === "ALL") next.delete("stage");
-    else next.set("stage", nextStage);
-    setSearchParams(next, { replace: true });
+function CheckConsent({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label className="flex cursor-pointer items-start gap-2.5 text-[14px]">
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 h-4 w-4 accent-burgundy" />
+      <span>The customer agreed to be contacted by phone, WhatsApp, SMS and email. Without this, nobody can message or call them from the CRM.</span>
+    </label>
+  );
+}
+
+const FILTERS = ["search", "stage", "source", "temperature", "priority", "projectId", "ownerId", "campaignId", "from", "to", "archived"] as const;
+
+export function LeadsPage() {
+  const { can } = useAuth();
+  const [params, setParams] = useSearchParams();
+  const [dialog, setDialog] = useState<"add" | "import" | "view" | null>(null);
+  const page = Number(params.get("page")) || 1;
+  const get = (k: (typeof FILTERS)[number]) => params.get(k) ?? "";
+  const filters = new URLSearchParams(FILTERS.flatMap((k) => (get(k) && get(k) !== "ALL" ? [[k, get(k)]] : [])));
+  const active = [...filters.keys()].length > 0;
+
+  const query = useApi<{ items: LeadRow[]; pagination: { total: number; pages: number } }>(`/api/leads?${filters}&page=${page}&limit=25`);
+  const views = useApi<{ items: SavedView[] }>("/api/saved-views").data?.items ?? [];
+  const { run, pending, notice, setNotice } = useAction();
+
+  const set = (key: string, value: string) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    if (key !== "page") next.delete("page");
+    setParams(next, { replace: true });
   };
-
-  const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ["crm-leads", search, stage, source, projectId, ownerId, from, to, temperature],
-    queryFn: () => {
-      const p = new URLSearchParams({ limit: "50" });
-      if (search.trim()) p.set("search", search.trim());
-      if (stage !== "ALL") p.set("stage", stage);
-      if (source !== "ALL") p.set("source", source);
-      if (projectId !== "ALL") p.set("projectId", projectId);
-      if (ownerId !== "ALL") p.set("ownerId", ownerId);
-      if (from) p.set("from", from);
-      if (to) p.set("to", to);
-      if (temperature) p.set("temperature", temperature);
-      return apiFetch<{ items: LeadRow[]; pagination: { total: number } }>(`/api/leads?${p}`);
-    },
-  });
-
-  const importMutation = useMutation({
-    mutationFn: (mode: "preview" | "commit") => {
-      const lines = csvText.trim().split(/\r?\n/).filter(Boolean);
-      const rows = lines.slice(1).map((line) => {
-        const [name = "", phone = "", preferredLocation = "", configuration = "", budgetText = ""] =
-          line.split(",").map((s) => s.trim());
-        return { name, phone, preferredLocation, configuration, budgetText, source: "IMPORT" };
-      });
-      return apiFetch<{ mode: string; created: number; merged: number; invalid: number; results: unknown[] }>(
-        "/api/leads/import",
-        {
-          method: "POST",
-          body: JSON.stringify({ mode, rows }),
-        }
-      );
-    },
-    onSuccess: (res) => {
-      setImportSummary(
-        res.mode === "preview"
-          ? `Preview ready: ${res.results.length} rows parsed (${res.invalid} invalid). Click Commit import to save.`
-          : `Import complete: ${res.created} created, ${res.merged} merged duplicates, ${res.invalid} invalid.`
-      );
-      if (res.mode === "commit") {
-        qc.invalidateQueries({ queryKey: ["crm-leads"] });
-        qc.invalidateQueries({ queryKey: ["crm-overview"] });
-      }
-    },
-    onError: (err) => {
-      setImportSummary(err instanceof Error ? err.message : "Import failed.");
-    },
-  });
+  const exportAs = (format: "csv" | "xlsx") =>
+    downloadFile(`/api/reports/export?format=${format}&${filters}`, `leads.${format}`).catch((err) => setNotice({ ok: false, text: errorText(err) }));
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="font-display text-[30px] leading-[38px] font-semibold text-[#0A302C]">
-            Leads
-          </h1>
-          <p className="text-[14px] text-[#52635F]">
-            {data ? `${data.pagination.total} leads visible for your role` : "Loading leads..."}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            variant="secondary"
-            leftIcon={<Upload className="h-4 w-4" />}
-            onClick={() => {
-              setImportSummary(null);
-              setImportOpen(true);
-            }}
-          >
+      <PageHeader title="Leads" description={query.data ? `${query.data.pagination.total} leads visible for your role` : "Loading leads…"}>
+        {can("leads.merge") && (
+          <Link to="/crm/leads/duplicates" className="inline-flex h-11 items-center gap-2 rounded-control border border-line bg-white px-5 text-[14px] font-bold hover:bg-beige">
+            <Copy className="h-4 w-4" /> Duplicates
+          </Link>
+        )}
+        {can("leads.export") && (
+          <>
+            <Button variant="secondary" leftIcon={<Download className="h-4 w-4" />} onClick={() => void exportAs("xlsx")}>
+              Excel
+            </Button>
+            <Button variant="secondary" leftIcon={<Download className="h-4 w-4" />} onClick={() => void exportAs("csv")}>
+              CSV
+            </Button>
+          </>
+        )}
+        {can("leads.import") && (
+          <Button variant="secondary" leftIcon={<Upload className="h-4 w-4" />} onClick={() => setDialog("import")}>
             Import leads
           </Button>
-          <Link to="/crm">
-            <Button leftIcon={<Plus className="h-4 w-4" />}>Add lead</Button>
-          </Link>
+        )}
+        {can("leads.create") && (
+          <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => setDialog("add")}>
+            Add lead
+          </Button>
+        )}
+      </PageHeader>
+      <Notice value={notice} />
+
+      {views.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2" aria-label="Saved views">
+          {views.map((v) => (
+            <span key={v.id} className="inline-flex items-center rounded-full border border-line bg-white">
+              <button type="button" onClick={() => setParams(new URLSearchParams(JSON.parse(v.filtersJson) as Record<string, string>))} className="py-2 pl-4 pr-1 text-[13px] font-medium hover:underline">
+                {v.name}
+              </button>
+              <button
+                type="button"
+                aria-label={`Delete view ${v.name}`}
+                onClick={() => run({ method: "DELETE", path: `/api/saved-views/${v.id}`, done: "View deleted." })}
+                className="flex h-9 w-9 items-center justify-center rounded-full text-muted hover:text-danger"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
+            </span>
+          ))}
         </div>
-      </div>
+      )}
 
       <Card padding="sm">
-        <div className="grid gap-3 sm:grid-cols-3">
-          <Input
-            placeholder="Search by name, phone, location..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            aria-label="Search leads"
-          />
-          <Select
-            value={stage}
-            onChange={(e) => setStage(e.target.value)}
-            aria-label="Filter by stage"
-          >
-            <option value="ALL">All stages</option>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Input label="Search" placeholder="Name, phone, location" value={get("search")} onChange={(e) => set("search", e.target.value)} />
+          <Select label="Stage" value={get("stage")} onChange={(e) => set("stage", e.target.value)}>
+            <option value="">All stages</option>
             {LEAD_STAGES.map((s) => (
               <option key={s} value={s}>
                 {LEAD_STAGE_LABELS[s]}
               </option>
             ))}
           </Select>
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setSearch("");
-              setStage("ALL");
-            }}
-          >
-            Clear filters
+          <Select label="Source" value={get("source")} onChange={(e) => set("source", e.target.value)}>
+            <option value="">All sources</option>
+            {LEAD_SOURCES.map((s) => (
+              <option key={s} value={s}>
+                {label(s)}
+              </option>
+            ))}
+          </Select>
+          <Select label="Temperature" value={get("temperature")} onChange={(e) => set("temperature", e.target.value)}>
+            <option value="">All</option>
+            {["Hot", "Warm", "Cold"].map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </Select>
+          <ProjectSelect blank="All projects" value={get("projectId")} onChange={(e) => set("projectId", e.target.value)} />
+          <OwnerSelect blank="All owners" value={get("ownerId")} onChange={(e) => set("ownerId", e.target.value)} />
+          <Input label="Created from" type="date" value={get("from")} onChange={(e) => set("from", e.target.value)} />
+          <Input label="Created to" type="date" value={get("to")} onChange={(e) => set("to", e.target.value)} />
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button size="sm" variant="secondary" aria-pressed={get("archived") === "true"} onClick={() => set("archived", get("archived") === "true" ? "" : "true")}>
+            {get("archived") === "true" ? "Show active leads" : "Show archived"}
           </Button>
+          {active && (
+            <>
+              <Button size="sm" variant="secondary" onClick={() => setParams({})}>
+                Clear filters
+              </Button>
+              <Button size="sm" variant="secondary" leftIcon={<Save className="h-3.5 w-3.5" />} onClick={() => setDialog("view")}>
+                Save view
+              </Button>
+            </>
+          )}
         </div>
       </Card>
 
-      {isLoading ? (
-        <Skeleton className="h-64" />
-      ) : error ? (
-        <ErrorState message="Could not load leads." onRetry={() => refetch()} />
-      ) : !data?.items.length ? (
-        <EmptyState
-          title="No leads match your filters"
-          description="Try clearing your search or adding a new lead."
-          actionLabel="Clear filters"
-          onAction={() => {
-            setSearch("");
-            setStage("ALL");
-          }}
-        />
-      ) : (
-        <Table>
-          <thead className="bg-[#F6F7F4] text-[13px] font-semibold text-[#52635F]">
-            <tr>
-              <th className="px-4 py-3">Lead</th>
-              <th className="px-4 py-3">Requirements</th>
-              <th className="px-4 py-3">Stage</th>
-              <th className="px-4 py-3">Score</th>
-              <th className="px-4 py-3">Source</th>
-              <th className="px-4 py-3">Owner</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[#D5DDD9]">
-            {data.items.map((lead) => {
-              const temp = getLeadTemperature(lead.score);
-              return (
-                <tr key={lead.id} className="hover:bg-[#F6F7F4]/60">
-                  <td className="px-4 py-3">
-                    <Link
-                      to={`/crm/leads/${lead.id}`}
-                      className="font-bold text-[#0A302C] hover:text-[#0F4C45] hover:underline"
-                    >
-                      {lead.name}
-                    </Link>
-                    <p className="text-[12px] text-[#52635F]">{lead.phone}</p>
-                  </td>
-                  <td className="px-4 py-3 text-[#17211F]">
-                    {lead.configuration || "—"} • {lead.budgetText || "Budget TBD"}
-                    <p className="text-[12px] text-[#52635F]">
-                      {lead.preferredLocation || lead.project?.name || "Hyderabad"}
-                    </p>
-                  </td>
-                  <td className="px-4 py-3">
-                    <Badge tone="teal">
-                      {LEAD_STAGE_LABELS[lead.stage as keyof typeof LEAD_STAGE_LABELS] ?? lead.stage}
-                    </Badge>
-                  </td>
-                  <td className="px-4 py-3">
-                    <Badge tone={temp === "Hot" ? "hot" : temp === "Warm" ? "warm" : "cold"}>
-                      {temp} ({lead.score})
-                    </Badge>
-                  </td>
-                  <td className="px-4 py-3 text-[13px] text-[#52635F]">{lead.source}</td>
-                  <td className="px-4 py-3 text-[13px] text-[#17211F]">
-                    {lead.owner?.name || "Unassigned"}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </Table>
-      )}
+      <QueryView query={query}>
+        {({ items, pagination }) =>
+          items.length === 0 ? (
+            <EmptyState
+              title={active ? "No leads match your filters" : "No leads yet"}
+              description={active ? "Clear the filters to see all your leads." : "Leads arrive from the website, ads and WhatsApp, or you can add one here."}
+              {...(active ? { actionLabel: "Clear filters", onAction: () => setParams({}) } : {})}
+            />
+          ) : (
+            <>
+              <DataTable head={["Lead", "Requirements", "Stage", "Score", "Source", "Owner"]}>
+                {items.map((lead) => {
+                  const temp = getLeadTemperature(lead.score);
+                  return (
+                    <tr key={lead.id} className="hover:bg-ivory/60">
+                      <td>
+                        <Link to={`/crm/leads/${lead.id}`} className="font-bold text-ink hover:underline">
+                          {lead.name}
+                        </Link>
+                        <p className="text-[12px] text-muted">
+                          {lead.phone}
+                          {lead.optedOut && " • Opted out"}
+                        </p>
+                      </td>
+                      <td>
+                        {lead.configuration || "Type not shared"} • {lead.budgetText || "Budget not shared"}
+                        <p className="text-[12px] text-muted">{lead.project?.name || lead.preferredLocation || "Location not shared"}</p>
+                      </td>
+                      <td>
+                        <Badge tone="teal">{LEAD_STAGE_LABELS[lead.stage]}</Badge>
+                      </td>
+                      <td>
+                        <Badge tone={temp === "Hot" ? "hot" : temp === "Warm" ? "warm" : "cold"}>
+                          {temp} ({lead.score})
+                        </Badge>
+                      </td>
+                      <td className="text-[13px] text-muted">{label(lead.source)}</td>
+                      <td className="text-[13px]">{lead.owner?.name || "Unassigned"}</td>
+                    </tr>
+                  );
+                })}
+              </DataTable>
+              {pagination.pages > 1 && <Pager page={page} pages={pagination.pages} onPage={(p) => set("page", String(p))} />}
+            </>
+          )
+        }
+      </QueryView>
 
-      <Dialog
-        open={importOpen}
-        onClose={() => setImportOpen(false)}
-        title="Import leads (CSV)"
-        description="Preview validates phone numbers and detects duplicate merges before committing."
-      >
-        <div className="space-y-4">
-          <Textarea
-            label="CSV rows (name,phone,preferredLocation,configuration,budgetText)"
-            value={csvText}
-            onChange={(e) => setCsvText(e.target.value)}
-            className="font-mono text-[13px]"
-          />
-          {importSummary && (
-            <div className="rounded-[8px] bg-[#DDE8E2]/70 px-3.5 py-2.5 text-[14px] text-[#0A302C]">
-              {importSummary}
-            </div>
-          )}
-          <div className="flex justify-end gap-2">
-            <Button
-              variant="secondary"
-              loading={importMutation.isPending}
-              onClick={() => importMutation.mutate("preview")}
-            >
-              Preview
-            </Button>
-            <Button
-              loading={importMutation.isPending}
-              onClick={() => importMutation.mutate("commit")}
-            >
-              Commit import
-            </Button>
-          </div>
-        </div>
+      {dialog === "add" && <AddLeadDialog onClose={() => setDialog(null)} />}
+      {dialog === "import" && <ImportLeadsDialog onClose={() => setDialog(null)} />}
+      <Dialog open={dialog === "view"} onClose={() => setDialog(null)} title="Save this view" description="Only you see your saved views.">
+        <form
+          onSubmit={(e) =>
+            run({
+              method: "POST",
+              path: "/api/saved-views",
+              body: { ...formValues(e), filtersJson: JSON.stringify(Object.fromEntries(filters)) },
+              done: "View saved.",
+              then: () => setDialog(null),
+            })
+          }
+        >
+          <Input label="Name" name="name" required minLength={2} maxLength={80} placeholder="Hot leads in Narapally" />
+          <FormButtons onCancel={() => setDialog(null)} pending={pending} submit="Save view" />
+        </form>
       </Dialog>
     </div>
+  );
+}
+
+export function Pager({ page, pages, onPage }: { page: number; pages: number; onPage: (page: number) => void }) {
+  return (
+    <nav aria-label="Pages" className="flex items-center justify-between gap-3">
+      <Button size="sm" variant="secondary" disabled={page <= 1} onClick={() => onPage(page - 1)}>
+        Previous
+      </Button>
+      <span className="text-[13px] text-muted">
+        Page {page} of {pages}
+      </span>
+      <Button size="sm" variant="secondary" disabled={page >= pages} onClick={() => onPage(page + 1)}>
+        Next
+      </Button>
+    </nav>
   );
 }

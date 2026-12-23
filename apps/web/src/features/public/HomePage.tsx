@@ -1,292 +1,243 @@
-import React, { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import React, { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, CheckCircle2, MessageSquare, ShieldCheck } from "lucide-react";
-import { formatPriceInr } from "@tara/shared";
-import {
-  Badge,
-  Button,
-  Card,
-  ErrorState,
-  PropertyIllustration,
-  Skeleton,
-  type HeroTheme,
-} from "@tara/ui";
-import { SeoHead } from "../../components/SeoHead.js";
-import { apiFetch } from "../../lib/api.js";
+import { Pause, Play, SlidersHorizontal } from "lucide-react";
+import { organisationLd, PAGE_SEO } from "@tara/shared";
+import { Button, cn, photoSources } from "@tara/ui";
+import { Ready } from "../../components/Ready.js";
+import { SeoHead, siteOrigin } from "../../components/SeoHead.js";
+import { useBrowse } from "../../lib/catalogue.js";
+import { page } from "../../lib/page.js";
+import { TYPE_NAMES, useFacets } from "../../lib/listings.js";
 
-interface ProjectSummary {
-  id: string;
-  slug: string;
-  name: string;
-  location: { name: string; city: string };
-  propertyType: string;
-  status: string;
-  approvals: string;
-  minPricePaise: number;
-  configurations: string;
-  heroTheme: HeroTheme;
+export const HomeSections = page(() => import("./HomeSections.js").then((m) => m.default));
+
+const SLIDES = ["lakeview", "courtyard", "orchard"].map((n) => `/images/projects/${n}.jpg`);
+const SLIDE_MS = 8000;
+
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)");
+const onCalmChange = (tell: () => void) => {
+  const query = calm();
+  query.addEventListener("change", tell);
+  return () => query.removeEventListener("change", tell);
+};
+
+/** Three photographs that slowly change. Only the first loads with the page. */
+function HeroPhotos() {
+  const [current, setCurrent] = useState(0);
+  const [started, setStarted] = useState(1);
+  const wantsCalm = useSyncExternalStore(onCalmChange, () => calm().matches, () => false);
+  const [chosen, setChosen] = useState<boolean | null>(null);
+  const playing = chosen ?? !wantsCalm;
+
+  useEffect(() => {
+    if (!playing) return;
+    const timer = setInterval(() => setCurrent((c) => (c + 1) % SLIDES.length), SLIDE_MS);
+    // Fetch the other photographs shortly before the first change
+    const warm = setTimeout(() => setStarted(SLIDES.length), SLIDE_MS / 2);
+    return () => {
+      clearInterval(timer);
+      clearTimeout(warm);
+    };
+  }, [playing]);
+
+  return (
+    <>
+      {SLIDES.slice(0, started).map((src, i) => {
+        const set = photoSources(src)!;
+        return (
+          <picture key={src} className="contents">
+            <source type="image/avif" srcSet={set.avif} sizes="100vw" />
+            <img
+              src={src}
+              srcSet={set.main}
+              sizes="100vw"
+              width={1344}
+              height={756}
+              alt=""
+              fetchPriority={i === 0 ? "high" : "low"}
+              className={cn("absolute inset-0 h-full w-full object-cover transition-opacity duration-[1800ms]", i === 0 && "hero-reveal", i === current ? "opacity-100" : "opacity-0")}
+            />
+          </picture>
+        );
+      })}
+      {/* Darkens only where the header and text sit */}
+      <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,rgba(42,13,21,0.7)_0%,rgba(42,13,21,0.3)_18%,rgba(42,13,21,0.62)_42%,rgba(42,13,21,0.92)_100%)] lg:bg-[linear-gradient(180deg,rgba(42,13,21,0.6)_0%,rgba(42,13,21,0)_28%,rgba(42,13,21,0)_60%,rgba(42,13,21,0.8)_100%),linear-gradient(90deg,rgba(42,13,21,0.78)_0%,rgba(42,13,21,0.45)_36%,rgba(42,13,21,0)_62%)]" />
+      <button
+        type="button"
+        onClick={() => setChosen(!playing)}
+        aria-label={playing ? "Pause the changing photographs" : "Play the changing photographs"}
+        className="absolute bottom-[76px] right-4 z-10 flex h-11 w-11 items-center justify-center text-white/80 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold sm:right-8 lg:bottom-auto lg:top-[92px]"
+      >
+        {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+      </button>
+    </>
+  );
 }
 
-export function HomePage() {
+const field = "h-12 w-full rounded-control border border-line bg-white px-3 text-[15px] font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus";
+
+function Field({ id, label, children }: { id: string; label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1.5 block text-[13px] font-medium text-muted">
+        {label}
+      </label>
+      {children}
+    </div>
+  );
+}
+
+const BUDGETS = [["500000000", "Up to ₹50 lakh"], ["1000000000", "Up to ₹1 crore"], ["2000000000", "Up to ₹2 crore"], ["5000000000", "Up to ₹5 crore"], ["10000000000", "Up to ₹10 crore"]] as const;
+const RENTS = [["2000000", "Up to ₹20,000 a month"], ["5000000", "Up to ₹50,000 a month"], ["10000000", "Up to ₹1 lakh a month"]] as const;
+
+function SearchPanel() {
   const navigate = useNavigate();
-  const [location, setLocation] = useState("ALL");
-  const [propertyType, setPropertyType] = useState("ALL");
-  const [budget, setBudget] = useState("");
+  const browse = useBrowse();
+  const facets = useFacets().data;
+  const [purpose, setPurpose] = useState("SALE");
+  const rent = purpose === "RENT";
+  const [more, setMore] = useState(false);
 
-  const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ["public-projects-home"],
-    queryFn: () =>
-      apiFetch<{ items: ProjectSummary[]; locations: Array<{ id: string; name: string }> }>(
-        "/api/projects"
-      ),
-  });
-
-  function handleSearch(e: React.FormEvent) {
+  function search(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const params = new URLSearchParams();
-    if (location !== "ALL") params.set("location", location);
-    if (propertyType !== "ALL") params.set("propertyType", propertyType);
-    if (budget) params.set("maxBudgetPaise", budget);
-    navigate(`/projects?${params.toString()}`);
+    for (const [name, value] of new FormData(e.currentTarget)) if (String(value).trim()) params.set(name, String(value).trim());
+    // Until individual properties are listed, search the projects, which know fewer filters
+    if (!browse.hasListings) {
+      const old = { propertyType: "propertyType", location: "location", maxPricePaise: "maxBudgetPaise", q: "search" };
+      const renamed = new URLSearchParams();
+      for (const [from, to] of Object.entries(old)) if (params.get(from)) renamed.set(to, params.get(from)!);
+      if (params.get("possession")) renamed.set("status", params.get("possession") === "READY" ? "READY" : "ONGOING");
+      return navigate(`/projects${renamed.size ? `?${renamed}` : ""}`);
+    }
+    navigate(`/properties${params.size ? `?${params}` : ""}`);
   }
 
   return (
-    <div>
-      <SeoHead
-        title="Hyderabad Homes, Plots & Villas"
-        description="Explore residential plots, apartments, and villas across Hyderabad corridors with live pricing and admin-verified documentation."
-      />
-      {/* Animated Dark-Mode SaaS Hero */}
-      <section className="relative tara-saas-hero text-white border-b border-[#3D3D47]/70">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 tara-grid-bg opacity-65" />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-16 right-[10%] h-72 w-72 rounded-full bg-[#4169E1]/20 blur-3xl tara-aurora"
-        />
-
-        <div className="relative mx-auto max-w-[1280px] px-4 pt-12 pb-12 sm:px-6 lg:px-8">
-          <div className="grid items-center gap-8 lg:grid-cols-12">
-            <div className="lg:col-span-6 space-y-6">
-              <div className="tara-fade-up inline-flex items-center gap-2 rounded-full border border-[#3D3D47] bg-[#18181F] px-3.5 py-1 text-[13px] font-semibold text-[#D0D1DB]">
-                <span className="h-2 w-2 rounded-full bg-[#4169E1] animate-pulse" />
-                Live Hyderabad Property Inventory
-              </div>
-
-              <h1 className="tara-fade-up tara-delay-1 font-display text-[34px] leading-[42px] sm:text-[48px] sm:leading-[56px] font-semibold tracking-[-0.02em] text-white">
-                Find a home you can{" "}
-                <span className="tara-text-gradient">walk through</span> this weekend.
-              </h1>
-
-              <p className="tara-fade-up tara-delay-2 max-w-lg text-[16px] leading-[26px] text-[#D0D1DB]">
-                Plots, apartments, and villas across Hyderabad growth corridors, with
-                guided site visits arranged in English or Telugu.
-              </p>
-
-              <div className="tara-fade-up tara-delay-3 flex flex-wrap items-center gap-3 pt-1">
-                <Button size="lg" onClick={() => navigate("/projects")}>
-                  View projects
-                </Button>
-                <Button
-                  size="lg"
-                  variant="secondary"
-                  className="bg-[#18181F] text-[#E6E6E6] border-[#3D3D47] hover:bg-[#252530] hover:text-white"
-                  onClick={() => window.dispatchEvent(new CustomEvent("tara:open-chat"))}
-                >
-                  Talk to Tara
-                </Button>
-              </div>
-            </div>
-
-            <div className="lg:col-span-6 tara-fade-up tara-delay-2">
-              <div className="tara-float overflow-hidden rounded-[16px] border border-[#3D3D47] bg-[#18181F] aspect-[16/10] shadow-[0_28px_64px_-16px_rgba(0,0,0,0.6)]">
-                <PropertyIllustration theme="lakeview" />
-              </div>
-            </div>
-          </div>
-
-          {/* Floating Light Neutral Search Bar */}
-          <form
-            onSubmit={handleSearch}
-            className="tara-fade-up tara-delay-3 relative z-10 mt-10 mx-auto max-w-5xl rounded-[14px] border border-[#D0D1DB] bg-white p-5 sm:p-6 text-[#101014]"
-            style={{ boxShadow: "var(--tara-shadow-popover)" }}
-          >
-            <div className="grid gap-4 sm:grid-cols-4 sm:items-end">
-              <div>
-                <label
-                  htmlFor="hero-location"
-                  className="block text-[12px] font-medium text-[#52635F] mb-1"
-                >
-                  Location
-                </label>
-                <select
-                  id="hero-location"
-                  value={location}
-                  onChange={(e) => setLocation(e.target.value)}
-                  className="h-11 w-full rounded-[8px] border border-[#D5DDD9] bg-white px-3 text-[15px] font-bold text-[#17211F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8863B]"
-                >
-                  <option value="ALL">All Hyderabad areas</option>
-                  {data?.locations.map((loc) => (
-                    <option key={loc.id} value={loc.name}>
-                      {loc.name}
+    <section aria-label="Property search" className="relative z-10 mx-auto -mt-14 max-w-[1440px] px-4 sm:px-8">
+      <form onSubmit={search} className="border-t-2 border-gold bg-white p-5 text-ink sm:p-7" style={{ boxShadow: "var(--tara-shadow-popover)" }}>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto] lg:items-end">
+          <Field id="hero-location" label="Location">
+            <select id="hero-location" name="location" className={field}>
+              <option value="">All Hyderabad areas</option>
+              {browse.areas.map((l) => (
+                <option key={l} value={l}>
+                  {l}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field id="hero-type" label="Property type">
+            <select id="hero-type" name="propertyType" className={field}>
+              <option value="">All types</option>
+              {browse.types.map((t) => (
+                <option key={t} value={t}>
+                  {TYPE_NAMES[t] ?? t}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field id="hero-budget" label="Budget">
+            <select key={purpose} id="hero-budget" name="maxPricePaise" className={field}>
+              <option value="">Any budget</option>
+              {(rent ? RENTS : BUDGETS).map(([value, text]) => (
+                <option key={value} value={value}>
+                  {text}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Button type="submit" size="lg" className="h-12 w-full self-end lg:w-[220px]">
+            Search Properties
+          </Button>
+        </div>
+        <button
+          type="button"
+          aria-expanded={more}
+          aria-controls="more-options"
+          onClick={() => setMore((m) => !m)}
+          className="mt-3 inline-flex min-h-11 items-center gap-2 text-[14px] font-semibold text-burgundy hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        >
+          <SlidersHorizontal className="h-4 w-4" aria-hidden="true" /> {more ? "Fewer options" : "More options"}
+        </button>
+        {more && (
+          <div id="more-options" className="site-menu-in mt-2 grid gap-4 border-t border-line pt-5 sm:grid-cols-2 lg:grid-cols-4">
+            {browse.hasRentals && (
+              <Field id="hero-purpose" label="Buy or rent">
+                <select id="hero-purpose" name="purpose" value={purpose} onChange={(e) => setPurpose(e.target.value)} className={field}>
+                  <option value="SALE">Buy</option>
+                  <option value="RENT">Rent</option>
+                </select>
+              </Field>
+            )}
+            {facets && facets.bedrooms.length > 0 && (
+              <Field id="hero-bedrooms" label="Bedrooms">
+                <select id="hero-bedrooms" name="bedrooms" className={field}>
+                  <option value="">Any number</option>
+                  {[1, 2, 3, 4].map((n) => (
+                    <option key={n} value={n}>
+                      {n} or more
                     </option>
                   ))}
                 </select>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="hero-type"
-                  className="block text-[12px] font-medium text-[#52635F] mb-1"
-                >
-                  Property type
-                </label>
-                <select
-                  id="hero-type"
-                  value={propertyType}
-                  onChange={(e) => setPropertyType(e.target.value)}
-                  className="h-11 w-full rounded-[8px] border border-[#D5DDD9] bg-white px-3 text-[15px] font-bold text-[#17211F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8863B]"
-                >
-                  <option value="ALL">All types</option>
-                  <option value="APARTMENT">2 &amp; 3 BHK apartment</option>
-                  <option value="PLOT">Open plot</option>
-                  <option value="VILLA">4 BHK villa</option>
-                </select>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="hero-budget"
-                  className="block text-[12px] font-medium text-[#52635F] mb-1"
-                >
-                  Budget
-                </label>
-                <select
-                  id="hero-budget"
-                  value={budget}
-                  onChange={(e) => setBudget(e.target.value)}
-                  className="h-11 w-full rounded-[8px] border border-[#D5DDD9] bg-white px-3 text-[15px] font-bold text-[#17211F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8863B]"
-                >
-                  <option value="">Any budget</option>
-                  <option value="400000000">Up to ₹40 lakh</option>
-                  <option value="800000000">Up to ₹80 lakh</option>
-                  <option value="1800000000">Up to ₹1.8 crore</option>
-                </select>
-              </div>
-
-              <Button type="submit" variant="accent" size="md" className="w-full">
-                Search
-              </Button>
-            </div>
-          </form>
-        </div>
-      </section>
-
-      {/* Featured projects strip with smooth hover elevation */}
-      <section className="mx-auto max-w-[1280px] px-4 py-12 sm:px-6 lg:px-8">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
-          <div>
-            <h2 className="font-display text-[30px] leading-[38px] font-semibold text-[#0A302C]">
-              Featured projects
-            </h2>
-            <p className="mt-1 text-[15px] text-[#52635F]">
-              Live pricing and availability directly from our real-time inventory database.
-            </p>
-          </div>
-          <Link
-            to="/projects"
-            className="inline-flex items-center gap-1.5 text-[14px] font-bold text-[#0F4C45] hover:text-[#0A302C]"
-          >
-            View all {data?.items.length ?? ""} projects <ArrowRight className="h-4 w-4" />
-          </Link>
-        </div>
-
-        {isLoading ? (
-          <div className="grid gap-6 md:grid-cols-3">
-            {[1, 2, 3].map((i) => (
-              <Card key={i} padding="none" className="overflow-hidden">
-                <Skeleton className="h-48 w-full rounded-none" />
-                <div className="p-5 space-y-3">
-                  <Skeleton className="h-6 w-2/3" />
-                  <Skeleton className="h-4 w-1/2" />
-                </div>
-              </Card>
-            ))}
-          </div>
-        ) : error ? (
-          <ErrorState message="Could not load featured projects." onRetry={() => refetch()} />
-        ) : (
-          <div className="grid gap-6 md:grid-cols-3">
-            {data?.items.slice(0, 6).map((project) => (
-              <Link
-                key={project.id}
-                to={`/projects/${project.slug}`}
-                className="group block rounded-[14px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8863B]"
-              >
-                <Card padding="none" className="tara-card-hover overflow-hidden">
-                  <div className="aspect-[16/10] overflow-hidden">
-                    <PropertyIllustration
-                      theme={project.heroTheme}
-                      className="w-full h-full transition-transform duration-500 ease-out group-hover:scale-[1.04]"
-                    />
-                  </div>
-                  <div className="p-5">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <h3 className="text-[18px] font-bold text-[#0A302C] group-hover:text-[#0F4C45]">
-                          {project.name}
-                        </h3>
-                        <p className="text-[14px] text-[#52635F]">
-                          {project.location.name} • {project.configurations}
-                        </p>
-                      </div>
-                      <Badge tone="teal">{project.status}</Badge>
-                    </div>
-                    <div className="mt-4 flex items-center justify-between border-t border-[#D5DDD9] pt-4">
-                      <span className="text-[16px] font-bold text-[#0A302C]">
-                        From {formatPriceInr(project.minPricePaise)}
-                      </span>
-                      <span className="text-[14px] font-bold text-[#0F4C45] transition-transform duration-150 group-hover:translate-x-1">
-                        Details →
-                      </span>
-                    </div>
-                  </div>
-                </Card>
-              </Link>
-            ))}
+              </Field>
+            )}
+            <Field id="hero-status" label="Status">
+              <select id="hero-status" name="possession" className={field}>
+                <option value="">Any status</option>
+                <option value="READY">Ready to move</option>
+                <option value="UNDER_CONSTRUCTION">Under construction</option>
+              </select>
+            </Field>
+            <Field id="hero-keyword" label="Name or reference">
+              <input id="hero-keyword" name="q" type="text" maxLength={100} placeholder="For example, garden" className={cn(field, "placeholder:font-normal placeholder:text-muted")} />
+            </Field>
           </div>
         )}
-      </section>
+      </form>
+    </section>
+  );
+}
 
-      {/* Calm trust pillars */}
-      <section className="mx-auto max-w-[1280px] px-4 py-8 sm:px-6 lg:px-8">
-        <div className="grid gap-6 md:grid-cols-3">
-          <Card className="tara-card-hover">
-            <ShieldCheck className="h-6 w-6 text-[#0F4C45]" />
-            <h3 className="mt-4 text-[18px] font-bold text-[#0A302C]">Admin-verified documentation</h3>
-            <p className="mt-2 text-[14px] leading-6 text-[#52635F]">
-              Approval numbers and verification dates are shown only when verified by an admin.
-              Tara never invents prices, availability, or regulatory claims.
+export function HomePage() {
+  const browse = useBrowse();
+  return (
+    <div>
+      <SeoHead {...PAGE_SEO["/"]} path="/" jsonLd={[organisationLd(siteOrigin())]} />
+      <section className="relative flex h-[calc(100svh-150px)] max-h-[900px] min-h-[680px] items-end overflow-hidden bg-night text-white lg:min-h-[600px]">
+        <HeroPhotos />
+        <div className="relative mx-auto w-full max-w-[1440px] px-4 pb-28 sm:px-8">
+          <p className="tara-fade-up text-[11px] font-semibold tracking-[0.06em] text-white sm:text-[13px] sm:tracking-[0.12em]">DISCOVER EXCEPTIONAL REAL ESTATE IN HYDERABAD</p>
+          <h1 className="tara-fade-up tara-delay-1 mt-4 max-w-[13ch] text-balance font-display text-[50px] font-medium leading-[50px] tracking-[-0.02em] sm:text-[76px] sm:leading-[74px] lg:text-[92px] lg:leading-[86px]">
+            Find a Place That Defines Your Lifestyle.
+          </h1>
+          <div className="tara-fade-up tara-delay-2 mt-6 flex flex-col gap-7 lg:flex-row lg:items-end lg:justify-between">
+            <p className="max-w-xl text-[16px] leading-7 text-white/90 sm:text-[17px]">
+              Discover exceptional homes, premium residences, commercial spaces and investment opportunities across Hyderabad&apos;s most sought-after locations.
             </p>
-          </Card>
-          <Card className="tara-card-hover">
-            <MessageSquare className="h-6 w-6 text-[#0F4C45]" />
-            <h3 className="mt-4 text-[18px] font-bold text-[#0A302C]">English &amp; Telugu support</h3>
-            <p className="mt-2 text-[14px] leading-6 text-[#52635F]">
-              Ask Tara about live flat availability, plot sizes, or weekend site visits in English
-              or Telugu anytime.
-            </p>
-          </Card>
-          <Card className="tara-card-hover">
-            <CheckCircle2 className="h-6 w-6 text-[#0F4C45]" />
-            <h3 className="mt-4 text-[18px] font-bold text-[#0A302C]">Consent-first follow-ups</h3>
-            <p className="mt-2 text-[14px] leading-6 text-[#52635F]">
-              No spam calls. We record explicit consent before outreach and honour opt-out requests
-              immediately.
-            </p>
-          </Card>
+            <div className="flex flex-wrap items-center gap-3">
+              <Link to={browse.hasListings ? "/properties" : "/projects"} className="inline-flex h-[52px] items-center bg-gold px-6 text-[15px] font-semibold text-ink transition-colors hover:bg-beige focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+                Explore Properties
+              </Link>
+              <Link
+                to="/submit-your-property"
+                className="inline-flex h-[52px] items-center border border-white/70 px-6 text-[15px] font-semibold transition-colors hover:bg-white hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+              >
+                List Your Property
+              </Link>
+              <span aria-hidden="true" className="ml-4 hidden h-14 w-px overflow-hidden bg-white/25 lg:block">
+                <span className="scroll-cue block h-full w-px bg-gold" />
+              </span>
+            </div>
+          </div>
         </div>
       </section>
+      <SearchPanel />
+      {/* Holds the space, so the footer does not jump when the rest arrives */}
+      <Suspense fallback={<div className="min-h-[3000px]" />}>
+        <HomeSections />
+        <Ready />
+      </Suspense>
     </div>
   );
 }

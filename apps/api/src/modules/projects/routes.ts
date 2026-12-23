@@ -6,8 +6,9 @@ import {
   updateProjectSchema,
   updateUnitSchema,
 } from "@tara/shared";
-import { requireAuth, requireRoles } from "../../middleware/auth.js";
+import { optionalStaff, requireAuth } from "../../middleware/auth.js";
 import { asyncHandler } from "../../middleware/error.js";
+import { requirePermission } from "../access/permissions.js";
 import {
   createProject,
   createUnit,
@@ -33,7 +34,7 @@ projectsRouter.get(
       }),
       prisma.unit.findMany({ select: { status: true, pricePaise: true, projectId: true } }),
       prisma.lead.count(),
-      prisma.siteVisit.count({ where: { status: { in: ["REQUESTED", "SCHEDULED", "CONFIRMED"] } } }),
+      prisma.siteVisit.count({ where: { status: { in: ["REQUESTED", "SCHEDULED", "CONFIRMED", "RESCHEDULED"] } } }),
     ]);
 
     const availableUnits = units.filter((u) => u.status === "AVAILABLE");
@@ -68,11 +69,13 @@ projectsRouter.get(
 
 projectsRouter.get(
   "/projects",
+  optionalStaff,
   asyncHandler(async (req, res) => {
     const maxBudget = req.query.maxBudgetPaise
       ? Number(req.query.maxBudgetPaise)
       : undefined;
     const data = await listProjects({
+      staff: Boolean(req.user),
       location: req.query.location as string | undefined,
       propertyType: req.query.propertyType as string | undefined,
       status: req.query.status as string | undefined,
@@ -85,8 +88,9 @@ projectsRouter.get(
 
 projectsRouter.get(
   "/projects/:slugOrId",
+  optionalStaff,
   asyncHandler(async (req, res) => {
-    const project = await getProjectBySlugOrId(String(req.params.slugOrId));
+    const project = await getProjectBySlugOrId(String(req.params.slugOrId), Boolean(req.user));
     res.json({ project });
   })
 );
@@ -94,7 +98,7 @@ projectsRouter.get(
 projectsRouter.post(
   "/projects",
   requireAuth,
-  requireRoles("ADMIN", "MANAGER"),
+  requirePermission("projects.manage"),
   asyncHandler(async (req, res) => {
     const input = createProjectSchema.parse(req.body);
     const project = await createProject(input, req.user!.id);
@@ -105,7 +109,7 @@ projectsRouter.post(
 projectsRouter.patch(
   "/projects/:id",
   requireAuth,
-  requireRoles("ADMIN", "SUPER_ADMIN", "BUSINESS_OWNER", "MANAGER"),
+  requirePermission("projects.manage"),
   asyncHandler(async (req, res) => {
     const input = updateProjectSchema.parse(req.body);
     const project = await updateProject(String(req.params.id), input, req.user!.id);
@@ -125,7 +129,7 @@ projectsRouter.get(
 projectsRouter.post(
   "/units",
   requireAuth,
-  requireRoles("ADMIN", "MANAGER"),
+  requirePermission("projects.manage"),
   asyncHandler(async (req, res) => {
     const input = createUnitSchema.parse(req.body);
     const unit = await createUnit(input, req.user!.id);
@@ -136,7 +140,7 @@ projectsRouter.post(
 projectsRouter.patch(
   "/units/:id",
   requireAuth,
-  requireRoles("ADMIN", "MANAGER"),
+  requirePermission("projects.manage"),
   asyncHandler(async (req, res) => {
     const input = updateUnitSchema.parse(req.body);
     const unit = await updateUnit(String(req.params.id), input, req.user!.id);

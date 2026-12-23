@@ -1,5 +1,6 @@
+import fs from "node:fs";
 import { describe, expect, it } from "vitest";
-import { TARA_TOKENS } from "./utils.js";
+import { cn, TARA_TOKENS } from "./utils.js";
 
 function hexToRgb(hex: string): [number, number, number] {
   const clean = hex.replace("#", "");
@@ -26,20 +27,32 @@ function contrastRatio(hex1: string, hex2: string): number {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-describe("Tara UI Minimalist SaaS palette & WCAG 2.2 AA contrast", () => {
-  it("matches Minimalist SaaS / Dark-Mode Ready hex tokens", () => {
-    expect(TARA_TOKENS.colors.shadowDark).toBe("#101014");
-    expect(TARA_TOKENS.colors.slateGray).toBe("#3D3D47");
-    expect(TARA_TOKENS.colors.neutral200).toBe("#D0D1DB");
-    expect(TARA_TOKENS.colors.neutral100).toBe("#E6E6E6");
-    expect(TARA_TOKENS.colors.royalBlue).toBe("#4169E1");
+const c = TARA_TOKENS.colors;
+
+describe("brand palette", () => {
+  it("has the same values in the stylesheet and in code", () => {
+    const css = fs.readFileSync(new URL("./styles/tokens.css", import.meta.url), "utf8");
+    for (const [name, hex] of Object.entries(c)) expect(css).toContain(`--color-${name}: ${hex};`);
   });
 
-  it("passes WCAG 2.2 AA contrast (>= 4.5:1) across dark & light surfaces", () => {
-    expect(contrastRatio("#FFFFFF", TARA_TOKENS.colors.shadowDark)).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(TARA_TOKENS.colors.neutral100, TARA_TOKENS.colors.shadowDark)).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(TARA_TOKENS.colors.shadowDark, TARA_TOKENS.colors.neutral100)).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio("#FFFFFF", TARA_TOKENS.colors.royalBlue)).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio("#FFFFFF", TARA_TOKENS.colors.slateGray)).toBeGreaterThanOrEqual(4.5);
+  it("uses the agreed brand colours", () => {
+    expect([c.burgundy, c.gold, c.ivory, c.beige, c.ink]).toEqual(["#421522", "#C6A36A", "#F8F5EF", "#EDE6DC", "#252525"]);
+  });
+
+  it("keeps text readable (WCAG AA, 4.5:1)", () => {
+    const pairs: Array<[string, string]> = [
+      [c.ink, c.ivory], [c.ink, c.beige], [c.ink, c.gold], [c.muted, c.ivory], [c.muted, c.beige], [c.burgundy, c.ivory],
+      [c["gold-dark"], "#FFFFFF"], [c["gold-dark"], c.ivory], [c.gold, c.burgundy], [c.gold, c.night], ["#FFFFFF", c.burgundy],
+      ["#FFFFFF", c["burgundy-soft"]], [c.beige, c.night], ["#FFFFFF", c.danger],
+    ];
+    for (const [a, b] of pairs) expect(contrastRatio(a, b), `${a} on ${b}`).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("keeps the focus ring visible on light and dark (3:1)", () => {
+    for (const bg of ["#FFFFFF", c.ivory, c.burgundy, c.night]) expect(contrastRatio(c.focus, bg), bg).toBeGreaterThanOrEqual(3);
+  });
+
+  it("lets a later corner size replace an earlier one", () => {
+    expect(cn("rounded-control", "rounded-card")).toBe("rounded-card");
   });
 });

@@ -162,10 +162,10 @@ export function AiDepartmentPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="font-display text-[30px] leading-[38px] font-semibold text-[#101014]">
+          <h1 className="font-display text-[30px] leading-[38px] font-semibold text-ink">
             AI Sales Department
           </h1>
-          <p className="text-[14px] text-[#3D3D47]">
+          <p className="text-[14px] text-muted">
             5 specialized AI agents — Lead Gen, SEO/AEO/GEO, Meta Ads, Email Outreach, and AI
             Calling — with human approval before outreach.
           </p>
@@ -176,10 +176,10 @@ export function AiDepartmentPage() {
       </div>
 
       {/* Orchestrator Brain & Phase A/B/C Live Sync Bar */}
-      <Card className="bg-[#101014] text-white border-[#3D3D47] space-y-4">
+      <Card className="bg-night text-white border-night-line space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#90A8F8]">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-gold">
               AI Orchestrator • Main Brain (v{overview.orchestrator.promptVersion})
             </p>
             <h2 className="text-[18px] font-bold">
@@ -200,8 +200,8 @@ export function AiDepartmentPage() {
         {/* Live Conversion Funnel */}
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-6">
           {overview.funnel.map((f) => (
-            <div key={f.step} className="rounded-[10px] border border-[#3D3D47] bg-[#18181F] p-3">
-              <p className="text-[11px] text-[#D0D1DB]">{f.step}</p>
+            <div key={f.step} className="rounded-card border border-night-line bg-night-raised p-3">
+              <p className="text-[11px] text-beige">{f.step}</p>
               <p className="mt-1 font-display text-[20px] font-semibold text-white">{f.count}</p>
             </div>
           ))}
@@ -226,8 +226,8 @@ export function AiDepartmentPage() {
               onClick={() => setActiveTab(id)}
               className={`rounded-full px-3.5 py-1.5 text-[12px] font-semibold transition-colors ${
                 activeTab === id
-                  ? "bg-[#4169E1] text-white"
-                  : "border border-[#3D3D47] bg-[#18181F] text-[#D0D1DB] hover:text-white"
+                  ? "bg-burgundy text-white"
+                  : "border border-night-line bg-night-raised text-beige hover:text-white"
               }`}
             >
               {label}
@@ -243,14 +243,14 @@ export function AiDepartmentPage() {
           return (
             <Card key={a.id} className="space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <Icon className="h-5 w-5 text-[#4169E1]" />
+                <Icon className="h-5 w-5 text-burgundy" />
                 <Badge tone={a.configured ? "teal" : "warm"}>{a.status}</Badge>
               </div>
-              <h2 className="text-[15px] font-bold text-[#101014]">{a.name}</h2>
-              <p className="font-display text-[22px] font-semibold text-[#101014]">
+              <h2 className="text-[15px] font-bold text-ink">{a.name}</h2>
+              <p className="font-display text-[22px] font-semibold text-ink">
                 {a.metricValue}
               </p>
-              <p className="text-[11px] text-[#52635F]">{a.metricLabel}</p>
+              <p className="text-[11px] text-muted">{a.metricLabel}</p>
             </Card>
           );
         })}
@@ -258,21 +258,21 @@ export function AiDepartmentPage() {
 
       {activeTab === "revenue" && (
         <Card className="space-y-4">
-          <h2 className="text-[18px] font-bold text-[#101014]">Leads by Source &amp; Revenue</h2>
+          <h2 className="text-[18px] font-bold text-ink">Leads by Source &amp; Revenue</h2>
           <div className="grid gap-3 sm:grid-cols-4">
             {overview.leadsBySource.map((s) => (
-              <div key={s.source} className="rounded-[10px] border border-[#D0D1DB] bg-[#F4F5F7] p-4">
-                <p className="text-[12px] font-semibold text-[#3D3D47]">{s.source}</p>
-                <p className="mt-1 font-display text-[22px] font-semibold text-[#101014]">
+              <div key={s.source} className="rounded-card border border-line bg-ivory p-4">
+                <p className="text-[12px] font-semibold text-muted">{s.source}</p>
+                <p className="mt-1 font-display text-[22px] font-semibold text-ink">
                   {s.count}
                 </p>
               </div>
             ))}
-            <div className="rounded-[10px] border border-[#4169E1]/30 bg-[#EEF2FF] p-4">
-              <p className="text-[12px] font-semibold text-[#3D3D47]">
+            <div className="rounded-card border border-burgundy/30 bg-rose p-4">
+              <p className="text-[12px] font-semibold text-muted">
                 Deals Closed ({overview.orchestrator.dealsClosed})
               </p>
-              <p className="mt-1 font-display text-[22px] font-semibold text-[#101014]">
+              <p className="mt-1 font-display text-[22px] font-semibold text-ink">
                 {formatPriceInr(overview.orchestrator.pipelineValuePaise)}
               </p>
             </div>
@@ -282,8 +282,8 @@ export function AiDepartmentPage() {
 
       {activeTab === "calls" && (
         <Card className="space-y-3">
-          <h2 className="text-[18px] font-bold text-[#101014]">5. AI Calling &amp; Calendar Agent</h2>
-          <p className="text-[14px] text-[#3D3D47]">
+          <h2 className="text-[18px] font-bold text-ink">5. AI Calling &amp; Calendar Agent</h2>
+          <p className="text-[14px] text-muted">
             Consent-checked &amp; DND-enforced outbound qualification (09:30–19:30 IST) with automatic
             Site Visit calendar booking. Open <strong>Tara Voice AI</strong> or{" "}
             <strong>Site Visits</strong> in the sidebar to queue calls and inspect outcomes.
@@ -294,8 +294,8 @@ export function AiDepartmentPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         {/* 1. Lead Generation Agent */}
         <Card className="space-y-4">
-          <h2 className="flex items-center gap-2 text-[18px] font-bold text-[#101014]">
-            <Users className="h-5 w-5 text-[#4169E1]" /> 1. Lead Generation Agent (Apollo / ICP)
+          <h2 className="flex items-center gap-2 text-[18px] font-bold text-ink">
+            <Users className="h-5 w-5 text-burgundy" /> 1. Lead Generation Agent (Apollo / ICP)
           </h2>
           <div className="grid gap-3 sm:grid-cols-2">
             <Input
@@ -317,19 +317,19 @@ export function AiDepartmentPage() {
             Find Decision-Maker Strategy
           </Button>
           {leadGenResult && (
-            <div className="rounded-[10px] border border-[#D0D1DB] bg-[#F4F5F7] p-3.5 text-[13px] space-y-2">
+            <div className="rounded-card border border-line bg-ivory p-3.5 text-[13px] space-y-2">
               <Badge tone={leadGenResult.apolloStatus === "CONNECTED" ? "teal" : "warm"}>
                 Apollo API: {leadGenResult.apolloStatus}
               </Badge>
-              <p className="whitespace-pre-line text-[#101014]">{leadGenResult.strategy}</p>
+              <p className="whitespace-pre-line text-ink">{leadGenResult.strategy}</p>
             </div>
           )}
         </Card>
 
         {/* 2. SEO, AEO & GEO Agent */}
         <Card className="space-y-4">
-          <h2 className="flex items-center gap-2 text-[18px] font-bold text-[#101014]">
-            <Globe className="h-5 w-5 text-[#4169E1]" /> 2. SEO, AEO &amp; GEO Agent (Google + ChatGPT)
+          <h2 className="flex items-center gap-2 text-[18px] font-bold text-ink">
+            <Globe className="h-5 w-5 text-burgundy" /> 2. SEO, AEO &amp; GEO Agent (Google + ChatGPT)
           </h2>
           <Select
             label="Project to optimize"
@@ -355,7 +355,7 @@ export function AiDepartmentPage() {
             </a>
           </div>
           {seoResult && (
-            <div className="rounded-[10px] border border-[#D0D1DB] bg-[#F4F5F7] p-3.5 text-[13px] whitespace-pre-line text-[#101014]">
+            <div className="rounded-card border border-line bg-ivory p-3.5 text-[13px] whitespace-pre-line text-ink">
               {seoResult.brief}
             </div>
           )}
@@ -363,10 +363,10 @@ export function AiDepartmentPage() {
 
         {/* 3. Google Ads & Paid Campaigns Optimizer Agent */}
         <Card className="space-y-4">
-          <h2 className="flex items-center gap-2 text-[18px] font-bold text-[#101014]">
-            <Megaphone className="h-5 w-5 text-[#4169E1]" /> 3. Google Ads &amp; Paid Agent
+          <h2 className="flex items-center gap-2 text-[18px] font-bold text-ink">
+            <Megaphone className="h-5 w-5 text-burgundy" /> 3. Google Ads &amp; Paid Agent
           </h2>
-          <p className="text-[13px] text-[#3D3D47]">
+          <p className="text-[13px] text-muted">
             Audits Google Ads CPL &amp; qualified rates, and receives Google Lead Form Extensions at{" "}
             <code className="text-[12px]">POST /api/webhooks/google</code>.
           </p>
@@ -378,7 +378,7 @@ export function AiDepartmentPage() {
             Analyze &amp; Optimize Google Ads
           </Button>
           {metaResult && (
-            <div className="rounded-[10px] border border-[#D0D1DB] bg-[#F4F5F7] p-3.5 text-[13px] space-y-2">
+            <div className="rounded-card border border-line bg-ivory p-3.5 text-[13px] space-y-2">
               <div className="flex flex-wrap gap-2">
                 <Badge tone={metaResult.googleOauthConfigured ? "teal" : "warm"}>
                   Google OAuth: {metaResult.googleOauthConfigured ? "CONFIGURED" : "NOT_SET"}
@@ -387,18 +387,18 @@ export function AiDepartmentPage() {
                   Ads Dev Token: {metaResult.googleDeveloperTokenConfigured ? "CONNECTED" : "ADVISOR_ONLY"}
                 </Badge>
               </div>
-              <p className="whitespace-pre-line text-[#101014]">{metaResult.recommendations}</p>
+              <p className="whitespace-pre-line text-ink">{metaResult.recommendations}</p>
             </div>
           )}
         </Card>
 
         {/* 4. Email Outreach Agent (Human-Approved) */}
         <Card className="space-y-4">
-          <h2 className="flex items-center gap-2 text-[18px] font-bold text-[#101014]">
-            <Mail className="h-5 w-5 text-[#4169E1]" /> 4. Email Outreach Agent (Human-Approved)
+          <h2 className="flex items-center gap-2 text-[18px] font-bold text-ink">
+            <Mail className="h-5 w-5 text-burgundy" /> 4. Email Outreach Agent (Human-Approved)
           </h2>
           {emailNotice && (
-            <div className="rounded-[8px] border border-[#4169E1]/30 bg-[#EEF2FF] px-3 py-2 text-[12px] text-[#101014]">
+            <div className="rounded-control border border-burgundy/30 bg-rose px-3 py-2 text-[12px] text-ink">
               {emailNotice}
             </div>
           )}

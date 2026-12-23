@@ -199,10 +199,10 @@ export function ExecutiveDashboardPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-[30px] leading-[38px] font-semibold text-[#101014]">
+          <h1 className="font-display text-[30px] leading-[38px] font-semibold text-ink">
             My Day
           </h1>
-          <p className="text-[14px] text-[#3D3D47]">
+          <p className="text-[14px] text-muted">
             Overdue tasks first, followed by today&apos;s calls, follow-ups, visits, and your leads
             {data ? ` (${data.todayIst} IST)` : ""}.
           </p>
@@ -223,13 +223,13 @@ export function ExecutiveDashboardPage() {
       {notice && (
         <div
           role="status"
-          className="flex items-center justify-between rounded-[10px] border border-[#C5D4FA] bg-[#EBF0FF] px-4 py-3 text-[14px] text-[#101014]"
+          className="flex items-center justify-between rounded-card border border-rose-line bg-rose px-4 py-3 text-[14px] text-ink"
         >
           <span>{notice}</span>
           <button
             type="button"
             onClick={() => setNotice(null)}
-            className="text-[13px] font-bold text-[#4169E1] hover:underline"
+            className="text-[13px] font-bold text-burgundy hover:underline"
           >
             Dismiss
           </button>
@@ -250,14 +250,14 @@ export function ExecutiveDashboardPage() {
       ) : (
         <>
           {/* 1. OVERDUE ITEMS FIRST */}
-          <Card className="border-[#F5C2C2] bg-[#FDECEC]/35 space-y-3">
-            <h2 className="flex items-center gap-2 text-[16px] font-bold text-[#A82C2C]">
+          <Card className="border-danger-line bg-danger-soft/35 space-y-3">
+            <h2 className="flex items-center gap-2 text-[16px] font-bold text-danger-dark">
               <AlertCircle className="h-4 w-4" /> Overdue Items ({data.overdueItems.length})
             </h2>
             {data.overdueItems.length === 0 ? (
-              <p className="text-[14px] text-[#3D3D47]">No overdue tasks — you are caught up!</p>
+              <p className="text-[14px] text-muted">No overdue tasks — you are caught up!</p>
             ) : (
-              <div className="divide-y divide-[#F5C2C2]">
+              <div className="divide-y divide-danger-line">
                 {data.overdueItems.map((item) => (
                   <div
                     key={item.id}
@@ -266,11 +266,11 @@ export function ExecutiveDashboardPage() {
                     <div>
                       <Link
                         to={`/crm/leads/${item.leadId}`}
-                        className="text-[14px] font-bold text-[#101014] hover:underline"
+                        className="text-[14px] font-bold text-ink hover:underline"
                       >
                         {item.title}
                       </Link>
-                      <p className="text-[12px] text-[#A82C2C]">
+                      <p className="text-[12px] text-danger-dark">
                         {item.leadName} • Due{" "}
                         {new Date(item.dueAt).toLocaleString("en-IN", {
                           timeZone: "Asia/Kolkata",
@@ -301,20 +301,20 @@ export function ExecutiveDashboardPage() {
           {/* 2. TODAY'S CALLS, FOLLOW-UPS & VISITS */}
           <div className="grid gap-4 md:grid-cols-3">
             <Card className="space-y-3">
-              <h2 className="flex items-center gap-2 text-[15px] font-bold text-[#101014]">
-                <Clock className="h-4 w-4 text-[#4169E1]" /> Today&apos;s Follow-ups ({data.today.followUps.length})
+              <h2 className="flex items-center gap-2 text-[15px] font-bold text-ink">
+                <Clock className="h-4 w-4 text-burgundy" /> Today&apos;s Follow-ups ({data.today.followUps.length})
               </h2>
               {data.today.followUps.length === 0 ? (
-                <p className="text-[13px] text-[#3D3D47]">No remaining follow-ups today.</p>
+                <p className="text-[13px] text-muted">No remaining follow-ups today.</p>
               ) : (
                 <div className="space-y-2.5">
                   {data.today.followUps.map((f) => (
-                    <div key={f.id} className="rounded-[8px] border border-[#D0D1DB] p-2.5 text-[13px]">
-                      <Link to={`/crm/leads/${f.leadId}`} className="font-bold text-[#101014] hover:underline">
+                    <div key={f.id} className="rounded-control border border-line p-2.5 text-[13px]">
+                      <Link to={`/crm/leads/${f.leadId}`} className="font-bold text-ink hover:underline">
                         {f.title}
                       </Link>
                       <div className="mt-1.5 flex items-center justify-between">
-                        <span className="text-[12px] text-[#3D3D47]">
+                        <span className="text-[12px] text-muted">
                           {new Date(f.dueAt).toLocaleTimeString("en-IN", {
                             timeZone: "Asia/Kolkata",
                             hour: "2-digit",
@@ -332,19 +332,19 @@ export function ExecutiveDashboardPage() {
             </Card>
 
             <Card className="space-y-3">
-              <h2 className="flex items-center gap-2 text-[15px] font-bold text-[#101014]">
-                <CalendarCheck className="h-4 w-4 text-[#4169E1]" /> Today&apos;s Visits ({data.today.visits.length})
+              <h2 className="flex items-center gap-2 text-[15px] font-bold text-ink">
+                <CalendarCheck className="h-4 w-4 text-burgundy" /> Today&apos;s Visits ({data.today.visits.length})
               </h2>
               {data.today.visits.length === 0 ? (
-                <p className="text-[13px] text-[#3D3D47]">No site visits scheduled today.</p>
+                <p className="text-[13px] text-muted">No site visits scheduled today.</p>
               ) : (
                 <div className="space-y-2.5">
                   {data.today.visits.map((v) => (
-                    <div key={v.id} className="rounded-[8px] border border-[#D0D1DB] p-2.5 text-[13px]">
-                      <Link to={`/crm/leads/${v.leadId}`} className="font-bold text-[#101014] hover:underline">
+                    <div key={v.id} className="rounded-control border border-line p-2.5 text-[13px]">
+                      <Link to={`/crm/leads/${v.leadId}`} className="font-bold text-ink hover:underline">
                         {v.leadName}
                       </Link>
-                      <p className="text-[12px] text-[#3D3D47]">
+                      <p className="text-[12px] text-muted">
                         {v.projectName} •{" "}
                         {new Date(v.slotAt).toLocaleTimeString("en-IN", {
                           timeZone: "Asia/Kolkata",
@@ -359,19 +359,19 @@ export function ExecutiveDashboardPage() {
             </Card>
 
             <Card className="space-y-3">
-              <h2 className="flex items-center gap-2 text-[15px] font-bold text-[#101014]">
-                <PhoneCall className="h-4 w-4 text-[#4169E1]" /> Today&apos;s Calls ({data.today.calls.length})
+              <h2 className="flex items-center gap-2 text-[15px] font-bold text-ink">
+                <PhoneCall className="h-4 w-4 text-burgundy" /> Today&apos;s Calls ({data.today.calls.length})
               </h2>
               {data.today.calls.length === 0 ? (
-                <p className="text-[13px] text-[#3D3D47]">No calls logged today yet.</p>
+                <p className="text-[13px] text-muted">No calls logged today yet.</p>
               ) : (
                 <div className="space-y-2.5">
                   {data.today.calls.map((c) => (
-                    <div key={c.id} className="rounded-[8px] border border-[#D0D1DB] p-2.5 text-[13px]">
-                      <Link to={`/crm/leads/${c.leadId}`} className="font-bold text-[#101014] hover:underline">
+                    <div key={c.id} className="rounded-control border border-line p-2.5 text-[13px]">
+                      <Link to={`/crm/leads/${c.leadId}`} className="font-bold text-ink hover:underline">
                         {c.leadName}
                       </Link>
-                      <p className="text-[12px] text-[#3D3D47]">
+                      <p className="text-[12px] text-muted">
                         {c.status} {c.outcome ? `• ${c.outcome}` : ""}
                       </p>
                     </div>
@@ -384,7 +384,7 @@ export function ExecutiveDashboardPage() {
           {/* 3. MY HOT, WARM & COLD LEADS WITH INLINE ACTIONS */}
           <Card className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-[18px] font-bold text-[#101014]">My Leads</h2>
+              <h2 className="text-[18px] font-bold text-ink">My Leads</h2>
               <div className="flex gap-2" role="tablist" aria-label="Lead temperature">
                 {(
                   [
@@ -419,17 +419,17 @@ export function ExecutiveDashboardPage() {
                   return (
                     <div
                       key={lead.id}
-                      className="rounded-[12px] border border-[#D0D1DB] bg-[#F4F5F7]/50 p-4 space-y-3"
+                      className="rounded-card border border-line bg-ivory/50 p-4 space-y-3"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>
                           <Link
                             to={`/crm/leads/${lead.id}`}
-                            className="text-[16px] font-bold text-[#101014] hover:text-[#4169E1] hover:underline"
+                            className="text-[16px] font-bold text-ink hover:text-burgundy hover:underline"
                           >
                             {lead.name}
                           </Link>
-                          <p className="text-[13px] text-[#3D3D47]">
+                          <p className="text-[13px] text-muted">
                             {lead.configuration} • {lead.budgetText} • {lead.preferredLocation}
                           </p>
                         </div>
@@ -441,12 +441,12 @@ export function ExecutiveDashboardPage() {
                         </div>
                       </div>
 
-                      <div className="rounded-[8px] bg-white border border-[#D0D1DB] p-3 text-[13px] text-[#101014]">
-                        <p className="text-[11px] font-bold uppercase tracking-wide text-[#4169E1]">
+                      <div className="rounded-control bg-white border border-line p-3 text-[13px] text-ink">
+                        <p className="text-[11px] font-bold uppercase tracking-wide text-burgundy">
                           TARA AI Summary
                         </p>
-                        <p className="mt-1 text-[#3D3D47]">{lead.aiSummary}</p>
-                        <p className="mt-1.5 text-[12px] font-semibold text-[#101014]">
+                        <p className="mt-1 text-muted">{lead.aiSummary}</p>
+                        <p className="mt-1.5 text-[12px] font-semibold text-ink">
                           Next step: {lead.nextStep}
                         </p>
                       </div>
@@ -472,7 +472,7 @@ export function ExecutiveDashboardPage() {
                           onClick={() => {
                             setWaLead(lead);
                             setWaText(
-                              `Hello ${lead.name}, following up from Hyderabad Properties regarding ${lead.configuration} in ${lead.preferredLocation}. Would you like to confirm a site visit?`
+                              `Hello ${lead.name}, following up from The Hyderabad Properties regarding ${lead.configuration} in ${lead.preferredLocation}. Would you like to confirm a site visit?`
                             );
                           }}
                         >
@@ -503,7 +503,7 @@ export function ExecutiveDashboardPage() {
                           onChange={(e) =>
                             updateLead.mutate({ leadId: lead.id, payload: { stage: e.target.value } })
                           }
-                          className="h-9 rounded-[8px] border border-[#D0D1DB] bg-white px-2.5 text-[12px] font-semibold text-[#101014] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4169E1]"
+                          className="h-9 rounded-control border border-line bg-white px-2.5 text-[12px] font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                         >
                           {LEAD_STAGES.map((s) => (
                             <option key={s} value={s}>
@@ -572,7 +572,7 @@ export function ExecutiveDashboardPage() {
                 key={ch}
                 type="button"
                 onClick={() => setWaChannel(ch)}
-                className={`rounded-[8px] px-3 py-1.5 text-[12px] font-semibold transition-colors ${
+                className={`rounded-control px-3 py-1.5 text-[12px] font-semibold transition-colors ${
                   waChannel === ch
                     ? "bg-[var(--brand-primary)] text-white"
                     : "border border-[var(--border-default)] text-[var(--text-secondary)]"

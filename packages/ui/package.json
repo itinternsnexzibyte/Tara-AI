@@ -2,6 +2,7 @@
   "name": "@tara/ui",
   "version": "1.0.0",
   "type": "module",
+  "sideEffects": ["**/*.css"],
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -18,8 +19,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@fontsource/dm-sans": "^5.2.5",
-    "@fontsource/lora": "^5.2.5",
+    "@fontsource-variable/manrope": "^5.3.2",
+    "@fontsource/cormorant-garamond": "^5.3.1",
     "@fontsource/noto-sans-telugu": "^5.2.5",
     "clsx": "^2.1.1",
     "lucide-react": "^0.475.0",

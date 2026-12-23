@@ -11,15 +11,29 @@ Copy `.env.example` to your secret manager (never commit `.env` to Git) and conf
 - `DATABASE_URL` (PostgreSQL SSL connection string)
 - `REDIS_URL`
 - `JWT_ACCESS_SECRET` & `JWT_REFRESH_SECRET` (random 64-char hex strings)
-- `CORS_ORIGIN` (e.g. `https://tarahomes.in`)
+- `CORS_ORIGIN` and `PUBLIC_WEB_URL` (the website's address, such as `https://thehyderabadproperties.com`). Search results, link previews and the sitemap use `PUBLIC_WEB_URL`
 - Provider keys as approved: `LLM_API_KEY`, `WHATSAPP_*`, `VOICE_*`, `META_APP_SECRET`, `S3_*`
 
-## 3. Database Migration
+Every variable is listed in `.env.example`. A production server also needs `PUBLIC_API_URL` and `PUBLIC_WEB_URL` for links and Twilio signatures, and refuses webhooks from any provider whose secret is not set.
+
+## 3. Database
+Take a backup first (see the [backup runbook](rollback-and-backups.md)). Then use one of these.
+
+**Schema push (what Render does now).** It stops instead of dropping data:
 ```bash
-pnpm db:generate
-pnpm --filter @tara/db exec prisma migrate deploy --schema=prisma/schema.prisma
+pnpm db:generate && pnpm --filter @tara/db push
 ```
-Do **not** run `pnpm db:seed` in production; create the first Admin account via a one-time bootstrap script or SQL insert with an Argon2 hash.
+
+**Migrations.** On a new database, run `migrate deploy`. On a database that already has tables, run the schema push once, mark the baseline as applied, and use `migrate deploy` from then on:
+```bash
+cd packages/db
+npx prisma migrate resolve --applied 0_init --schema=prisma/schema.prisma   # existing database only
+npx prisma migrate deploy --schema=prisma/schema.prisma
+```
+
+**First administrator.** Set `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` (10 characters or more), start the API once, sign in, change the password and remove both variables. Sample data is not loaded in production unless `SEED_DEMO_DATA=true`.
+
+**Uploads.** Without `S3_*`, files are kept on the server's disk. Render clears that disk on every deploy, so set up S3-compatible storage before uploading real photos. Use two buckets: `S3_BUCKET` is public, and `S3_PRIVATE_BUCKET` must have no public access, because it holds photos owners send in.
 
 ## 4. Build & Deploy Containers
 ```bash
@@ -38,3 +52,10 @@ docker build -f Dockerfile.web -t tara-web:v1.0.0 .
 1. Redeploy the previous container image tag (`tara-api:vX.Y.Z`, `tara-web:vX.Y.Z`).
 2. Keep database migrations backward-compatible (additive columns first; drop unused columns only in a follow-up release).
 3. Monitor `GET /api/health` and Pino error logs until green.
+
+## Importing the old WordPress listings
+`pnpm --filter @tara/api import:wordpress` reads the public API of the old website and prints a report. It changes nothing.
+
+Add `--apply` to create the listings as unpublished drafts and copy their photos into the configured storage. Every draft lists what a person must check, and it cannot be published until someone marks it as reviewed. Running it again leaves existing listings alone.
+
+The command refuses a database on another computer unless you add `--allow-remote`. Set up S3-compatible storage first, or the photos stay on the computer that ran the command.

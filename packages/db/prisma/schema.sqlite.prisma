@@ -9,35 +9,46 @@ datasource db {
 }
 
 model User {
-  id           String         @id @default(cuid())
-  email        String         @unique
+  id           String   @id @default(cuid())
+  email        String   @unique
   name         String
   phone        String?
   passwordHash String
-  role         String         @default("EXECUTIVE") // ADMIN | MANAGER | EXECUTIVE
+  role         String   @default("EXECUTIVE") // ADMIN | MANAGER | EXECUTIVE
   managerId    String?
-  active       Boolean        @default(true)
-  createdAt    DateTime       @default(now())
-  updatedAt    DateTime       @updatedAt
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
-  manager       User?          @relation("ManagerTeam", fields: [managerId], references: [id], onDelete: SetNull)
-  teamMembers   User[]         @relation("ManagerTeam")
-  refreshTokens RefreshToken[]
-  ownedLeads    Lead[]         @relation("LeadOwner")
-  followUps     FollowUp[]     @relation("FollowUpOwner")
-  siteVisits    SiteVisit[]    @relation("SiteVisitOwner")
-  auditLogs     AuditLog[]
+  manager             User?                @relation("ManagerTeam", fields: [managerId], references: [id], onDelete: SetNull)
+  teamMembers         User[]               @relation("ManagerTeam")
+  refreshTokens       RefreshToken[]
+  ownedLeads          Lead[]               @relation("LeadOwner")
+  followUps           FollowUp[]           @relation("FollowUpOwner")
+  siteVisits          SiteVisit[]          @relation("SiteVisitOwner")
+  auditLogs           AuditLog[]
+  serviceAreasJson    String               @default("[]") // Location names this executive covers
+  projectIdsJson      String               @default("[]") // Projects this executive is assigned to
+  monthlyVisitTarget  Int?
+  monthlySalesTarget  Int?
+  passwordChangedAt   DateTime?
+  resetTokens         PasswordResetToken[]
+  favourites          Favourite[]
+  submissions         PropertySubmission[] @relation("SubmissionOwner")
+  reviewedSubmissions PropertySubmission[] @relation("SubmissionReviewer")
+  articles            Article[]
 
   @@index([managerId])
 }
 
 model RefreshToken {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   userId    String
-  tokenHash String   @unique
+  tokenHash String    @unique
   expiresAt DateTime
   revokedAt DateTime?
-  createdAt DateTime @default(now())
+  rotatedAt DateTime? // Set when a page load swapped this token for a new one, and cleared at sign-out
+  createdAt DateTime  @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -50,50 +61,178 @@ model Location {
   city      String    @default("Hyderabad")
   createdAt DateTime  @default(now())
   projects  Project[]
+  listings  Listing[]
 }
 
 model Project {
-  id             String           @id @default(cuid())
-  slug           String           @unique
-  name           String
-  locationId     String
-  address        String
-  propertyType   String           // APARTMENT | PLOT | VILLA | COMMERCIAL
-  status         String           @default("ONGOING") // READY | ONGOING | UPCOMING | SOLD_OUT | ARCHIVED
-  approvals      String
-  description    String
-  highlightsJson String           @default("[]")
-  amenitiesJson  String           @default("[]")
-  minPricePaise  Int
-  maxPricePaise  Int
-  minAreaSqft    Int
-  maxAreaSqft    Int
-  configurations String
+  id                 String    @id @default(cuid())
+  slug               String    @unique
+  name               String
+  locationId         String
+  address            String
+  propertyType       String // APARTMENT | PLOT | VILLA | COMMERCIAL
+  status             String    @default("ONGOING") // READY | ONGOING | UPCOMING | SOLD_OUT | ARCHIVED
+  approvals          String
+  description        String
+  highlightsJson     String    @default("[]")
+  amenitiesJson      String    @default("[]")
+  minPricePaise      Float
+  maxPricePaise      Float
+  minAreaSqft        Int
+  maxAreaSqft        Int
+  configurations     String
   brochureUrl        String?
   developer          String?
   mapUrl             String?
   latitude           Float?
   longitude          Float?
   totalAreaText      String?
-  imagesJson         String           @default("[]")
-  videosJson         String           @default("[]")
-  floorPlansJson     String           @default("[]")
-  connectivityJson   String           @default("[]")
-  approvedDocsJson   String           @default("[]")
-  approvalVerified   Boolean          @default(false)
+  imagesJson         String    @default("[]")
+  videosJson         String    @default("[]")
+  floorPlansJson     String    @default("[]")
+  connectivityJson   String    @default("[]")
+  approvedDocsJson   String    @default("[]")
+  approvalVerified   Boolean   @default(false)
   approvalVerifiedAt DateTime?
-  heroTheme          String           @default("lakeview")
-  createdAt      DateTime         @default(now())
-  updatedAt      DateTime         @updatedAt
+  heroTheme          String    @default("lakeview")
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 
   location        Location         @relation(fields: [locationId], references: [id])
   units           Unit[]
   leads           Lead[]
   siteVisits      SiteVisit[]
   knowledgeChunks KnowledgeChunk[]
+  listings        Listing[]
 
   @@index([locationId])
   @@index([propertyType, status])
+}
+
+// One home, plot or commercial space for sale or rent. Developments stay in Project.
+model Listing {
+  id                   String    @id @default(cuid())
+  slug                 String    @unique
+  referenceId          String    @unique
+  title                String
+  description          String    @default("")
+  purpose              String    @default("SALE") // SALE | RENT
+  propertyType         String // APARTMENT | PLOT | VILLA | GATED_COMMUNITY | INDEPENDENT_HOUSE | COMMERCIAL
+  status               String    @default("DRAFT") // DRAFT | PUBLISHED | SOLD | RENTED | ARCHIVED
+  locationId           String?
+  address              String?
+  latitude             Float?
+  longitude            Float?
+  pricePaise           Float? // As quoted, in priceUnit
+  priceUnit            String    @default("TOTAL") // TOTAL | PER_SQYD | PER_SQFT | PER_MONTH
+  priceOnRequest       Boolean   @default(false)
+  comparablePricePaise Float? // Whole price (or monthly rent) used by filters and sorting
+  areaValue            Float?
+  areaUnit             String    @default("SQFT") // SQFT | SQYD | ACRE
+  areaSqft             Int?
+  bedrooms             Int?
+  bathrooms            Int?
+  furnishing           String? // UNFURNISHED | SEMI_FURNISHED | FURNISHED
+  facing               String?
+  possession           String? // READY | UNDER_CONSTRUCTION
+  amenitiesJson        String    @default("[]")
+  imagesJson           String    @default("[]")
+  floorPlansJson       String    @default("[]")
+  videoUrl             String?
+  featured             Boolean   @default(false)
+  verified             Boolean   @default(false)
+  verifiedAt           DateTime?
+  projectId            String?
+  source               String    @default("STAFF") // STAFF | WORDPRESS | SUBMISSION
+  legacyWpId           Int?      @unique
+  needsReview          Boolean   @default(false)
+  reviewNotesJson      String    @default("[]")
+  publishedAt          DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  location    Location?            @relation(fields: [locationId], references: [id])
+  project     Project?             @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  favourites  Favourite[]
+  submissions PropertySubmission[]
+  siteVisits  SiteVisit[]
+
+  @@index([status, purpose, propertyType])
+  @@index([status, comparablePricePaise])
+  @@index([status, publishedAt])
+  @@index([locationId])
+  @@index([projectId])
+}
+
+model Favourite {
+  id        String   @id @default(cuid())
+  userId    String
+  listingId String
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, listingId])
+  @@index([listingId])
+}
+
+// Sent by a property owner. Staff approve it before it becomes a draft listing.
+model PropertySubmission {
+  id             String    @id @default(cuid())
+  userId         String?
+  ownerName      String
+  phone          String
+  email          String?
+  title          String    @default("")
+  purpose        String    @default("SALE")
+  propertyType   String
+  locationName   String
+  address        String?
+  pricePaise     Float?
+  priceUnit      String    @default("TOTAL")
+  areaValue      Float?
+  areaUnit       String    @default("SQFT")
+  bedrooms       Int?
+  bathrooms      Int?
+  description    String    @default("")
+  specifications String    @default("")
+  amenitiesJson  String    @default("[]")
+  imagesJson     String    @default("[]") // Keys in private storage, never public addresses
+  status         String    @default("PENDING") // PENDING | APPROVED | REJECTED
+  consentAt      DateTime
+  reviewNote     String?
+  reviewedById   String?
+  reviewedAt     DateTime?
+  listingId      String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  user       User?    @relation("SubmissionOwner", fields: [userId], references: [id], onDelete: SetNull)
+  reviewedBy User?    @relation("SubmissionReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  listing    Listing? @relation(fields: [listingId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([userId])
+}
+
+model Article {
+  id            String    @id @default(cuid())
+  slug          String    @unique
+  title         String
+  excerpt       String    @default("")
+  body          String
+  coverImageUrl String?
+  category      String    @default("NEWS") // NEWS | MARKET_INSIGHT | GUIDE
+  status        String    @default("DRAFT") // DRAFT | PUBLISHED | ARCHIVED
+  authorId      String?
+  publishedAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  author User? @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([status, publishedAt])
 }
 
 model Unit {
@@ -105,7 +244,7 @@ model Unit {
   areaSqft        Int
   builtUpAreaSqft Int?
   carpetAreaSqft  Int?
-  pricePaise      Int      // Stored in integer paise per spec
+  pricePaise      Float // Stored in integer paise per spec
   facing          String?
   imagesJson      String   @default("[]")
   floorPlanUrl    String?
@@ -127,8 +266,8 @@ model UnitHistory {
   unitId         String
   fromStatus     String?
   toStatus       String
-  fromPricePaise Int?
-  toPricePaise   Int?
+  fromPricePaise Float?
+  toPricePaise   Float?
   actorUserId    String?
   note           String?
   createdAt      DateTime @default(now())
@@ -139,14 +278,14 @@ model UnitHistory {
 }
 
 model Lead {
-  id                String         @id @default(cuid())
-  phone             String         // E.164 format
+  id                String    @id @default(cuid())
+  phone             String // E.164 format
   name              String
   email             String?
-  source            String         @default("WEBSITE")
+  source            String    @default("WEBSITE")
   campaign          String?
-  stage             String         @default("NEW")
-  score             Int            @default(0)
+  stage             String    @default("NEW")
+  score             Int       @default(0)
   scoreReason       String?
   projectId         String?
   preferredLocation String?
@@ -155,9 +294,9 @@ model Lead {
   budgetText        String?
   timeline          String?
   aiSummary         String?
-  priority          String         @default("NORMAL") // LOW | NORMAL | HIGH | URGENT
+  priority          String    @default("NORMAL") // LOW | NORMAL | HIGH | URGENT
   lostReason        String?
-  followUpRequired  Boolean        @default(false)
+  followUpRequired  Boolean   @default(false)
   nextFollowUpAt    DateTime?
   utmSource         String?
   utmMedium         String?
@@ -168,32 +307,42 @@ model Lead {
   objections        String?
   intentLevel       String?
   nextAction        String?
-  dndRegistered     Boolean        @default(false)
-  optedOut          Boolean        @default(false)
+  dndRegistered     Boolean   @default(false)
+  optedOut          Boolean   @default(false)
   archivedAt        DateTime?
   ownerId           String?
-  createdAt         DateTime       @default(now())
-  updatedAt         DateTime       @updatedAt
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 
-  project       Project?       @relation(fields: [projectId], references: [id], onDelete: SetNull)
-  owner         User?          @relation("LeadOwner", fields: [ownerId], references: [id], onDelete: SetNull)
-  consents      Consent[]
-  activities    Activity[]
-  conversations Conversation[]
-  calls         Call[]
-  followUps     FollowUp[]
-  siteVisits    SiteVisit[]
+  project              Project?       @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  owner                User?          @relation("LeadOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  consents             Consent[]
+  activities           Activity[]
+  conversations        Conversation[]
+  calls                Call[]
+  followUps            FollowUp[]
+  siteVisits           SiteVisit[]
+  campaignId           String?
+  locationId           String?
+  budgetMinPaise       Float?
+  budgetMaxPaise       Float?
+  preferredContactTime String?
+  language             String         @default("en")
+  lastContactAt        DateTime?
+  scoreOverridden      Boolean        @default(false)
+  mergedIntoId         String?
 
   @@unique([phone, projectId])
   @@index([stage])
   @@index([ownerId])
   @@index([phone])
+  @@index([campaignId])
 }
 
 model Consent {
   id        String   @id @default(cuid())
   leadId    String
-  channel   String   // WEB_CHAT | WHATSAPP | VOICE | EMAIL | ALL
+  channel   String // WEB_CHAT | WHATSAPP | VOICE | EMAIL | ALL
   granted   Boolean
   source    String
   createdAt DateTime @default(now())
@@ -206,7 +355,7 @@ model Consent {
 model Activity {
   id          String   @id @default(cuid())
   leadId      String
-  type        String   // CREATED | STAGE_CHANGED | NOTE | CALL | CHAT | VISIT | MERGED | ASSIGNED | OPT_OUT
+  type        String // CREATED | STAGE_CHANGED | NOTE | CALL | CHAT | VISIT | MERGED | ASSIGNED | OPT_OUT
   payloadJson String   @default("{}")
   actor       String
   createdAt   DateTime @default(now())
@@ -217,18 +366,21 @@ model Activity {
 }
 
 model Conversation {
-  id         String    @id @default(cuid())
+  id         String   @id @default(cuid())
   leadId     String?
   projectId  String?
-  channel    String    @default("WEB_CHAT") // WEB_CHAT | WHATSAPP | VOICE
+  channel    String   @default("WEB_CHAT") // WEB_CHAT | WHATSAPP | VOICE
   providerId String?
-  language   String    @default("en")
-  status     String    @default("ACTIVE") // ACTIVE | HANDED_OFF | CLOSED
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
+  language   String   @default("en")
+  status     String   @default("ACTIVE") // ACTIVE | HANDED_OFF | CLOSED
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
-  lead     Lead?     @relation(fields: [leadId], references: [id], onDelete: SetNull)
-  messages Message[]
+  lead          Lead?     @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  messages      Message[]
+  assignedToId  String? // Staff member who has taken over from Tara
+  handoffReason String?
+  handedOffAt   DateTime?
 
   @@index([leadId])
 }
@@ -236,13 +388,16 @@ model Conversation {
 model Message {
   id             String   @id @default(cuid())
   conversationId String
-  sender         String   // CUSTOMER | TARA | HUMAN
+  sender         String // CUSTOMER | TARA | HUMAN
   content        String
   toolCallsJson  String?
   providerId     String?
   createdAt      DateTime @default(now())
 
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  status       String       @default("RECORDED") // RECORDED | SENT | DELIVERED | READ | FAILED | PROVIDER_NOT_CONFIGURED
+  error        String?
+  templateId   String?
 
   @@index([conversationId, createdAt])
 }
@@ -255,14 +410,18 @@ model Call {
   status           String   @default("QUEUED") // QUEUED | INITIATED | COMPLETED | FAILED | PROVIDER_NOT_CONFIGURED
   durationSec      Int?
   recordingConsent Boolean  @default(false)
-  costPaise        Int?
+  costPaise        Float?
   transcript       String?
   summary          String?
   outcome          String?
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
-  lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  lead              Lead      @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  direction         String    @default("OUTBOUND") // OUTBOUND | INBOUND
+  endedAt           DateTime?
+  recordingUrl      String?
+  qualificationJson String?
 
   @@index([leadId])
 }
@@ -280,8 +439,16 @@ model FollowUp {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  lead  Lead  @relation(fields: [leadId], references: [id], onDelete: Cascade)
-  owner User? @relation("FollowUpOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  lead           Lead      @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  owner          User?     @relation("FollowUpOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  automated      Boolean   @default(false)
+  sequenceDay    Int?
+  priority       String    @default("NORMAL")
+  attempts       Int       @default(0)
+  lastAttemptAt  DateTime?
+  deliveryStatus String?
+  messageId      String?
+  remindedAt     DateTime?
 
   @@index([dueAt, status])
   @@index([leadId])
@@ -290,7 +457,8 @@ model FollowUp {
 model SiteVisit {
   id        String   @id @default(cuid())
   leadId    String
-  projectId String
+  projectId String? // Neither set means the place is still to be agreed
+  listingId String?
   ownerId   String?
   slotAt    DateTime
   status    String   @default("SCHEDULED") // REQUESTED | SCHEDULED | CONFIRMED | COMPLETED | RESCHEDULED | CANCELLED | NO_SHOW
@@ -300,9 +468,16 @@ model SiteVisit {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  lead    Lead    @relation(fields: [leadId], references: [id], onDelete: Cascade)
-  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  owner   User?   @relation("SiteVisitOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  lead             Lead      @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  project          Project?  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  listing          Listing?  @relation(fields: [listingId], references: [id], onDelete: SetNull)
+  owner            User?     @relation("SiteVisitOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  confirmedAt      DateTime?
+  previousSlotAt   DateTime?
+  cancelReason     String?
+  customerRating   Int?
+  executiveRemarks String?
+  reminderSentAt   DateTime?
 
   @@index([slotAt, status])
   @@index([leadId])
@@ -310,9 +485,9 @@ model SiteVisit {
 
 model KnowledgeChunk {
   id             String    @id @default(cuid())
-  projectId      String
+  projectId      String? // null = company-wide knowledge
   title          String
-  category       String   // PRICING | APPROVALS | AMENITIES | LOCATION | FAQ | POLICY
+  category       String // PRICING | APPROVALS | AMENITIES | LOCATION | FAQ | POLICY
   text           String
   sourceRef      String?
   embeddingJson  String?
@@ -322,19 +497,23 @@ model KnowledgeChunk {
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
-  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project     Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  language    String   @default("en")
+  documentId  String?
+  updatedById String?
 
   @@index([projectId, approved])
 }
 
 model WebhookEvent {
-  id              String   @id @default(cuid())
+  id              String    @id @default(cuid())
   provider        String
-  providerEventId String   @unique
+  providerEventId String    @unique
   payloadJson     String
   processedAt     DateTime?
-  status          String   @default("RECEIVED")
-  createdAt       DateTime @default(now())
+  status          String    @default("RECEIVED")
+  createdAt       DateTime  @default(now())
+  error           String?
 }
 
 model AuditLog {
@@ -353,54 +532,61 @@ model AuditLog {
 }
 
 model Campaign {
-  id             String    @id @default(cuid())
-  name           String
-  channel        String   // META_ADS | GOOGLE_ADS | WEBSITE | WHATSAPP | REFERRAL
-  projectId      String?
-  audience       String?
-  locationText   String?
-  budgetPaise    Int       @default(0)
-  spendPaise     Int       @default(0)
-  status         String    @default("ACTIVE") // ACTIVE | PAUSED | COMPLETED
-  utmCampaign    String?
-  landingPageUrl String?
-  creativesJson  String    @default("[]")
-  startsAt       DateTime?
-  endsAt         DateTime?
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  id                 String    @id @default(cuid())
+  name               String
+  channel            String // META_ADS | GOOGLE_ADS | WEBSITE | WHATSAPP | REFERRAL
+  projectId          String?
+  audience           String?
+  locationText       String?
+  budgetPaise        Float     @default(0)
+  spendPaise         Float     @default(0)
+  status             String    @default("ACTIVE") // ACTIVE | PAUSED | COMPLETED
+  utmCampaign        String?
+  landingPageUrl     String?
+  creativesJson      String    @default("[]")
+  startsAt           DateTime?
+  endsAt             DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  externalCampaignId String?
+  spendUpdatedAt     DateTime?
 }
 
 model Sale {
-  id          String   @id @default(cuid())
-  leadId      String
-  projectId   String
-  unitId      String?
-  executiveId String?
-  amountPaise Int
-  status      String   @default("BOOKED") // BOOKED | SOLD | CANCELLED
-  notes       String?
-  closedAt    DateTime @default(now())
-  createdAt   DateTime @default(now())
+  id           String    @id @default(cuid())
+  leadId       String
+  projectId    String
+  unitId       String?
+  executiveId  String?
+  amountPaise  Float
+  status       String    @default("BOOKED") // BOOKED | SOLD | CANCELLED
+  notes        String?
+  closedAt     DateTime  @default(now())
+  createdAt    DateTime  @default(now())
+  cancelledAt  DateTime?
+  cancelReason String?
 
   @@index([leadId])
   @@index([projectId])
 }
 
 model AiAgentConfig {
-  id                 String   @id @default("default")
-  agentName          String   @default("TARA AI")
-  tone               String   @default("Calm, trustworthy, consultative real estate advisor")
-  languagesJson      String   @default("[\"en\",\"te\"]")
-  welcomeEn          String
-  welcomeTe          String
-  callingWindowStart String   @default("09:30")
-  callingWindowEnd   String   @default("19:30")
-  hotThreshold       Int      @default(70)
-  warmThreshold      Int      @default(40)
-  autoHandoffOnHot   Boolean  @default(true)
-  promptVersion      Int      @default(1)
-  updatedAt          DateTime @updatedAt
+  id                         String   @id @default("default")
+  agentName                  String   @default("TARA AI")
+  tone                       String   @default("Calm, trustworthy, consultative real estate advisor")
+  languagesJson              String   @default("[\"en\",\"te\"]")
+  welcomeEn                  String
+  welcomeTe                  String
+  callingWindowStart         String   @default("09:30")
+  callingWindowEnd           String   @default("19:30")
+  hotThreshold               Int      @default(70)
+  warmThreshold              Int      @default(40)
+  autoHandoffOnHot           Boolean  @default(true)
+  promptVersion              Int      @default(1)
+  updatedAt                  DateTime @updatedAt
+  qualificationQuestionsJson String   @default("[]")
+  extraInstructions          String   @default("")
+  escalationKeywordsJson     String   @default("[]")
 }
 
 model LandingPage {
@@ -418,6 +604,7 @@ model LandingPage {
   enquiriesCount  Int      @default(0)
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
+  campaignId      String?
 }
 
 model HoldRequest {
@@ -486,4 +673,135 @@ model ImportJob {
   createdAt      DateTime @default(now())
 
   @@index([userId, createdAt])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// Overrides of the built-in role defaults in packages/shared/src/permissions.ts
+model RolePermission {
+  id         String   @id @default(cuid())
+  role       String
+  permission String
+  allowed    Boolean
+  updatedAt  DateTime @updatedAt
+
+  @@unique([role, permission])
+}
+
+// Validated JSON settings (automation, duplicates, scoring, intake, retention)
+model AppSetting {
+  key         String   @id
+  valueJson   String
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+}
+
+model DuplicateCandidate {
+  id           String    @id @default(cuid())
+  leadId       String
+  matchLeadId  String
+  reason       String
+  status       String    @default("PENDING") // PENDING | MERGED | DISMISSED
+  resolvedById String?
+  resolvedAt   DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@unique([leadId, matchLeadId])
+  @@index([status])
+}
+
+model MessageTemplate {
+  id                 String   @id @default(cuid())
+  name               String
+  channel            String // WHATSAPP | SMS | EMAIL
+  language           String   @default("en")
+  purpose            String   @default("GENERAL") // FOLLOW_UP | VISIT_REMINDER | GENERAL
+  subject            String?
+  body               String
+  providerTemplateId String?
+  status             String   @default("DRAFT") // DRAFT | APPROVED | ARCHIVED
+  createdById        String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@unique([name, channel, language])
+}
+
+model MarketingAsset {
+  id          String   @id @default(cuid())
+  title       String
+  type        String // VIDEO | IMAGE | COPY
+  url         String?
+  content     String?
+  language    String   @default("en")
+  projectId   String?
+  campaignId  String?
+  approved    Boolean  @default(false)
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([projectId])
+  @@index([campaignId])
+}
+
+model KnowledgeVersion {
+  id          String   @id @default(cuid())
+  chunkId     String
+  version     Int
+  title       String
+  category    String
+  text        String
+  sourceRef   String?
+  action      String // CREATED | EDITED | APPROVED | REVOKED | RESTORED
+  actorUserId String?
+  createdAt   DateTime @default(now())
+
+  @@index([chunkId, createdAt])
+}
+
+model KnowledgeDocument {
+  id           String   @id @default(cuid())
+  projectId    String?
+  title        String
+  filename     String
+  mimeType     String
+  sizeBytes    Int
+  url          String
+  entriesCount Int      @default(0)
+  note         String?
+  uploadedById String?
+  createdAt    DateTime @default(now())
+}
+
+model AiAgentConfigVersion {
+  id           String   @id @default(cuid())
+  version      Int
+  snapshotJson String
+  actorUserId  String?
+  createdAt    DateTime @default(now())
+
+  @@index([version])
+}
+
+model EvaluationRun {
+  id            String   @id @default(cuid())
+  promptVersion Int      @default(1)
+  engine        String // LLM | GROUNDED_FALLBACK
+  total         Int
+  passed        Int
+  resultsJson   String   @default("[]")
+  startedById   String?
+  createdAt     DateTime @default(now())
 }

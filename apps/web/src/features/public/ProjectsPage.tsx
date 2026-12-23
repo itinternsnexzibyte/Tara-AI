@@ -1,20 +1,21 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
-import { formatPriceInr } from "@tara/shared";
+import { formatPriceInr, PAGE_SEO } from "@tara/shared";
 import {
   Badge,
   Button,
   Card,
   EmptyState,
+  Input,
   ErrorState,
-  PropertyIllustration,
   Select,
   Skeleton,
   type HeroTheme,
 } from "@tara/ui";
 import { SeoHead } from "../../components/SeoHead.js";
 import { apiFetch } from "../../lib/api.js";
+import { ProjectPicture } from "../../components/ProjectPicture.js";
 
 interface ProjectItem {
   id: string;
@@ -26,6 +27,7 @@ interface ProjectItem {
   approvals: string;
   minPricePaise: number;
   configurations: string;
+  images: string[];
   heroTheme: HeroTheme;
 }
 
@@ -36,7 +38,18 @@ export function ProjectsPage() {
   const [maxBudget, setMaxBudget] = useState(searchParams.get("maxBudgetPaise") || "");
   const [status, setStatus] = useState(searchParams.get("status") || "ALL");
 
+  const [keyword, setKeyword] = useState(searchParams.get("search") || "");
+
   const queryString = searchParams.toString();
+
+  // Menu links change the address while this page is open; keep the form in step
+  useEffect(() => {
+    setLocation(searchParams.get("location") || "ALL");
+    setPropertyType(searchParams.get("propertyType") || "ALL");
+    setMaxBudget(searchParams.get("maxBudgetPaise") || "");
+    setStatus(searchParams.get("status") || "ALL");
+    setKeyword(searchParams.get("search") || "");
+  }, [searchParams]);
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["projects-listing", queryString],
@@ -53,6 +66,7 @@ export function ProjectsPage() {
     if (propertyType !== "ALL") next.set("propertyType", propertyType);
     if (maxBudget) next.set("maxBudgetPaise", maxBudget);
     if (status !== "ALL") next.set("status", status);
+    if (keyword.trim()) next.set("search", keyword.trim());
     setSearchParams(next);
   }
 
@@ -61,20 +75,18 @@ export function ProjectsPage() {
     setPropertyType("ALL");
     setMaxBudget("");
     setStatus("ALL");
+    setKeyword("");
     setSearchParams(new URLSearchParams());
   }
 
   return (
     <div className="mx-auto max-w-[1280px] px-4 py-10 sm:px-6 lg:px-8">
-      <SeoHead
-        title="Property Listings"
-        description="Browse residential plots, apartments, villas, and commercial spaces across Hyderabad with live pricing and availability."
-      />
+      <SeoHead {...PAGE_SEO["/projects"]} path="/projects" />
       <div className="mb-8">
-        <h1 className="font-display text-[30px] leading-[38px] font-semibold text-[#0A302C]">
+        <h1 className="font-display text-[30px] leading-[38px] font-semibold text-ink">
           Projects near Hyderabad
         </h1>
-        <p className="mt-1.5 text-[15px] text-[#52635F]">
+        <p className="mt-1.5 text-[15px] text-muted">
           Prices and availability come directly from the inventory database.
         </p>
       </div>
@@ -85,6 +97,7 @@ export function ProjectsPage() {
           <Card>
             <form onSubmit={applyFilters} className="space-y-4">
               <Select
+                id="search"
                 label="Location"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
@@ -106,6 +119,9 @@ export function ProjectsPage() {
                 <option value="APARTMENT">Apartment</option>
                 <option value="PLOT">Open plot</option>
                 <option value="VILLA">Villa</option>
+                <option value="INDEPENDENT_HOUSE">Independent house</option>
+                <option value="GATED_COMMUNITY">Gated community</option>
+                <option value="COMMERCIAL">Commercial</option>
               </Select>
 
               <Select
@@ -128,6 +144,8 @@ export function ProjectsPage() {
                 <option value="READY">Ready to move</option>
                 <option value="ONGOING">Ongoing</option>
               </Select>
+
+              <Input label="Name or configuration" value={keyword} onChange={(e) => setKeyword(e.target.value)} />
 
               <Button type="submit" className="w-full">
                 Show results
@@ -164,22 +182,22 @@ export function ProjectsPage() {
             />
           ) : (
             <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-              {data.items.map((project) => (
+              {data.items.map((project, i) => (
                 <Card key={project.id} padding="none" className="flex flex-col overflow-hidden">
                   <div className="aspect-[16/10] overflow-hidden">
-                    <PropertyIllustration theme={project.heroTheme} />
+                    <ProjectPicture name={project.name} image={project.images[0]} theme={project.heroTheme} eager={i === 0} />
                   </div>
                   <div className="flex flex-1 flex-col justify-between p-4">
                     <div>
                       <div className="flex items-start justify-between gap-2">
-                        <h2 className="text-[17px] font-bold text-[#0A302C]">{project.name}</h2>
+                        <h2 className="text-[17px] font-bold text-ink">{project.name}</h2>
                         <Badge tone="teal">{project.propertyType}</Badge>
                       </div>
-                      <p className="mt-0.5 text-[14px] text-[#52635F]">{project.location.name}</p>
-                      <p className="mt-1 text-[13px] text-[#52635F]">{project.configurations}</p>
+                      <p className="mt-0.5 text-[14px] text-muted">{project.location.name}</p>
+                      <p className="mt-1 text-[13px] text-muted">{project.configurations}</p>
                     </div>
-                    <div className="mt-4 flex items-center justify-between border-t border-[#D5DDD9] pt-3">
-                      <span className="text-[16px] font-bold text-[#0A302C]">
+                    <div className="mt-4 flex items-center justify-between border-t border-line pt-3">
+                      <span className="text-[16px] font-bold text-ink">
                         {formatPriceInr(project.minPricePaise, true)}+
                       </span>
                       <Link to={`/projects/${project.slug}`}>

@@ -1,184 +1,258 @@
 import React, { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
-import { ROLES } from "@tara/shared";
-import { Badge, Button, Dialog, ErrorState, Input, Select, Skeleton, Table } from "@tara/ui";
+import { ROLE_LABELS, STAFF_ROLES, type Role } from "@tara/shared";
+import { Badge, Button, Card, Dialog, Input, Select } from "@tara/ui";
+import { CheckField, DataTable, FormButtons, formValues, Notice, PageHeader, QueryView, useAction, useApi } from "../../components/CrmKit.js";
+import { useProjects } from "../../components/pickers.js";
 import { useAuth } from "../../context/AuthContext.js";
-import { apiFetch } from "../../lib/api.js";
 
-interface StaffUser {
+interface Staff {
   id: string;
   name: string;
   email: string;
   phone: string | null;
-  role: string;
+  role: Role;
   active: boolean;
+  managerId: string | null;
+  serviceAreas: string[];
+  projectIds: string[];
+  monthlyVisitTarget: number | null;
+  monthlySalesTarget: number | null;
+  selfRegistered: boolean;
   _count: { ownedLeads: number; siteVisits: number };
 }
 
 export function UsersPage() {
-  const { user: me } = useAuth();
-  const qc = useQueryClient();
-  const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({
-    name: "",
-    email: "",
-    phone: "",
-    role: "EXECUTIVE",
-    password: "",
-  });
-  const [errMsg, setErrMsg] = useState<string | null>(null);
-
-  const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ["crm-staff-users"],
-    queryFn: () => apiFetch<{ items: StaffUser[] }>("/api/users"),
-  });
-
-  const createMutation = useMutation({
-    mutationFn: () =>
-      apiFetch("/api/users", { method: "POST", body: JSON.stringify(form) }),
-    onSuccess: () => {
-      setOpen(false);
-      setErrMsg(null);
-      setForm({ name: "", email: "", phone: "", role: "EXECUTIVE", password: "" });
-      qc.invalidateQueries({ queryKey: ["crm-staff-users"] });
-    },
-    onError: (err) => setErrMsg(err instanceof Error ? err.message : "Could not create user"),
-  });
-
-  const toggleMutation = useMutation({
-    mutationFn: ({ id, active }: { id: string; active: boolean }) =>
-      apiFetch(`/api/users/${id}`, { method: "PATCH", body: JSON.stringify({ active }) }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["crm-staff-users"] }),
-  });
-
-  if (isLoading) return <Skeleton className="h-64" />;
-  if (error || !data) {
-    return (
-      <ErrorState
-        title="Team directory unavailable"
-        message={error instanceof Error ? error.message : "Admin or Manager role required."}
-        onRetry={() => refetch()}
-      />
-    );
-  }
-
+  const { can, user: me } = useAuth();
+  const query = useApi<{ items: Staff[] }>("/api/users");
+  const [dialog, setDialog] = useState<"new" | Staff | null>(null);
+  const [customers, setCustomers] = useState(false);
+  const { run, pending, notice, setNotice } = useAction();
+  const manage = can("users.manage");
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="font-display text-[30px] leading-[38px] font-semibold text-[#0A302C]">
-            Team & Roles
-          </h1>
-          <p className="text-[14px] text-[#52635F]">
-            Role-based access control is enforced at the API layer for every request.
-          </p>
-        </div>
-        {me?.role === "ADMIN" && (
-          <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => setOpen(true)}>
-            Add team member
+      <PageHeader title="Team and roles" description="Staff accounts, who they report to, and what each role may do.">
+        <Select aria-label="Show" value={customers ? "customers" : "staff"} onChange={(e) => setCustomers(e.target.value === "customers")}>
+          <option value="staff">Staff</option>
+          <option value="customers">Website customers</option>
+        </Select>
+        {manage && (
+          <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => setDialog("new")}>
+            Add person
           </Button>
         )}
-      </div>
-
-      <Table>
-        <thead className="bg-[#F6F7F4] text-[13px] font-semibold text-[#52635F]">
-          <tr>
-            <th className="px-4 py-3">Name</th>
-            <th className="px-4 py-3">Role</th>
-            <th className="px-4 py-3">Assigned Leads</th>
-            <th className="px-4 py-3">Site Visits</th>
-            <th className="px-4 py-3">Status</th>
-            {me?.role === "ADMIN" && <th className="px-4 py-3">Action</th>}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-[#D5DDD9]">
-          {data.items.map((u) => (
-            <tr key={u.id}>
-              <td className="px-4 py-3">
-                <p className="font-bold text-[#0A302C]">{u.name}</p>
-                <p className="text-[12px] text-[#52635F]">{u.email}</p>
-              </td>
-              <td className="px-4 py-3">
-                <Badge tone={u.role === "ADMIN" ? "brass" : "teal"}>{u.role}</Badge>
-              </td>
-              <td className="px-4 py-3 font-semibold">{u._count.ownedLeads}</td>
-              <td className="px-4 py-3 font-semibold">{u._count.siteVisits}</td>
-              <td className="px-4 py-3">
-                <Badge tone={u.active ? "teal" : "neutral"}>{u.active ? "Active" : "Inactive"}</Badge>
-              </td>
-              {me?.role === "ADMIN" && (
-                <td className="px-4 py-3">
-                  {u.id !== me.id && (
-                    <Button
-                      size="sm"
-                      variant={u.active ? "secondary" : "primary"}
-                      onClick={() => toggleMutation.mutate({ id: u.id, active: !u.active })}
-                    >
-                      {u.active ? "Deactivate" : "Reactivate"}
-                    </Button>
-                  )}
-                </td>
+      </PageHeader>
+      <Notice value={notice} />
+      <QueryView query={query}>
+        {({ items }) => {
+          const review = items.filter((u) => u.selfRegistered && u.role !== "CUSTOMER" && u.active);
+          return (
+            <>
+              {review.length > 0 && (
+                <p role="alert" className="rounded-card border border-danger-line bg-danger-soft px-4 py-3 text-[14px] text-danger-dark">
+                  {review.length} staff {review.length === 1 ? "account was" : "accounts were"} opened through public sign-up: {review.map((u) => u.email).join(", ")}. Switch off any that you do not know.
+                </p>
               )}
-            </tr>
-          ))}
-        </tbody>
-      </Table>
+              <DataTable head={["Name", "Role", "Reports to", "Leads", "Monthly targets", "Status", "Action"]}>
+                {items
+                  .filter((u) => (u.role === "CUSTOMER") === customers)
+                  .map((u) => (
+                    <tr key={u.id}>
+                      <td>
+                        <p className="font-bold">{u.name}</p>
+                        <p className="text-[12px] text-muted">{u.email}</p>
+                        {u.selfRegistered && !customers && <Badge tone="danger">Self-registered</Badge>}
+                      </td>
+                      <td>{ROLE_LABELS[u.role]}</td>
+                      <td>{items.find((m) => m.id === u.managerId)?.name ?? "—"}</td>
+                      <td>{u._count.ownedLeads}</td>
+                      <td className="text-[13px]">
+                        {u.monthlyVisitTarget || u.monthlySalesTarget ? `${u.monthlyVisitTarget ?? 0} visits, ${u.monthlySalesTarget ?? 0} sales` : "—"}
+                      </td>
+                      <td>
+                        <Badge tone={u.active ? "teal" : "neutral"}>{u.active ? "Active" : "Off"}</Badge>
+                      </td>
+                      <td>
+                        {manage && (
+                          <div className="flex flex-wrap gap-2">
+                            <Button size="sm" variant="secondary" onClick={() => setDialog(u)}>
+                              Edit
+                            </Button>
+                            {u.id !== me?.id && (
+                              <Button
+                                size="sm"
+                                variant="secondary"
+                                disabled={pending}
+                                onClick={() => run({ method: "PATCH", path: `/api/users/${u.id}`, body: { active: !u.active }, done: u.active ? "Account switched off and logged out." : "Account is active." })}
+                              >
+                                {u.active ? "Switch off" : "Switch on"}
+                              </Button>
+                            )}
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+              </DataTable>
+              {dialog && (
+                <UserDialog
+                  user={dialog === "new" ? undefined : dialog}
+                  managers={items.filter((m) => m.active && ["MANAGER", "MARKETING_MANAGER"].includes(m.role))}
+                  isSelf={dialog !== "new" && dialog.id === me?.id}
+                  onClose={(text) => {
+                    setDialog(null);
+                    if (text) setNotice({ ok: true, text });
+                  }}
+                />
+              )}
+            </>
+          );
+        }}
+      </QueryView>
+      {can("roles.manage") && <RoleEditor />}
+    </div>
+  );
+}
 
-      <Dialog open={open} onClose={() => setOpen(false)} title="Add staff account">
-        <form
-          className="space-y-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            createMutation.mutate();
-          }}
-        >
-          {errMsg && (
-            <p role="alert" className="rounded-[8px] bg-[#FDECEA] px-3 py-2 text-[13px] text-[#B23A32]">
-              {errMsg}
-            </p>
-          )}
-          <Input
-            label="Full name"
-            required
-            value={form.name}
-            onChange={(e) => setForm({ ...form, name: e.target.value })}
-          />
-          <Input
-            label="Work email"
-            type="email"
-            required
-            value={form.email}
-            onChange={(e) => setForm({ ...form, email: e.target.value })}
-          />
-          <Select
-            label="Role"
-            value={form.role}
-            onChange={(e) => setForm({ ...form, role: e.target.value })}
-          >
-            {ROLES.map((r) => (
+function UserDialog({ user: u, managers, isSelf, onClose }: { user?: Staff; managers: Staff[]; isSelf: boolean; onClose: (text?: string) => void }) {
+  const { run, pending, notice, fields } = useAction();
+  const { user: me } = useAuth();
+  const projects = useProjects();
+  const [projectIds, setProjectIds] = useState(u?.projectIds ?? []);
+  function submit(e: React.FormEvent<HTMLFormElement>) {
+    const v = formValues(e);
+    const profile = {
+      name: v.name,
+      phone: v.phone ?? (u ? null : undefined),
+      managerId: v.managerId ?? null,
+      serviceAreas: (v.serviceAreas ?? "").split(",").map((s) => s.trim()).filter(Boolean),
+      projectIds,
+      monthlyVisitTarget: v.monthlyVisitTarget ? Number(v.monthlyVisitTarget) : null,
+      monthlySalesTarget: v.monthlySalesTarget ? Number(v.monthlySalesTarget) : null,
+    };
+    if (u) {
+      run({
+        method: "PATCH",
+        path: `/api/users/${u.id}`,
+        body: { ...profile, ...(v.role && v.role !== u.role ? { role: v.role } : {}), ...(v.password ? { newPassword: v.password } : {}) },
+        then: () => onClose("Account updated."),
+      });
+    } else run({ method: "POST", path: "/api/users", body: { ...profile, email: v.email, role: v.role, password: v.password }, then: () => onClose("Account created.") });
+  }
+  const roles: Role[] = (u?.role === "CUSTOMER" ? ["CUSTOMER" as Role, ...STAFF_ROLES] : STAFF_ROLES).filter((r) => r !== "SUPER_ADMIN" || me?.role === "SUPER_ADMIN" || u?.role === r);
+  return (
+    <Dialog open onClose={() => onClose()} title={u ? `Edit ${u.name}` : "Add person"} maxWidthClass="max-w-2xl">
+      <form className="space-y-4" onSubmit={submit}>
+        <Notice value={notice} />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Input label="Name" name="name" required minLength={2} defaultValue={u?.name} error={fields.name} />
+          <Input label="Phone" name="phone" type="tel" defaultValue={u?.phone ?? ""} />
+          {!u && <Input label="Email" name="email" type="email" required error={fields.email} />}
+          <Select label="Role" name="role" defaultValue={u?.role ?? "INSIDE_SALES_EXECUTIVE"} disabled={isSelf}>
+            {roles.map((r) => (
               <option key={r} value={r}>
-                {r}
+                {ROLE_LABELS[r]}
               </option>
             ))}
           </Select>
           <Input
-            label="Initial password (min 8 chars)"
+            label={u ? "New password (leave empty to keep)" : "Password"}
+            name="password"
             type="password"
-            required
-            value={form.password}
-            onChange={(e) => setForm({ ...form, password: e.target.value })}
+            autoComplete="new-password"
+            minLength={8}
+            required={!u}
+            error={fields.password ?? fields.newPassword}
           />
-          <div className="flex justify-end gap-2 pt-2">
-            <Button variant="secondary" onClick={() => setOpen(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" loading={createMutation.isPending}>
-              Create account
-            </Button>
+          <Select label="Reports to" name="managerId" defaultValue={u?.managerId ?? ""}>
+            <option value="">Nobody</option>
+            {managers
+              .filter((m) => m.id !== u?.id)
+              .map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name}
+                </option>
+              ))}
+          </Select>
+          <Input label="Visits per month (target)" name="monthlyVisitTarget" type="number" min={0} max={1000} defaultValue={u?.monthlyVisitTarget ?? ""} />
+          <Input label="Sales per month (target)" name="monthlySalesTarget" type="number" min={0} max={1000} defaultValue={u?.monthlySalesTarget ?? ""} />
+        </div>
+        <Input label="Areas covered (separated by commas)" name="serviceAreas" placeholder="Narapally, Ghatkesar" defaultValue={u?.serviceAreas.join(", ")} hint="New leads go to people who cover the area or project first." />
+        <fieldset>
+          <legend className="mb-2 text-[14px] font-bold">Projects handled</legend>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {projects.map((p) => (
+              <CheckField key={p.id} text={p.name} checked={projectIds.includes(p.id)} onChange={(on) => setProjectIds(on ? [...projectIds, p.id] : projectIds.filter((x) => x !== p.id))} />
+            ))}
           </div>
-        </form>
-      </Dialog>
-    </div>
+        </fieldset>
+        <FormButtons onCancel={() => onClose()} pending={pending} />
+      </form>
+    </Dialog>
+  );
+}
+
+interface RoleInfo {
+  code: Role;
+  label: string;
+  locked: boolean;
+  permissions: string[];
+}
+function RoleEditor() {
+  const query = useApi<{ items: RoleInfo[]; permissions: Array<{ key: string; label: string }> }>("/api/roles");
+  const [code, setCode] = useState<Role>("MANAGER");
+  const [draft, setDraft] = useState<string[] | null>(null);
+  const { run, pending, notice } = useAction();
+  return (
+    <Card className="space-y-4">
+      <h2 className="text-[18px] font-bold">What each role may do</h2>
+      <Notice value={notice} />
+      <QueryView query={query}>
+        {({ items, permissions }) => {
+          const role = items.find((r) => r.code === code);
+          const current = draft ?? role?.permissions ?? [];
+          return (
+            <>
+              <div className="max-w-sm">
+                <Select
+                  label="Role"
+                  value={code}
+                  onChange={(e) => {
+                    setCode(e.target.value as Role);
+                    setDraft(null);
+                  }}
+                >
+                  {items
+                    .filter((r) => r.code !== "CUSTOMER")
+                    .map((r) => (
+                      <option key={r.code} value={r.code}>
+                        {r.label}
+                      </option>
+                    ))}
+                </Select>
+              </div>
+              {role?.locked ? (
+                <p className="text-[14px] text-muted">This role always has every permission, so nobody can be locked out.</p>
+              ) : (
+                <>
+                  <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                    {permissions.map((p) => (
+                      <CheckField key={p.key} text={p.label} checked={current.includes(p.key)} onChange={(on) => setDraft(on ? [...current, p.key] : current.filter((x) => x !== p.key))} />
+                    ))}
+                  </div>
+                  <Button
+                    disabled={!draft}
+                    loading={pending}
+                    onClick={() => run({ method: "PUT", path: `/api/roles/${code}/permissions`, body: { permissions: draft }, done: "Role updated. People see the change after they reload.", then: () => setDraft(null) })}
+                  >
+                    Save role
+                  </Button>
+                </>
+              )}
+            </>
+          );
+        }}
+      </QueryView>
+    </Card>
   );
 }

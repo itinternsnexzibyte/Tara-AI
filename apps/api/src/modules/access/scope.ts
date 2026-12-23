@@ -87,3 +87,20 @@ export async function buildOwnerAccessWhere(user: AuthUser): Promise<Record<stri
   const teamIds = await getManagerTeamIds(user.id);
   return { ownerId: { in: teamIds } };
 }
+
+/** Same scope for records that belong to a lead (calls, conversations). */
+export async function buildLeadRelationWhere(user: AuthUser): Promise<Record<string, unknown>> {
+  if (isAdminRole(user.role)) return {};
+  const { archivedAt: _ignored, ...lead } = await buildLeadAccessWhere(user);
+  return { lead };
+}
+
+/** Follow-ups, visits and similar records: by owner, or through a lead the user may access. */
+export async function assertCanAccessOwned(
+  user: AuthUser,
+  record: { ownerId: string | null; leadId: string }
+): Promise<void> {
+  if (isAdminRole(user.role) || record.ownerId === user.id) return;
+  const lead = await prisma.lead.findUnique({ where: { id: record.leadId }, select: { ownerId: true } });
+  await assertCanAccessLead(user, lead ?? { ownerId: "" });
+}

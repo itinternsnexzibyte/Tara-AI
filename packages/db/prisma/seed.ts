@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import argon2 from "argon2";
 import { PrismaClient } from "@prisma/client";
 import { lakhsToPaise } from "@tara/shared";
+import { seedListings } from "./listings.seed.js";
 
 // Load root .env if present
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -70,15 +71,6 @@ async function main() {
       managerId: sampleManager.id,
     },
   });
-
-  // Also ensure sampleExec owns at least 2 seeded leads if none yet
-  const execLeadCount = await prisma.lead.count({ where: { ownerId: sampleExec.id } });
-  if (execLeadCount === 0) {
-    const firstTwo = await prisma.lead.findMany({ take: 2, orderBy: { createdAt: "desc" } });
-    for (const l of firstTwo) {
-      await prisma.lead.update({ where: { id: l.id }, data: { ownerId: sampleExec.id } });
-    }
-  }
 
   // Legacy RBAC test users (used by automated Vitest ownership isolation tests)
   const adminHash = await argon2.hash("Admin@12345");
@@ -542,6 +534,8 @@ async function main() {
     }
   }
 
+  await seedListings(prisma, locations);
+
   // 4. Fictional CRM Leads across pipeline stages (matching mockups)
   const existingLeadCount = await prisma.lead.count();
   if (existingLeadCount === 0) {
@@ -799,6 +793,15 @@ async function main() {
           },
         });
       }
+    }
+  }
+
+  // Also ensure sampleExec owns at least 2 seeded leads if none yet
+  const execLeadCount = await prisma.lead.count({ where: { ownerId: sampleExec.id } });
+  if (execLeadCount === 0) {
+    const firstTwo = await prisma.lead.findMany({ take: 2, orderBy: { createdAt: "desc" } });
+    for (const l of firstTwo) {
+      await prisma.lead.update({ where: { id: l.id }, data: { ownerId: sampleExec.id } });
     }
   }
 

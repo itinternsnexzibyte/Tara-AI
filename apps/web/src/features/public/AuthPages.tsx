@@ -1,18 +1,18 @@
 import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { ShieldCheck } from "lucide-react";
-import type { Role } from "@tara/shared";
-import { Button, Card, Input, Select, TaraLogo } from "@tara/ui";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Button, Card, Input } from "@tara/ui";
+import { BrandMark } from "../../components/BrandMark.js";
+import { DemoLogins } from "../../components/DemoLogins.js";
 import { useAuth } from "../../context/AuthContext.js";
 import { getRoleDashboardPath } from "../../lib/roleRoutes.js";
 
 export function SignupPage() {
   const { register } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [role, setRole] = useState<Role>("EXECUTIVE");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -22,8 +22,8 @@ export function SignupPage() {
     setError(null);
     setLoading(true);
     try {
-      await register({ name, email, phone, password, role });
-      navigate("/home", { replace: true });
+      await register({ name, email, phone, password });
+      navigate((location.state as { from?: string } | null)?.from ?? "/", { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not create account.");
     } finally {
@@ -32,22 +32,22 @@ export function SignupPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#F6F7F4] px-4 py-12">
+    <main className="min-h-screen flex items-center justify-center bg-ivory px-4 py-12">
       <div className="w-full max-w-md space-y-6">
         <div className="text-center flex flex-col items-center">
-          <Link to="/" className="inline-flex items-center gap-2.5 font-display text-[28px] font-semibold text-[#101014]">
-            <TaraLogo size={40} />
-            <span>Hyderabad Properties</span>
+          <Link to="/" className="inline-flex items-center gap-2.5 font-display text-[28px] font-semibold text-ink">
+            <BrandMark />
           </Link>
-          <p className="mt-1.5 text-[14px] text-[#3D3D47]">
-            Create your account to enter Hyderabad Properties &amp; TARA AI CRM
+          <h1 className="mt-6 font-display text-[32px] font-medium leading-9 text-ink">Create your account</h1>
+          <p className="mt-2 text-[14px] leading-6 text-muted">
+            Keep your enquiries and site visits in one place. Staff accounts are created by an administrator.
           </p>
         </div>
 
         <Card>
           <form onSubmit={handleSubmit} className="space-y-4">
             {error && (
-              <div role="alert" className="rounded-[8px] border border-[#F6C8C3] bg-[#FDECEA] px-3.5 py-2.5 text-[14px] text-[#B23A32]">
+              <div role="alert" className="rounded-control border border-danger-line bg-danger-soft px-3.5 py-2.5 text-[14px] text-danger">
                 {error}
               </div>
             )}
@@ -56,7 +56,7 @@ export function SignupPage() {
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Ruchira Reddy"
+              placeholder="Ravi Kumar"
             />
             <Input
               label="Email address"
@@ -64,7 +64,7 @@ export function SignupPage() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@tarahomes.in"
+              placeholder="you@example.com"
             />
             <Input
               label="Mobile number"
@@ -73,15 +73,6 @@ export function SignupPage() {
               onChange={(e) => setPhone(e.target.value)}
               placeholder="98480 12345"
             />
-            <Select
-              label="Account role"
-              value={role}
-              onChange={(e) => setRole(e.target.value as Role)}
-            >
-              <option value="EXECUTIVE">Sales Executive / Buyer</option>
-              <option value="MANAGER">Sales Manager</option>
-              <option value="ADMIN">Admin</option>
-            </Select>
             <Input
               label="Password (min 8 characters)"
               type="password"
@@ -92,28 +83,28 @@ export function SignupPage() {
               placeholder="••••••••"
             />
             <Button type="submit" size="lg" loading={loading} className="w-full">
-              Create account & enter website
+              Create account
             </Button>
           </form>
 
-          <p className="mt-5 text-center text-[14px] text-[#52635F]">
+          <p className="mt-5 text-center text-[14px] text-muted">
             Already have an account?{" "}
-            <Link to="/login" className="font-bold text-[#0F4C45] hover:underline">
+            <Link to="/login" state={location.state} className="font-bold text-burgundy hover:underline">
               Log in
             </Link>
           </p>
         </Card>
       </div>
-    </div>
+    </main>
   );
 }
 
 export function MainLoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
-  const [email, setEmail] = useState("admin.tara@gmail.com");
-  const [password, setPassword] = useState("Admin@1234");
-  const [destination, setDestination] = useState<"dashboard" | "/home">("dashboard");
+  const location = useLocation();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -123,9 +114,7 @@ export function MainLoginPage() {
     setLoading(true);
     try {
       const signedIn = await login(email, password);
-      navigate(destination === "/home" ? "/home" : getRoleDashboardPath(signedIn.role), {
-        replace: true,
-      });
+      navigate((location.state as { from?: string } | null)?.from ?? getRoleDashboardPath(signedIn.role), { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Invalid email or password.");
     } finally {
@@ -134,22 +123,22 @@ export function MainLoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#F4F5F7] px-4 py-12">
+    <main className="min-h-screen flex items-center justify-center bg-ivory px-4 py-12">
       <div className="w-full max-w-md space-y-6">
         <div className="text-center flex flex-col items-center">
-          <Link to="/" className="inline-flex items-center gap-2.5 font-display text-[28px] font-semibold text-[#101014]">
-            <TaraLogo size={40} />
-            <span>Hyderabad Properties</span>
+          <Link to="/" className="inline-flex items-center gap-2.5 font-display text-[28px] font-semibold text-ink">
+            <BrandMark />
           </Link>
-          <p className="mt-1.5 text-[14px] text-[#3D3D47]">
-            Log in or create an account to access Hyderabad Properties &amp; Staff CRM
+          <h1 className="mt-6 font-display text-[32px] font-medium leading-9 text-ink">Log in</h1>
+          <p className="mt-2 text-[14px] leading-6 text-muted">
+            For customers and staff. You can browse every property without an account.
           </p>
         </div>
 
         <Card>
           <form onSubmit={handleSubmit} className="space-y-4">
             {error && (
-              <div role="alert" className="rounded-[8px] border border-[#F5C2C2] bg-[#FDECEC] px-3.5 py-2.5 text-[14px] text-[#C93B3B]">
+              <div role="alert" className="rounded-control border border-danger-line bg-danger-soft px-3.5 py-2.5 text-[14px] text-danger">
                 {error}
               </div>
             )}
@@ -167,65 +156,31 @@ export function MainLoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
-            <Select
-              label="Open after login"
-              value={destination}
-              onChange={(e) => setDestination(e.target.value as "dashboard" | "/home")}
-            >
-              <option value="dashboard">My Role Dashboard (/admin, /manager, /my-day)</option>
-              <option value="/home">Hyderabad Properties Website</option>
-            </Select>
             <Button type="submit" size="lg" loading={loading} className="w-full">
               Log in
             </Button>
           </form>
 
-          <div className="mt-6 border-t border-[#D0D1DB] pt-4">
-            <p className="flex items-center gap-1.5 text-[12px] font-semibold text-[#3D3D47]">
-              <ShieldCheck className="h-4 w-4 text-[#4169E1]" /> Sample accounts (1-click fill)
-            </p>
-            <div className="mt-2.5 grid grid-cols-3 gap-2">
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => {
-                  setEmail("admin.tara@gmail.com");
-                  setPassword("Admin@1234");
-                }}
-              >
-                Admin
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => {
-                  setEmail("manager.tara@gmail.com");
-                  setPassword("Manager@1234");
-                }}
-              >
-                Manager
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => {
-                  setEmail("executive.tara@gmail.com");
-                  setPassword("Executive@1234");
-                }}
-              >
-                Executive
-              </Button>
-            </div>
-          </div>
+          <p className="mt-4 text-center text-[14px]">
+            <Link to="/forgot-password" className="font-medium text-burgundy hover:underline">
+              Forgot your password?
+            </Link>
+          </p>
+          <DemoLogins
+            onPick={(nextEmail, nextPassword) => {
+              setEmail(nextEmail);
+              setPassword(nextPassword);
+            }}
+          />
 
-          <p className="mt-5 text-center text-[14px] text-[#3D3D47]">
-            New to Tara AI?{" "}
-            <Link to="/signup" className="font-bold text-[#4169E1] hover:underline">
+          <p className="mt-5 text-center text-[14px] text-muted">
+            New here?{" "}
+            <Link to="/signup" state={location.state} className="font-bold text-burgundy hover:underline">
               Create an account
             </Link>
           </p>
         </Card>
       </div>
-    </div>
+    </main>
   );
 }
