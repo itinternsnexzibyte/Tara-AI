@@ -137,8 +137,8 @@ export function AiDepartmentPage() {
     onSuccess: (res) => {
       setEmailNotice(
         res.provider.status === "SENT"
-          ? "Email sent via Resend and logged to lead timeline."
-          : `Email logged (${res.provider.status}): ${res.provider.error || "Configure RESEND_API_KEY & EMAIL_FROM."}`
+          ? "Email sent via SMTP and logged to lead timeline."
+          : `Email logged (${res.provider.status}): ${res.provider.error || "Configure SMTP_HOST, SMTP_USER, SMTP_PASS & SMTP_FROM."}`
       );
       qc.invalidateQueries({ queryKey: ["ai-department-overview"] });
     },

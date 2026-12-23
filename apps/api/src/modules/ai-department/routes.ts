@@ -56,8 +56,11 @@ aiDepartmentRouter.get(
       model: env.LLM_MODEL,
     });
     const email = createEmailAdapter({
-      resendApiKey: env.RESEND_API_KEY,
-      from: env.EMAIL_FROM,
+      smtpHost: env.SMTP_HOST,
+      smtpPort: env.SMTP_PORT,
+      smtpUser: env.SMTP_USER,
+      smtpPass: env.SMTP_PASS,
+      from: env.SMTP_FROM || env.EMAIL_FROM,
     });
     const voice = createVoiceAdapter({ apiKey: env.VOICE_API_KEY });
 
@@ -154,12 +157,12 @@ aiDepartmentRouter.get(
         },
         {
           id: "email-agent",
-          name: "Email Outreach Agent",
+          name: "Email Outreach Agent (SMTP)",
           status: email.isConfigured() ? "CONNECTED" : "DRAFT_ONLY",
           configured: email.isConfigured(),
           metricLabel: "Emails Logged",
           metricValue: emailMessagesCount,
-          requiredKey: "RESEND_API_KEY & EMAIL_FROM",
+          requiredKey: "SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM",
         },
         {
           id: "calling-agent",
@@ -491,8 +494,11 @@ aiDepartmentRouter.post(
     }
 
     const emailAdapter = createEmailAdapter({
-      resendApiKey: env.RESEND_API_KEY,
-      from: env.EMAIL_FROM,
+      smtpHost: env.SMTP_HOST,
+      smtpPort: env.SMTP_PORT,
+      smtpUser: env.SMTP_USER,
+      smtpPass: env.SMTP_PASS,
+      from: env.SMTP_FROM || env.EMAIL_FROM,
     });
 
     const sendResult = await emailAdapter.sendEmail({
