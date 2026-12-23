@@ -48,6 +48,12 @@ export const SETTING_SCHEMAS = {
     platformFormsIncludeConsent: z.boolean().default(false),
     whatsappAutoReply: z.boolean().default(false),
   }),
+  /** The form visitors fill in before they can use the website. */
+  welcome: z.object({
+    enabled: z.boolean().default(true),
+    headline: z.string().trim().min(2).max(160).default("The Hyderabad Properties"),
+    note: z.string().trim().max(200).default(""),
+  }),
   retention: z.object({
     lostLeadMonths: z.number().int().min(1).max(120).default(24),
   }),

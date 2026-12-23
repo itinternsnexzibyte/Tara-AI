@@ -3,6 +3,7 @@ import { CheckCircle2 } from "lucide-react";
 import { Button, Input, Select, Textarea } from "@tara/ui";
 import { apiFetch, ApiClientError } from "../lib/api.js";
 import { getAttribution, sourceFromUtm } from "../lib/attribution.js";
+import { rememberVisitor } from "./WelcomeGate.js";
 
 export interface EnquiryFormProps {
   projectId?: string;
@@ -84,6 +85,7 @@ export function EnquiryForm({
         }
       );
       setSubmitted({ leadId: res.lead.id, merged: res.merged });
+      rememberVisitor();
       onSuccess?.();
     } catch (err) {
       if (err instanceof ApiClientError) {

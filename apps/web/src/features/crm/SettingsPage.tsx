@@ -22,6 +22,7 @@ export function SettingsPage() {
       <QueryView query={query}>
         {({ settings }) => (
           <div className="grid items-start gap-6 lg:grid-cols-2">
+            <Welcome initial={settings.welcome} />
             <FollowUps initial={settings.followUps} />
             <Scoring initial={settings.scoring} />
             <Visits initial={settings.visits} />
@@ -69,6 +70,21 @@ function SettingCard<K extends SettingKey>({ name, title, initial, invalid, chil
 
 function NumberField({ label, value, onChange, min, max }: { label: string; value: number; onChange: (n: number) => void; min: number; max: number }) {
   return <Input label={label} type="number" required min={min} max={max} value={Number.isNaN(value) ? "" : value} onChange={(e) => onChange(e.target.valueAsNumber)} />;
+}
+
+function Welcome({ initial }: { initial: Settings["welcome"] }) {
+  return (
+    <SettingCard name="welcome" title="Opening form on the website" initial={initial}>
+      {(v, set) => (
+        <>
+          <CheckField text="Ask visitors for their details before they can use the website" checked={v.enabled} onChange={(enabled) => set({ enabled })} />
+          <Input label="Headline" required maxLength={160} value={v.headline} onChange={(e) => set({ headline: e.target.value })} />
+          <Input label="Line below it" maxLength={200} value={v.note} onChange={(e) => set({ note: e.target.value })} />
+          <p className="text-[14px] text-muted">Everyone who fills it in becomes a lead and is promised a call within 5 minutes, or when calling hours next begin.</p>
+        </>
+      )}
+    </SettingCard>
+  );
 }
 
 function FollowUps({ initial }: { initial: Settings["followUps"] }) {

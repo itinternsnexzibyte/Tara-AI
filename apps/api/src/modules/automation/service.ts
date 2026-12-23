@@ -5,6 +5,7 @@ import { AppError } from "../../middleware/error.js";
 import { notifyOwner } from "../messaging/notify.js";
 import { callingWindow, contactBlock, placeCall, sendToLead, type OutboundChannel } from "../messaging/service.js";
 import { getSetting } from "../settings/service.js";
+import { runCallbacks } from "./callback.js";
 import { refreshNextFollowUp, stopSequence } from "./sequence.js";
 import { PLACE, placeName } from "../operations/place.js";
 
@@ -187,10 +188,11 @@ export async function runAutomationTick(now = new Date()) {
   running = true;
   try {
     const holdsExpired = await expireOverdueHolds(now);
+    const callbacks = await runCallbacks(now);
     const followUps = await runFollowUps(now);
     const overdueReminders = await remindOverdue(now);
     const visitReminders = await remindVisits(now);
-    return { holdsExpired, followUps, overdueReminders, visitReminders };
+    return { holdsExpired, callbacks, followUps, overdueReminders, visitReminders };
   } finally {
     running = false;
   }
@@ -202,6 +204,8 @@ export function startAutomation(intervalMs = 5 * 60_000): NodeJS.Timeout {
       .then((r) => logger.debug({ r }, "Automation tick"))
       .catch((err) => logger.error({ err }, "Automation tick failed"));
   setTimeout(tick, 20_000).unref();
+  // Promised calls cannot wait for the slower round
+  setInterval(() => void runCallbacks().catch((err) => logger.error({ err }, "Promised calls failed")), 30_000).unref();
   const timer = setInterval(tick, intervalMs);
   timer.unref();
   return timer;

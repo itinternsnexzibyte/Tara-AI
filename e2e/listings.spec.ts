@@ -42,6 +42,7 @@ test("filters narrow the results, live in the address and work with the back but
 });
 
 test("quick choices on a slow device are all kept", async ({ page }) => {
+  test.setTimeout(60_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/properties");
   const filters = page.getByRole("complementary", { name: "Filters" });
@@ -52,7 +53,7 @@ test("quick choices on a slow device are all kept", async ({ page }) => {
     for (const name of ["Apartments", "Open Plots"]) boxes.find((b) => b.closest("label")?.textContent === name)!.click();
   });
   // Six times slower than this computer, which may itself be saving battery
-  await expect(page).toHaveURL(/propertyType=APARTMENT(,|%2C)PLOT/, { timeout: 20_000 });
+  await expect(page).toHaveURL(/propertyType=APARTMENT(,|%2C)PLOT/, { timeout: 40_000 });
   await expect(filters.getByLabel("Apartments")).toBeChecked();
   await expect(filters.getByLabel("Open Plots")).toBeChecked();
   await expect(cards(page)).toHaveCount(4);

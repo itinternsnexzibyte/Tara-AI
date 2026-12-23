@@ -118,3 +118,25 @@ test("the homepage shows everything with reduced motion, and the photographs can
   }
   await moving.close();
 });
+
+test("the page stays where the visitor scrolled while its script was loading", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/assets/*.js", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("/about", { waitUntil: "commit" });
+  const link = page.getByRole("contentinfo").getByRole("link", { name: "Staff sign in" });
+  await link.scrollIntoViewIfNeeded();
+  const before = await page.evaluate(() => scrollY);
+  expect(before).toBeGreaterThan(300);
+  release();
+  await page.waitForFunction(() => !(window as { taraReady?: unknown }).taraReady);
+  await page.waitForLoadState("networkidle");
+  expect(Math.abs((await page.evaluate(() => scrollY)) - before)).toBeLessThan(50);
+  // Going to another page still starts at its top
+  await page.getByRole("contentinfo").getByRole("link", { name: "Contact" }).first().click();
+  await expect(page).toHaveURL(/\/contact$/);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+});
