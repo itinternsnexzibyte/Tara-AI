@@ -56,7 +56,10 @@ const toRow = ({ languages, qualificationQuestions, escalationKeywords, ...rest 
 async function readConfig() {
   const row =
     (await prisma.aiAgentConfig.findUnique({ where: { id: "default" } })) ??
-    (await prisma.aiAgentConfig.create({ data: { id: "default", ...toRow(DEFAULTS) } }));
+    // Two screens can ask for the first time together; the slower one uses the row the other made
+    (await prisma.aiAgentConfig
+      .create({ data: { id: "default", ...toRow(DEFAULTS) } })
+      .catch(() => prisma.aiAgentConfig.findUniqueOrThrow({ where: { id: "default" } })));
   const { languagesJson, qualificationQuestionsJson, escalationKeywordsJson, id: _id, ...rest } = row;
   return {
     ...rest,
