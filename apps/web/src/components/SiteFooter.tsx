@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { BUSINESS, whatsappUrl } from "@tara/shared";
-import { locationUrl, PROPERTY_TYPES, typeUrl, useCatalogue } from "../lib/catalogue.js";
+import { PROPERTY_TYPES, useBrowse } from "../lib/catalogue.js";
 import { BrandMark } from "./BrandMark.js";
 
 const link = "inline-block py-1.5 text-beige/85 transition-colors hover:text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus";
@@ -16,9 +16,9 @@ function Column({ title, children }: { title: string; children: React.ReactNode 
 }
 
 export function SiteFooter() {
-  const { data } = useCatalogue();
+  const browse = useBrowse();
   return (
-    <footer className="bg-night text-[15px] text-beige">
+    <footer className="bg-night pb-[var(--dock,0px)] text-[15px] text-beige">
       <div className="mx-auto max-w-[1440px] px-4 pb-28 pt-16 sm:px-8 sm:pb-10 lg:pt-24">
         <div className="grid gap-12 lg:grid-cols-12">
           <div className="lg:col-span-4">
@@ -40,7 +40,7 @@ export function SiteFooter() {
             <Column title="Properties">
               {PROPERTY_TYPES.map((t) => (
                 <li key={t.value}>
-                  <Link to={typeUrl(t.value)} className={link}>
+                  <Link to={browse.type(t.value).to} className={link}>
                     {t.label}
                   </Link>
                 </li>
@@ -52,10 +52,10 @@ export function SiteFooter() {
               </li>
             </Column>
             <Column title="Locations">
-              {data?.locations.slice(0, 6).map((l) => (
-                <li key={l.id}>
-                  <Link to={locationUrl(l.name)} className={link}>
-                    {l.name}
+              {browse.areas.filter((a) => browse.area(a).count > 0).slice(0, 6).map((l) => (
+                <li key={l}>
+                  <Link to={browse.area(l).to} className={link}>
+                    {l}
                   </Link>
                 </li>
               ))}
@@ -63,6 +63,7 @@ export function SiteFooter() {
             <Column title="Company">
               <li><Link to="/about" className={link}>About us</Link></li>
               <li><Link to="/contact" className={link}>Contact</Link></li>
+              <li><Link to="/favourites" className={link}>Favourites</Link></li>
               <li><Link to="/tara-ai" className={link}>Tara AI</Link></li>
               <li><Link to="/crm" className={link}>Staff sign in</Link></li>
             </Column>

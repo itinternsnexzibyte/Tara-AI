@@ -23,7 +23,7 @@ export function FloatingTaraBot({
   }, []);
 
   return (
-    <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-3">
+    <div className="fixed bottom-[calc(1.25rem+var(--dock,0px))] right-5 z-50 flex flex-col items-end gap-3">
       {open && (
         <div
           className="tara-fade-up w-[380px] max-w-[calc(100vw-2.5rem)] rounded-card shadow-[0_28px_70px_-16px_rgba(42,13,21,0.5)]"

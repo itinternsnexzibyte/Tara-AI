@@ -1,5 +1,7 @@
 import React, { Suspense, useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
+import { SavedProvider } from "../context/SavedContext.js";
+import { CompareDock } from "./Dock.js";
 import { FloatingTaraBot } from "./FloatingTaraBot.js";
 import { SiteFooter } from "./SiteFooter.js";
 import { SiteHeader } from "./SiteHeader.js";
@@ -12,6 +14,7 @@ export function PublicLayout() {
   }, [pathname, hash]);
 
   return (
+    <SavedProvider>
     <div className="flex min-h-screen flex-col bg-ivory text-ink">
       <SiteHeader />
       {/* The homepage photograph runs under the header; other pages start below it */}
@@ -22,7 +25,9 @@ export function PublicLayout() {
         </Suspense>
       </main>
       <SiteFooter />
+      <CompareDock />
       <FloatingTaraBot />
     </div>
+    </SavedProvider>
   );
 }

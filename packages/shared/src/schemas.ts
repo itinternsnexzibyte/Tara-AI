@@ -36,6 +36,8 @@ export const publicEnquirySchema = z.object({
   phone: z.string().trim().min(10, "Enter a valid mobile number").max(20),
   email: z.string().trim().email("Enter a valid email").optional().or(z.literal("")),
   projectId: z.string().optional(),
+  /** The individual property the enquiry is about. */
+  listingId: z.string().max(40).optional(),
   preferredLocation: z.string().trim().max(120).optional(),
   propertyType: z.enum(PROPERTY_TYPES).optional(),
   configuration: z.string().trim().max(60).optional(),

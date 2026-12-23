@@ -28,10 +28,34 @@ import { notify } from "../messaging/notify.js";
 import { captureLead, optOutLead } from "./capture.js";
 import { scoreLead } from "./scoring.js";
 
+/** What a listing enquiry adds to the lead, so staff see which property it is about. */
+async function enquiryAbout(listingId: string, input: { message?: string; preferredVisitDate?: string }) {
+  // A property can be sold while someone is typing. Their enquiry still matters; a draft was never public.
+  const listing = await prisma.listing.findFirst({
+    where: { id: listingId, status: { not: "DRAFT" } },
+    include: { location: true },
+  });
+  if (!listing) throw new AppError(400, "LISTING_NOT_FOUND", "This property is no longer listed.");
+  return {
+    projectId: listing.projectId,
+    propertyType: listing.propertyType,
+    preferredLocation: listing.location?.name,
+    message: [
+      `About ${listing.referenceId}: ${listing.title}`,
+      input.preferredVisitDate && `Would like to visit on ${input.preferredVisitDate}`,
+      input.message,
+    ]
+      .filter(Boolean)
+      .join("\n"),
+  };
+}
+
 /** Website and landing-page enquiry. Only the id is returned, so nobody can look people up by phone number. */
-export async function ingestPublicEnquiry(input: z.infer<typeof publicEnquirySchema>) {
+export async function ingestPublicEnquiry({ listingId, ...input }: z.infer<typeof publicEnquirySchema>) {
+  const about = listingId ? await enquiryAbout(listingId, input) : {};
   const { lead, merged } = await captureLead({
     ...input,
+    ...about,
     consentChannels: ["ALL"],
     consentSource: input.landingPageId ? `Landing page form (${input.landingPageId})` : "Website enquiry form",
     actor: "Public Website",

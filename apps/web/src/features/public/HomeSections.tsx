@@ -5,19 +5,47 @@ import { formatPriceInr } from "@tara/shared";
 import { cn, ErrorState, Skeleton } from "@tara/ui";
 import { ProjectPicture } from "../../components/ProjectPicture.js";
 import { Reveal } from "../../components/Reveal.js";
-import { locationUrl, PROPERTY_TYPES, typeUrl, useCatalogue, type ProjectSummary } from "../../lib/catalogue.js";
+import { ListingBadges, ListingPhoto, SaveButton } from "../../components/ListingCard.js";
+import { useBrowse, useCatalogue, type ProjectSummary } from "../../lib/catalogue.js";
+import { listingUrl, priceText, specs, TYPE_NAMES, useFacets, useListings, type Listing } from "../../lib/listings.js";
 
 const wrap = "mx-auto max-w-[1440px] px-4 sm:px-8";
 const h2 = "text-balance font-display text-[38px] font-medium leading-[42px] tracking-[-0.015em] sm:text-[52px] sm:leading-[54px]";
 const ring = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-ivory";
-const typeLabel = (value: string) => PROPERTY_TYPES.find((t) => t.value === value)?.label ?? "Homes";
 
 /** Marks pictures that stand in for a property whose own photographs are not uploaded yet. */
 function SampleNote({ project }: { project: ProjectSummary }) {
   return project.images.length ? null : <span className="absolute bottom-3 left-3 bg-ivory px-2 py-1 text-[12px] leading-4 text-ink">Illustrative photo</span>;
 }
 
-function FeaturedCard({ project, large }: { project: ProjectSummary; large?: boolean }) {
+type Featured = { listing: Listing; project?: undefined } | { project: ProjectSummary; listing?: undefined };
+
+function FeaturedCard({ item, large }: { item: Featured; large?: boolean }) {
+  return item.listing ? <FeaturedListing listing={item.listing} large={large} /> : <FeaturedProject project={item.project} large={large} />;
+}
+
+function FeaturedListing({ listing: l, large }: { listing: Listing; large?: boolean }) {
+  return (
+    <article className="group relative">
+      <Link to={listingUrl(l)} className={cn("block", ring)}>
+        <div className={cn("relative overflow-hidden bg-beige", large ? "aspect-[4/3] lg:aspect-[16/11]" : "aspect-[4/3]")}>
+          <ListingPhoto src={l.images[0]} alt="" sizes={large ? "(min-width: 1024px) 58vw, 100vw" : "(min-width: 1024px) 34vw, (min-width: 640px) 50vw, 100vw"} className="h-full w-full transition-transform duration-[900ms] ease-out group-hover:scale-[1.035]" />
+          <ListingBadges listing={l} className="absolute left-3 top-3" />
+        </div>
+        <div className="mt-4 flex items-start justify-between gap-6 border-b border-line pb-5">
+          <div>
+            <h3 className={cn("font-display font-medium transition-colors group-hover:text-burgundy", large ? "text-[34px] leading-10" : "text-[26px] leading-8")}>{l.title}</h3>
+            <p className="mt-1 text-[15px] text-muted">{[l.location?.name, ...specs(l).slice(0, 3)].filter(Boolean).join(", ")}</p>
+          </div>
+          <p className="max-w-[45%] shrink-0 pt-2 text-right text-[15px] font-semibold tabular-nums">{priceText(l)}</p>
+        </div>
+      </Link>
+      <SaveButton listing={l} className="absolute right-3 top-3 bg-ivory text-ink hover:text-burgundy" />
+    </article>
+  );
+}
+
+function FeaturedProject({ project, large }: { project: ProjectSummary; large?: boolean }) {
   return (
     <Link to={`/projects/${project.slug}`} className={cn("group block", ring)}>
       <div className={cn("relative overflow-hidden bg-beige", large ? "aspect-[4/3] lg:aspect-[16/11]" : "aspect-[4/3]")}>
@@ -45,13 +73,23 @@ function FeaturedCard({ project, large }: { project: ProjectSummary; large?: boo
 }
 
 function Featured() {
-  const { data, isLoading, error, refetch } = useCatalogue();
   const [type, setType] = useState("");
-  const all = data?.items ?? [];
+  const browse = useBrowse();
+  const facets = useFacets();
+  const projects = useCatalogue();
+  const listed = useListings(`sort=relevance&purpose=SALE&limit=4${type ? `&propertyType=${type}` : ""}`, browse.hasListings);
+  // Individual properties come first; projects stand in until some are listed
+  const all: Featured[] = browse.hasListings
+    ? (listed.data?.items ?? []).map((listing) => ({ listing }))
+    : (projects.data?.items ?? []).filter((p) => !type || p.propertyType === type).map((project) => ({ project }));
   // Only offer types that have something to show
-  const types = PROPERTY_TYPES.filter((t) => all.some((p) => p.propertyType === t.value));
-  const [first, ...rest] = all.filter((p) => !type || p.propertyType === type);
-  if (data && !all.length) return null;
+  const offered = browse.hasListings ? (facets.data?.propertyTypes.map((t) => t.value) ?? []) : (projects.data?.items.map((p) => p.propertyType) ?? []);
+  const types = Object.keys(TYPE_NAMES).filter((t) => offered.includes(t));
+  const [first, ...rest] = all;
+  const isLoading = facets.isLoading || (browse.hasListings ? listed.isLoading : projects.isLoading);
+  const error = browse.hasListings ? listed.error : projects.error;
+  const refetch = () => (browse.hasListings ? listed.refetch() : projects.refetch());
+  if (!isLoading && !error && !all.length && !type) return null;
 
   return (
     <section className={cn(wrap, "pt-24 lg:pt-36")} aria-labelledby="featured">
@@ -65,7 +103,7 @@ function Featured() {
       </div>
       {types.length > 1 && (
         <div role="group" aria-label="Show" className="-mx-4 mt-10 flex gap-7 overflow-x-auto border-b border-line px-4 text-[15px] font-medium sm:mx-0 sm:px-0">
-          {[{ value: "", label: "All" }, ...types].map((t) => (
+          {[{ value: "", label: "All" }, ...types.map((t) => ({ value: t, label: TYPE_NAMES[t] }))].map((t) => (
             <button
               key={t.value}
               type="button"
@@ -91,23 +129,23 @@ function Featured() {
         <div className="mt-10 grid gap-x-10 gap-y-12 lg:grid-cols-12">
           {first && (
             <div className="grid content-start gap-10 lg:col-span-7 lg:gap-20">
-              <FeaturedCard project={first} large />
+              <FeaturedCard item={first} large />
               {rest[2] && (
                 <div className="hidden lg:block lg:w-3/4 lg:justify-self-end">
-                  <FeaturedCard project={rest[2]} />
+                  <FeaturedCard item={rest[2]} />
                 </div>
               )}
             </div>
           )}
           <div className="grid content-start gap-10 sm:grid-cols-2 lg:col-span-5 lg:grid-cols-1 lg:pl-10 lg:pt-28">
             {rest.slice(0, 2).map((p) => (
-              <FeaturedCard key={p.id} project={p} />
+              <FeaturedCard key={(p.listing ?? p.project).id} item={p} />
             ))}
           </div>
         </div>
       )}
-      <Link to={type ? typeUrl(type) : "/projects"} className={cn("group mt-10 inline-flex min-h-11 items-center gap-2 text-[15px] font-semibold text-burgundy", ring)}>
-        View all {type ? typeLabel(type).toLowerCase() : "properties"} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
+      <Link to={type ? browse.type(type).to : browse.hasListings ? "/properties" : "/projects"} className={cn("group mt-10 inline-flex min-h-11 items-center gap-2 text-[15px] font-semibold text-burgundy", ring)}>
+        View all {type ? TYPE_NAMES[type]!.toLowerCase() : "properties"} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
       </Link>
     </section>
   );
@@ -117,9 +155,8 @@ function Featured() {
 const AREAS = ["Kokapet", "Financial District", "Gachibowli", "HITEC City", "Madhapur", "Jubilee Hills", "Banjara Hills", "Narsingi", "Tellapur", "Kondapur", "Mokila", "Shankarpally"];
 
 function Locations() {
-  const { data } = useCatalogue();
-  const count = (area: string) => data?.items.filter((p) => p.location.name === area).length ?? 0;
-  const others = (data?.locations ?? []).map((l) => l.name).filter((n) => !AREAS.includes(n) && count(n) > 0);
+  const browse = useBrowse();
+  const others = browse.areas.filter((n) => !AREAS.includes(n) && browse.area(n).count > 0);
   return (
     <section className="mt-28 bg-beige lg:mt-40" aria-labelledby="locations">
       <div className={cn(wrap, "py-20 lg:py-28")}>
@@ -132,12 +169,12 @@ function Locations() {
           </div>
           <ul className="border-t border-line lg:col-span-8 lg:grid lg:grid-cols-2 lg:gap-x-10 lg:border-t-0">
             {[...AREAS, ...others].map((area) => {
-              const n = count(area);
+              const { to, count: n, noun } = browse.area(area);
               return (
                 <li key={area} className="border-b border-line lg:first:border-t lg:[&:nth-child(2)]:border-t">
-                  <Link to={n ? locationUrl(area) : `/contact?area=${encodeURIComponent(area)}`} className={cn("group flex min-h-[64px] items-center justify-between gap-4", ring)}>
+                  <Link to={n ? to : `/contact?area=${encodeURIComponent(area)}`} className={cn("group flex min-h-[64px] items-center justify-between gap-4", ring)}>
                     <span className="whitespace-nowrap font-display text-[24px] font-medium leading-8 transition-transform duration-300 sm:text-[26px] group-hover:translate-x-2 group-hover:text-burgundy">{area}</span>
-                    <span className={cn("text-right text-[14px]", n ? "font-semibold text-ink" : "text-balance text-muted")}>{!data ? "" : n ? `${n} ${n === 1 ? "project" : "projects"}` : "Post your requirement"}</span>
+                    <span className={cn("text-right text-[14px]", n ? "font-semibold text-ink" : "text-balance text-muted")}>{!browse.ready ? "" : n ? `${n} ${noun}` : "Post your requirement"}</span>
                   </Link>
                 </li>
               );
@@ -151,20 +188,26 @@ function Locations() {
 
 function Showcase() {
   const { data } = useCatalogue();
-  // The most valuable home we list
-  const pick = data?.items.filter((p) => p.propertyType !== "PLOT").sort((a, b) => b.minPricePaise - a.minPricePaise)[0];
-  if (!pick) return null;
-  const facts = [
-    ["Location", pick.location.name],
-    ["Homes", pick.configurations],
-    ["Price", `From ${formatPriceInr(pick.minPricePaise)}`],
-  ];
+  const browse = useBrowse();
+  // The most valuable property staff have featured, or else the most valuable project
+  const featured = useListings("featured=true&sort=price_desc&limit=1", browse.hasListings).data?.items[0];
+  const project = data?.items.filter((p) => p.propertyType !== "PLOT").sort((a, b) => b.minPricePaise - a.minPricePaise)[0];
+  if (!browse.ready || (!featured && !project)) return null;
+  const pick = featured
+    ? { name: featured.title, to: listingUrl(featured), facts: [["Location", featured.location?.name], ["Home", specs(featured).join(", ")], ["Price", priceText(featured)]] }
+    : { name: project!.name, to: `/projects/${project!.slug}`, facts: [["Location", project!.location.name], ["Homes", project!.configurations], ["Price", `From ${formatPriceInr(project!.minPricePaise)}`]] };
   return (
     <section className="bg-burgundy text-white" aria-labelledby="showcase">
       <div className="lg:grid lg:grid-cols-12">
         <div className="relative aspect-[4/3] overflow-hidden lg:col-span-8 lg:aspect-auto lg:h-[760px]">
-          <ProjectPicture name={pick.name} image={pick.images[0]} theme={pick.heroTheme} sizes="(min-width: 1024px) 67vw, 100vw" className="h-full w-full" />
-          <SampleNote project={pick} />
+          {featured ? (
+            <ListingPhoto src={featured.images[0]} alt={featured.title} sizes="(min-width: 1024px) 67vw, 100vw" className="h-full w-full" />
+          ) : (
+            <>
+              <ProjectPicture name={project!.name} image={project!.images[0]} theme={project!.heroTheme} sizes="(min-width: 1024px) 67vw, 100vw" className="h-full w-full" />
+              <SampleNote project={project!} />
+            </>
+          )}
         </div>
         <div className="flex flex-col justify-between gap-14 px-4 py-14 sm:px-8 lg:col-span-4 lg:py-20 lg:pl-12 lg:pr-[max(2rem,calc((100vw-1440px)/2+2rem))]">
           <h2 id="showcase" className="text-balance font-display text-[38px] font-medium leading-[42px] tracking-[-0.015em] lg:text-[44px] lg:leading-[48px]">
@@ -173,14 +216,14 @@ function Showcase() {
           <Reveal>
             <h3 className="font-display text-[30px] font-medium leading-9 text-gold">{pick.name}</h3>
             <dl className="mt-5 border-t border-night-line text-[15px]">
-              {facts.map(([k, v]) => (
+              {pick.facts.map(([k, v]) => (
                 <div key={k} className="flex justify-between gap-6 border-b border-night-line py-3.5">
                   <dt className="text-beige/80">{k}</dt>
                   <dd className="text-right font-semibold tabular-nums">{v}</dd>
                 </div>
               ))}
             </dl>
-            <Link to={`/projects/${pick.slug}`} className="mt-8 inline-flex h-[52px] items-center bg-gold px-6 text-[15px] font-semibold text-ink transition-colors hover:bg-beige focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+            <Link to={pick.to} className="mt-8 inline-flex h-[52px] items-center bg-gold px-6 text-[15px] font-semibold text-ink transition-colors hover:bg-beige focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
               Explore Property
             </Link>
           </Reveal>
@@ -234,10 +277,11 @@ const COMMERCIAL = ["Office Spaces", "Retail Spaces"];
 
 /** Results when there are some, otherwise the enquiry form. */
 function useTypeLink() {
-  const { data } = useCatalogue();
+  const browse = useBrowse();
   return (type: string, label: string) => {
-    const has = !data || data.items.some((p) => p.propertyType === type);
-    return { to: has ? typeUrl(type) : `/contact?type=${encodeURIComponent(label)}`, note: has ? "" : "Post your requirement" };
+    const { to, count } = browse.type(type);
+    const has = !browse.ready || count > 0;
+    return { to: has ? to : `/contact?type=${encodeURIComponent(label)}`, note: has ? "" : "Post your requirement" };
   };
 }
 
@@ -322,6 +366,7 @@ function Steps() {
 }
 
 function Closing() {
+  const browse = useBrowse();
   return (
     <section className="relative flex min-h-[560px] items-end overflow-hidden bg-night text-white lg:min-h-[640px]" aria-labelledby="closing">
       <div className="absolute inset-0">
@@ -335,7 +380,7 @@ function Closing() {
         <div className="mt-6 flex flex-col gap-7 lg:flex-row lg:items-end lg:justify-between">
           <p className="max-w-md text-[17px] leading-7 text-white/90">Let our property experts help you discover the right opportunity.</p>
           <div className="flex flex-wrap gap-3 text-[15px] font-semibold">
-            <Link to="/projects" className="inline-flex h-[52px] items-center bg-gold px-6 text-ink transition-colors hover:bg-beige focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+            <Link to={browse.hasListings ? "/properties" : "/projects"} className="inline-flex h-[52px] items-center bg-gold px-6 text-ink transition-colors hover:bg-beige focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
               Explore Properties
             </Link>
             <Link to="/contact" className="inline-flex h-[52px] items-center border border-white/70 px-6 transition-colors hover:bg-white hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">

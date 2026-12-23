@@ -1,19 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { ChevronDown, Menu, MessageCircle, Search, X } from "lucide-react";
+import { ChevronDown, Heart, Menu, MessageCircle, Search, X } from "lucide-react";
 import { BUSINESS, isStaffRole, whatsappUrl } from "@tara/shared";
 import { cn } from "@tara/ui";
 import { useAuth } from "../context/AuthContext.js";
-import { locationUrl, PROPERTY_TYPES, typeUrl, useCatalogue } from "../lib/catalogue.js";
+import { useSaved } from "../context/SavedContext.js";
+import { PROPERTY_TYPES, useBrowse } from "../lib/catalogue.js";
 import { BrandMark } from "./BrandMark.js";
 
-const NAV = [
-  { to: typeUrl("COMMERCIAL"), label: "Commercial" },
-  { to: typeUrl("PLOT"), label: "Open Plots" },
-  { to: typeUrl("VILLA"), label: "Luxury Villas" },
-  { to: "/projects", label: "Projects" },
-  { to: "/about", label: "About Us" },
-];
 const LIST_PROPERTY = whatsappUrl("Hello, I would like to list my property with The Hyderabad Properties.");
 const ASK = whatsappUrl("Hello, I am looking for a property in Hyderabad.");
 const focusRing = "rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus";
@@ -34,7 +28,23 @@ function useEscape(open: boolean, close: () => void, button: React.RefObject<HTM
 
 export function SiteHeader() {
   const { user, logout } = useAuth();
-  const { data } = useCatalogue();
+  const browse = useBrowse();
+  const { favourites } = useSaved();
+  const NAV = [
+    ...(browse.hasRentals ? [{ to: "/properties?purpose=RENT", label: "Rent" }] : []),
+    { to: browse.type("COMMERCIAL").to, label: "Commercial" },
+    { to: browse.type("PLOT").to, label: "Open Plots" },
+    { to: browse.type("VILLA").to, label: "Luxury Villas" },
+    { to: "/projects", label: "Projects" },
+    { to: "/about", label: "About Us" },
+  ];
+  const savedLabel = favourites.length ? `Favourites, ${favourites.length} saved` : "Favourites";
+  const heart = (
+    <span className="relative">
+      <Heart className="h-5 w-5" aria-hidden="true" />
+      {favourites.length > 0 && <span className="absolute -right-2.5 -top-2 min-w-[18px] rounded-full bg-gold px-1 text-center text-[11px] font-bold leading-[18px] text-ink">{favourites.length}</span>}
+    </span>
+  );
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
   const [scrolled, setScrolled] = useState(false);
@@ -45,7 +55,7 @@ export function SiteHeader() {
   const menuButton = useRef<HTMLButtonElement>(null);
 
   const overPhoto = pathname === "/" && !scrolled && !buyOpen && !menuOpen;
-  const locations = data?.locations.slice(0, 12) ?? [];
+  const locations = browse.areas.filter((a) => browse.area(a).count > 0).slice(0, 12);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -97,12 +107,12 @@ export function SiteHeader() {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:bg-white focus:px-4 focus:py-2 focus:text-ink">
         Skip to content
       </a>
-      <div className="mx-auto flex h-[76px] max-w-[1440px] items-center justify-between gap-6 px-4 sm:px-8">
+      <div className="mx-auto flex h-[76px] max-w-[1440px] items-center justify-between px-4 sm:px-8 min-[1360px]:gap-6">
         <Link to="/" aria-label={`${BUSINESS.name}, home`} className={focusRing}>
           <BrandMark />
         </Link>
 
-        <nav aria-label="Main" className="hidden items-center gap-6 text-[14px] font-medium min-[1200px]:flex">
+        <nav aria-label="Main" className="hidden items-center gap-5 whitespace-nowrap text-[14px] font-medium min-[1360px]:flex">
           <button
             ref={buyButton}
             type="button"
@@ -123,9 +133,12 @@ export function SiteHeader() {
           })}
         </nav>
 
-        <div className="hidden items-center gap-1 text-[14px] font-medium min-[1200px]:flex">
-          <Link to="/projects#search" aria-label="Search properties" className={iconLink}>
+        <div className="hidden items-center gap-1 whitespace-nowrap text-[14px] font-medium min-[1360px]:flex">
+          <Link to={browse.hasListings ? "/properties" : "/projects#search"} aria-label="Search properties" className={iconLink}>
             <Search className="h-5 w-5" />
+          </Link>
+          <Link to="/favourites" aria-label={savedLabel} className={iconLink}>
+            {heart}
           </Link>
           <a href={ASK} target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp" className={iconLink}>
             <MessageCircle className="h-5 w-5" />
@@ -148,12 +161,15 @@ export function SiteHeader() {
             href={LIST_PROPERTY}
             target="_blank"
             rel="noopener noreferrer"
-            className={cn("ml-2 inline-flex h-11 items-center px-5 transition-colors", focusRing, overPhoto ? "border border-white/60 hover:bg-white hover:text-ink" : "bg-burgundy text-white hover:bg-burgundy-soft")}
+            className={cn("ml-2 h-11 items-center px-5 transition-colors", focusRing, user && isStaffRole(user.role) ? "hidden 2xl:inline-flex" : "inline-flex", overPhoto ? "border border-white/60 hover:bg-white hover:text-ink" : "bg-burgundy text-white hover:bg-burgundy-soft")}
           >
             List your property
           </a>
         </div>
 
+        <Link to="/favourites" aria-label={savedLabel} className={cn(iconLink, "ml-auto w-10 min-[1360px]:hidden")}>
+          {heart}
+        </Link>
         <button
           ref={menuButton}
           type="button"
@@ -161,21 +177,21 @@ export function SiteHeader() {
           aria-expanded={menuOpen}
           aria-controls="site-menu"
           onClick={() => setMenuOpen((v) => !v)}
-          className={cn("flex h-11 w-11 items-center justify-center min-[1200px]:hidden", focusRing)}
+          className={cn("-mr-3 flex h-11 w-11 items-center justify-center min-[1360px]:hidden", focusRing)}
         >
           {menuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
         </button>
       </div>
 
       {buyOpen && (
-        <div id="buy-menu" className="site-menu-in absolute inset-x-0 top-full hidden border-b border-line bg-ivory text-ink min-[1200px]:block">
+        <div id="buy-menu" className="site-menu-in absolute inset-x-0 top-full hidden border-b border-line bg-ivory text-ink min-[1360px]:block">
           <div className="mx-auto grid max-w-[1440px] grid-cols-12 gap-12 px-8 py-12">
             <div className="col-span-5">
               <h2 className="text-[14px] font-semibold text-gold-dark">Property type</h2>
               <ul className="mt-4">
                 {PROPERTY_TYPES.map((t) => (
                   <li key={t.value} className="border-t border-line">
-                    <Link to={typeUrl(t.value)} onClick={() => setBuyOpen(false)} className={cn("flex items-baseline justify-between gap-6 py-3.5 hover:text-burgundy", focusRing)}>
+                    <Link to={browse.type(t.value).to} onClick={() => setBuyOpen(false)} className={cn("flex items-baseline justify-between gap-6 py-3.5 hover:text-burgundy", focusRing)}>
                       <span className="font-display text-[26px] font-medium leading-8">{t.label}</span>
                       <span className="text-[14px] text-muted">{t.note}</span>
                     </Link>
@@ -187,9 +203,9 @@ export function SiteHeader() {
               <h2 className="text-[14px] font-semibold text-gold-dark">Location</h2>
               <ul className="mt-4 columns-2 gap-6 border-t border-line pt-3 text-[15px]">
                 {locations.map((l) => (
-                  <li key={l.id}>
-                    <Link to={locationUrl(l.name)} onClick={() => setBuyOpen(false)} className={cn("block py-1.5 hover:text-burgundy", focusRing)}>
-                      {l.name}
+                  <li key={l}>
+                    <Link to={browse.area(l).to} onClick={() => setBuyOpen(false)} className={cn("block py-1.5 hover:text-burgundy", focusRing)}>
+                      {l}
                     </Link>
                   </li>
                 ))}
@@ -211,10 +227,10 @@ export function SiteHeader() {
       )}
 
       {menuOpen && (
-        <div id="site-menu" className="site-menu-in absolute inset-x-0 top-full h-[calc(100dvh-76px)] overflow-y-auto bg-ivory px-4 pb-10 text-ink sm:px-8 min-[1200px]:hidden">
+        <div id="site-menu" className="site-menu-in absolute inset-x-0 top-full h-[calc(100dvh-76px)] overflow-y-auto bg-ivory px-4 pb-10 text-ink sm:px-8 min-[1360px]:hidden">
           <nav aria-label="Main">
             <ul>
-              {[{ to: "/", label: "Home" }, { to: typeUrl("APARTMENT"), label: "Apartments" }, ...NAV, { to: "/contact", label: "Contact" }].map((item) => (
+              {[{ to: "/", label: "Home" }, { to: browse.type("APARTMENT").to, label: "Apartments" }, ...NAV, { to: "/contact", label: "Contact" }].map((item) => (
                 <li key={item.label} className="border-b border-line">
                   <Link to={item.to} onClick={() => setMenuOpen(false)} className={cn("block py-3.5 font-display text-[28px] font-medium leading-8", focusRing)}>
                     {item.label}

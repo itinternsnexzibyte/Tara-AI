@@ -21,6 +21,10 @@ const LandingPage = lazy(() => import("./features/public/LandingPage.js").then((
 const ForgotPasswordPage = lazy(() => import("./features/public/PasswordPages.js").then((m) => ({ default: m.ForgotPasswordPage })));
 const ResetPasswordPage = lazy(() => import("./features/public/PasswordPages.js").then((m) => ({ default: m.ResetPasswordPage })));
 const ProjectDetailPage = lazy(() => import("./features/public/ProjectDetailPage.js").then((m) => ({ default: m.ProjectDetailPage })));
+const PropertiesPage = lazy(() => import("./features/public/PropertiesPage.js").then((m) => ({ default: m.PropertiesPage })));
+const PropertyPage = lazy(() => import("./features/public/PropertyPage.js").then((m) => ({ default: m.PropertyPage })));
+const FavouritesPage = lazy(() => import("./features/public/SavedPages.js").then((m) => ({ default: m.FavouritesPage })));
+const ComparePage = lazy(() => import("./features/public/SavedPages.js").then((m) => ({ default: m.ComparePage })));
 const ProjectsPage = lazy(() => import("./features/public/ProjectsPage.js").then((m) => ({ default: m.ProjectsPage })));
 
 const CrmLayout = lazy(() => import("./components/CrmLayout.js").then((m) => ({ default: m.CrmLayout })));
@@ -117,6 +121,10 @@ export function App() {
       <Route element={<PublicLayout />}>
         <Route path="/" element={<HomePage />} />
         <Route path="/home" element={<HomeRedirect />} />
+        <Route path="/properties" element={<PropertiesPage />} />
+        <Route path="/properties/:slug" element={<PropertyPage />} />
+        <Route path="/favourites" element={<FavouritesPage />} />
+        <Route path="/compare" element={<ComparePage />} />
         <Route path="/projects" element={<ProjectsPage />} />
         <Route path="/projects/:slug" element={<ProjectDetailPage />} />
         <Route path="/about" element={<AboutPage />} />

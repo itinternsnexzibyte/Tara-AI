@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const PAGES = ["/", "/projects", "/about", "/contact", "/tara-ai", "/login", "/signup", "/no-such-page"];
+const PAGES = ["/", "/properties", "/properties/sample-90001", "/favourites", "/compare", "/projects", "/about", "/contact", "/tara-ai", "/login", "/signup", "/no-such-page"];
 
 for (const width of [1440, 360]) {
   test(`guests can open every public page at ${width}px without errors`, async ({ page }) => {
@@ -26,16 +26,16 @@ test("a guest searches from the homepage and opens a property without signing in
   await page.goto("/");
   await page.getByLabel("Property type").selectOption("VILLA");
   await page.getByRole("button", { name: "Search Properties" }).click();
-  await expect(page).toHaveURL(/\/projects\?propertyType=VILLA/);
-  await page.locator('main a[href^="/projects/"]').first().click();
-  await expect(page).toHaveURL(/\/projects\/[\w-]+$/);
+  await expect(page).toHaveURL(/\/properties\?propertyType=VILLA/);
+  await page.getByRole("main").getByRole("article").getByRole("heading").getByRole("link").first().click();
+  await expect(page).toHaveURL(/\/properties\/[\w-]+$/);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });
 
 test("the Buy menu opens, filters the open page and closes with Escape", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/projects?propertyType=PLOT");
-  const buy = page.getByRole("button", { name: "Buy" });
+  await page.goto("/properties?propertyType=PLOT");
+  const buy = page.getByRole("banner").getByRole("button", { name: "Buy" });
   await buy.click();
   await page.keyboard.press("Escape");
   await expect(page.locator("#buy-menu")).toHaveCount(0);
@@ -44,7 +44,8 @@ test("the Buy menu opens, filters the open page and closes with Escape", async (
   await page.locator("#buy-menu").getByRole("link", { name: /Apartments/ }).click();
   await expect(page).toHaveURL(/propertyType=APARTMENT/);
   await expect(page.locator("#buy-menu")).toHaveCount(0);
-  await expect(page.getByLabel("Type", { exact: true })).toHaveValue("APARTMENT");
+  await expect(page.getByRole("complementary", { name: "Filters" }).getByLabel("Apartments")).toBeChecked();
+  await expect(page.getByRole("complementary", { name: "Filters" }).getByLabel("Open Plots")).not.toBeChecked();
 });
 
 test("the mobile menu opens and navigates", async ({ page }) => {
@@ -76,21 +77,23 @@ test("the homepage search uses the extra options", async ({ page }) => {
   const more = page.getByRole("button", { name: "More options" });
   await expect(page.getByLabel("Status")).toHaveCount(0);
   await more.click();
-  await page.getByLabel("Project name or configuration").fill("3 BHK");
+  await page.getByLabel("Bedrooms").selectOption("3");
+  await page.getByLabel("Name or reference").fill("garden");
   await page.getByRole("button", { name: "Search Properties" }).click();
-  await expect(page).toHaveURL(/\/projects\?search=3\+BHK$/);
-  await expect(page.getByLabel("Name or configuration")).toHaveValue("3 BHK");
-  await expect(page.locator('main a[href^="/projects/"]').first()).toBeVisible();
+  await expect(page).toHaveURL(/\/properties\?.*bedrooms=3.*q=garden/);
+  await expect(page.getByRole("main").getByRole("article")).toContainText(["Private Garden"]);
 });
 
 test("homepage areas open results, or the enquiry form when nothing is listed", async ({ page, request }) => {
-  const { items } = (await (await request.get("/api/projects")).json()) as { items: Array<{ location: { name: string } }> };
-  const listed = items.filter((p) => p.location.name === "Kokapet").length;
+  const { total: listed } = (await (await request.get("/api/listings?location=Kokapet&purpose=SALE")).json()) as { total: number };
   await page.goto("/");
   const areas = page.getByRole("region", { name: "Where in Hyderabad?" });
-  await expect(areas.getByRole("link", { name: "Kokapet" })).toContainText(listed === 1 ? "1 project" : `${listed} projects`);
+  await expect(areas.getByRole("link", { name: "Kokapet" })).toContainText(listed === 1 ? "1 property" : `${listed} properties`);
   await areas.getByRole("link", { name: "Kokapet" }).click();
-  await expect(page).toHaveURL(/location=Kokapet/);
+  await expect(page).toHaveURL(/\/properties\?location=Kokapet/);
+  // Nothing is listed here, but a project is
+  await page.goto("/");
+  await expect(areas.getByRole("link", { name: "Tellapur" })).toContainText(/1 (project|property)/);
   await page.goto("/");
   await areas.getByRole("link", { name: /Banjara Hills.*Post your requirement/ }).click();
   await expect(page.getByLabel("Preferred location")).toHaveValue("Banjara Hills");

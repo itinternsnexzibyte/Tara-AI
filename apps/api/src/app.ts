@@ -16,6 +16,7 @@ import { authRouter } from "./modules/auth/routes.js";
 import { chatRouter } from "./modules/chat/routes.js";
 import { conversationsRouter } from "./modules/conversations/routes.js";
 import { dashboardRouter } from "./modules/dashboard/routes.js";
+import { favouritesRouter } from "./modules/favourites/routes.js";
 import { extensionsRouter } from "./modules/extensions/routes.js";
 import { knowledgeRouter } from "./modules/knowledge/routes.js";
 import { leadsRouter } from "./modules/leads/routes.js";
@@ -77,6 +78,7 @@ export function createApp() {
   app.use("/api", dashboardRouter);
   app.use("/api", projectsRouter);
   app.use("/api", listingsRouter);
+  app.use("/api", favouritesRouter);
   app.use("/api", leadsRouter);
   app.use("/api", chatRouter);
   app.use("/api", conversationsRouter);

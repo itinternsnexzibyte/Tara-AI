@@ -21,6 +21,12 @@ const routes = [
       "Tara AI answers property questions in English and Telugu and helps the sales team follow up on every enquiry.",
   },
   {
+    path: "/properties",
+    title: "Properties for sale in Hyderabad | The Hyderabad Properties",
+    description:
+      "Homes, plots and commercial property across Hyderabad. Filter by area, price and size, compare details and book a visit.",
+  },
+  {
     path: "/projects",
     title: "Property Listings | The Hyderabad Properties",
     description:

@@ -86,6 +86,7 @@ function buildWhere(q: ListingQuery): Prisma.ListingWhereInput {
   // A monthly rent and a sale price cannot be compared, so a price filter or sort means sales unless told otherwise
   const comparesPrice = q.minPricePaise !== undefined || q.maxPricePaise !== undefined || q.sort.startsWith("price");
   return {
+    id: q.ids && { in: q.ids },
     purpose: q.purpose ?? (comparesPrice ? "SALE" : undefined),
     propertyType: q.propertyType?.length ? { in: q.propertyType } : undefined,
     location: q.location?.length ? { name: { in: q.location } } : undefined,
@@ -122,12 +123,41 @@ function buildOrder(sort: ListingQuery["sort"]): Prisma.ListingOrderByWithRelati
       return [{ comparablePricePaise: { sort: "desc", nulls: "last" } }, last];
     case "area_desc":
       return [{ areaSqft: { sort: "desc", nulls: "last" } }, last];
+    case "relevance":
+      return [{ featured: "desc" }, ...buildOrder("newest")];
     default:
       return [{ publishedAt: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }, last];
   }
 }
 
+/** Best match first: the reference, then words in the title, then the area, then the description. */
+async function idsByRelevance(where: Prisma.ListingWhereInput, words: string[]) {
+  const rows = await prisma.listing.findMany({
+    where,
+    select: { id: true, title: true, referenceId: true, location: { select: { name: true } } },
+    orderBy: buildOrder("relevance"),
+  });
+  const score = (r: (typeof rows)[number]) =>
+    words.reduce(
+      (sum, w) =>
+        sum +
+        (r.referenceId.toLowerCase() === w ? 100 : 0) +
+        (r.title.toLowerCase().includes(w) ? 3 : 0) +
+        (r.location?.name.toLowerCase().includes(w) ? 2 : 0),
+      0
+    );
+  // The sort keeps equal scores in the order the database gave them
+  return rows.map((r) => ({ id: r.id, score: score(r) })).sort((a, b) => b.score - a.score).map((r) => r.id);
+}
+
 async function findPage<T>(where: Prisma.ListingWhereInput, q: ListingQuery, map: (l: Row) => T) {
+  if (q.sort === "relevance" && q.q) {
+    const ids = await idsByRelevance(where, q.q.toLowerCase().split(/\s+/));
+    const pageIds = ids.slice((q.page - 1) * q.limit, q.page * q.limit);
+    const rows = await prisma.listing.findMany({ where: { id: { in: pageIds } }, include });
+    const items = pageIds.flatMap((id) => rows.find((r) => r.id === id) ?? []).map(map);
+    return { items, total: ids.length, page: q.page, limit: q.limit, totalPages: Math.ceil(ids.length / q.limit) };
+  }
   const [total, rows] = await Promise.all([
     prisma.listing.count({ where }),
     prisma.listing.findMany({ where, include, orderBy: buildOrder(q.sort), skip: (q.page - 1) * q.limit, take: q.limit }),

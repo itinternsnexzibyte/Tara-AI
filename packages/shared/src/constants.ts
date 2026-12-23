@@ -129,7 +129,11 @@ export const POSSESSIONS = ["READY", "UNDER_CONSTRUCTION"] as const;
 export const FACINGS = [
   "NORTH", "SOUTH", "EAST", "WEST", "NORTH_EAST", "NORTH_WEST", "SOUTH_EAST", "SOUTH_WEST",
 ] as const;
-export const LISTING_SORTS = ["newest", "price_asc", "price_desc", "area_desc"] as const;
+export const LISTING_SORTS = ["relevance", "newest", "price_asc", "price_desc", "area_desc"] as const;
+
+/** How many listings can be compared side by side, and how many can be saved. */
+export const MAX_COMPARE = 4;
+export const MAX_FAVOURITES = 60;
 
 export const PROJECT_STATUSES = [
   "READY",

@@ -6,6 +6,7 @@ import {
   LISTING_PURPOSES,
   LISTING_SORTS,
   LISTING_STATUSES,
+  MAX_FAVOURITES,
   POSSESSIONS,
   PRICE_UNITS,
   PROPERTY_TYPES,
@@ -93,15 +94,17 @@ export const createListingSchema = listingFields
 export const updateListingSchema = listingFields.omit({ slug: true }).partial().extend({ reviewed: z.literal(true).optional() }).strict();
 
 /** "VILLA,PLOT" or a repeated parameter becomes a list. */
-const list = <T extends z.ZodTypeAny>(item: T) =>
+const list = <T extends z.ZodTypeAny>(item: T, max = 30) =>
   z.preprocess(
     (v) => (v === undefined || v === "" ? undefined : (Array.isArray(v) ? v : [v]).flatMap((x) => String(x).split(",")).map((x) => x.trim()).filter(Boolean)),
-    z.array(item).max(30).optional()
+    z.array(item).max(max).optional()
   );
 const optionalNumber = z.preprocess((v) => (v === "" ? undefined : v), z.coerce.number().nonnegative().finite().optional());
 
 export const listingQuerySchema = z.object({
   q: z.string().trim().max(100).optional(),
+  /** Only these listings, for the favourites and compare pages. */
+  ids: list(z.string().max(40), MAX_FAVOURITES),
   purpose: z.preprocess((v) => (v === "" ? undefined : v), z.enum(LISTING_PURPOSES).optional()),
   propertyType: list(z.enum(PROPERTY_TYPES)),
   location: list(z.string().max(120)),

@@ -4,7 +4,8 @@ import { Pause, Play, SlidersHorizontal } from "lucide-react";
 import { whatsappUrl } from "@tara/shared";
 import { Button, cn, sampleSources } from "@tara/ui";
 import { SeoHead } from "../../components/SeoHead.js";
-import { PROPERTY_TYPES, useCatalogue } from "../../lib/catalogue.js";
+import { useBrowse } from "../../lib/catalogue.js";
+import { TYPE_NAMES, useFacets } from "../../lib/listings.js";
 
 const HomeSections = lazy(() => import("./HomeSections.js"));
 
@@ -75,16 +76,30 @@ function Field({ id, label, children }: { id: string; label: string; children: R
   );
 }
 
+const BUDGETS = [["500000000", "Up to ₹50 lakh"], ["1000000000", "Up to ₹1 crore"], ["2000000000", "Up to ₹2 crore"], ["5000000000", "Up to ₹5 crore"], ["10000000000", "Up to ₹10 crore"]] as const;
+const RENTS = [["2000000", "Up to ₹20,000 a month"], ["5000000", "Up to ₹50,000 a month"], ["10000000", "Up to ₹1 lakh a month"]] as const;
+
 function SearchPanel() {
   const navigate = useNavigate();
-  const { data } = useCatalogue();
+  const browse = useBrowse();
+  const facets = useFacets().data;
+  const [purpose, setPurpose] = useState("SALE");
+  const rent = purpose === "RENT";
   const [more, setMore] = useState(false);
 
   function search(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const params = new URLSearchParams();
     for (const [name, value] of new FormData(e.currentTarget)) if (String(value).trim()) params.set(name, String(value).trim());
-    navigate(`/projects${params.size ? `?${params}` : ""}`);
+    // Until individual properties are listed, search the projects, which know fewer filters
+    if (!browse.hasListings) {
+      const old = { propertyType: "propertyType", location: "location", maxPricePaise: "maxBudgetPaise", q: "search" };
+      const renamed = new URLSearchParams();
+      for (const [from, to] of Object.entries(old)) if (params.get(from)) renamed.set(to, params.get(from)!);
+      if (params.get("possession")) renamed.set("status", params.get("possession") === "READY" ? "READY" : "ONGOING");
+      return navigate(`/projects${renamed.size ? `?${renamed}` : ""}`);
+    }
+    navigate(`/properties${params.size ? `?${params}` : ""}`);
   }
 
   return (
@@ -94,9 +109,9 @@ function SearchPanel() {
           <Field id="hero-location" label="Location">
             <select id="hero-location" name="location" className={field}>
               <option value="">All Hyderabad areas</option>
-              {data?.locations.map((l) => (
-                <option key={l.id} value={l.name}>
-                  {l.name}
+              {browse.areas.map((l) => (
+                <option key={l} value={l}>
+                  {l}
                 </option>
               ))}
             </select>
@@ -104,19 +119,21 @@ function SearchPanel() {
           <Field id="hero-type" label="Property type">
             <select id="hero-type" name="propertyType" className={field}>
               <option value="">All types</option>
-              {PROPERTY_TYPES.map((t) => (
-                <option key={t.value} value={t.value}>
-                  {t.label}
+              {browse.types.map((t) => (
+                <option key={t} value={t}>
+                  {TYPE_NAMES[t] ?? t}
                 </option>
               ))}
             </select>
           </Field>
           <Field id="hero-budget" label="Budget">
-            <select id="hero-budget" name="maxBudgetPaise" className={field}>
+            <select key={purpose} id="hero-budget" name="maxPricePaise" className={field}>
               <option value="">Any budget</option>
-              <option value="400000000">Up to ₹40 lakh</option>
-              <option value="800000000">Up to ₹80 lakh</option>
-              <option value="1500000000">Up to ₹1.5 crore</option>
+              {(rent ? RENTS : BUDGETS).map(([value, text]) => (
+                <option key={value} value={value}>
+                  {text}
+                </option>
+              ))}
             </select>
           </Field>
           <Button type="submit" size="lg" className="h-12 w-full self-end lg:w-[220px]">
@@ -133,16 +150,36 @@ function SearchPanel() {
           <SlidersHorizontal className="h-4 w-4" aria-hidden="true" /> {more ? "Fewer options" : "More options"}
         </button>
         {more && (
-          <div id="more-options" className="site-menu-in mt-2 grid gap-4 border-t border-line pt-5 sm:grid-cols-2">
+          <div id="more-options" className="site-menu-in mt-2 grid gap-4 border-t border-line pt-5 sm:grid-cols-2 lg:grid-cols-4">
+            {browse.hasRentals && (
+              <Field id="hero-purpose" label="Buy or rent">
+                <select id="hero-purpose" name="purpose" value={purpose} onChange={(e) => setPurpose(e.target.value)} className={field}>
+                  <option value="SALE">Buy</option>
+                  <option value="RENT">Rent</option>
+                </select>
+              </Field>
+            )}
+            {facets && facets.bedrooms.length > 0 && (
+              <Field id="hero-bedrooms" label="Bedrooms">
+                <select id="hero-bedrooms" name="bedrooms" className={field}>
+                  <option value="">Any number</option>
+                  {[1, 2, 3, 4].map((n) => (
+                    <option key={n} value={n}>
+                      {n} or more
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            )}
             <Field id="hero-status" label="Status">
-              <select id="hero-status" name="status" className={field}>
-                <option value="">Ready and ongoing</option>
+              <select id="hero-status" name="possession" className={field}>
+                <option value="">Any status</option>
                 <option value="READY">Ready to move</option>
-                <option value="ONGOING">Ongoing</option>
+                <option value="UNDER_CONSTRUCTION">Under construction</option>
               </select>
             </Field>
-            <Field id="hero-keyword" label="Project name or configuration">
-              <input id="hero-keyword" name="search" type="text" placeholder="For example, 3 BHK" className={cn(field, "placeholder:font-normal placeholder:text-muted")} />
+            <Field id="hero-keyword" label="Name or reference">
+              <input id="hero-keyword" name="q" type="text" maxLength={100} placeholder="For example, garden" className={cn(field, "placeholder:font-normal placeholder:text-muted")} />
             </Field>
           </div>
         )}
@@ -152,6 +189,7 @@ function SearchPanel() {
 }
 
 export function HomePage() {
+  const browse = useBrowse();
   return (
     <div>
       <SeoHead
@@ -170,7 +208,7 @@ export function HomePage() {
               Discover exceptional homes, premium residences, commercial spaces and investment opportunities across Hyderabad&apos;s most sought-after locations.
             </p>
             <div className="flex flex-wrap items-center gap-3">
-              <Link to="/projects" className="inline-flex h-[52px] items-center bg-gold px-6 text-[15px] font-semibold text-ink transition-colors hover:bg-beige focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+              <Link to={browse.hasListings ? "/properties" : "/projects"} className="inline-flex h-[52px] items-center bg-gold px-6 text-[15px] font-semibold text-ink transition-colors hover:bg-beige focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
                 Explore Properties
               </Link>
               <a
