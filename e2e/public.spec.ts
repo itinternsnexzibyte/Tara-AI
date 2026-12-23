@@ -13,6 +13,7 @@ async function login(page: Page) {
 }
 async function shoot(page: Page, name: string) {
   if (!process.env.SCREENSHOT_DIR) return;
+  test.slow();
   for (const width of [1440, 360]) {
     await page.setViewportSize({ width, height: 900 });
     await page.waitForTimeout(400);

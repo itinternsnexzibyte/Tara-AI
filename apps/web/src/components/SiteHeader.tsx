@@ -227,7 +227,7 @@ export function SiteHeader() {
         <div id="site-menu" className="site-menu-in absolute inset-x-0 top-full h-[calc(100dvh-76px)] overflow-y-auto bg-ivory px-4 pb-10 text-ink sm:px-8 min-[1360px]:hidden">
           <nav aria-label="Main">
             <ul>
-              {[{ to: "/", label: "Home" }, { to: browse.type("APARTMENT").to, label: "Apartments" }, ...NAV, { to: "/contact", label: "Contact" }].map((item) => (
+              {[{ to: "/", label: "Home" }, { to: browse.type("APARTMENT").to, label: "Apartments" }, ...NAV, { to: "/news", label: "News" }, { to: "/faqs", label: "Common questions" }, { to: "/contact", label: "Contact" }].map((item) => (
                 <li key={item.label} className="border-b border-line">
                   <Link to={item.to} onClick={() => setMenuOpen(false)} className={cn("block py-3.5 font-display text-[28px] font-medium leading-8", focusRing)}>
                     {item.label}

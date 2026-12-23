@@ -3,6 +3,8 @@ import { defineConfig } from "@playwright/test";
 export default defineConfig({
   testDir: "./e2e",
   timeout: 30_000,
+  // More browsers at once slow the server's password checks until pages miss their time limits
+  workers: 3,
   use: {
     baseURL: "http://localhost:4000",
     headless: true,

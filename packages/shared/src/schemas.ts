@@ -196,6 +196,8 @@ export const leadImportSchema = z.object({
 export const chatMessageSchema = z.object({
   content: z.string().trim().min(1).max(2000),
   projectId: z.string().optional(),
+  /** The property page the visitor has open. */
+  listingSlug: z.string().max(200).optional(),
   leadId: z.string().optional(),
   language: z.enum(["en", "te"]).optional(),
 });

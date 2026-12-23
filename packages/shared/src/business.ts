@@ -5,6 +5,8 @@ export const BUSINESS = {
   phoneE164: "+919248028888",
   email: "kishore@thehyderabadproperties.com",
   addressLines: ["1079, Ayyappa Society Road", "Anirudh Arcade, Madhapur", "Hyderabad, Telangana"],
+  /** The office pin from the company's previous website. */
+  map: { latitude: 17.4482579, longitude: 78.3936652 },
   social: [
     { name: "Facebook", url: "https://www.facebook.com/TheHyderabadProperties/" },
     { name: "Instagram", url: "https://www.instagram.com/TheHyderabadProperties/" },

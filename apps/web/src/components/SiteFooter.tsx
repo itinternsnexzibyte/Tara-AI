@@ -63,6 +63,8 @@ export function SiteFooter() {
             <Column title="Company">
               <li><Link to="/about" className={link}>About us</Link></li>
               <li><Link to="/contact" className={link}>Contact</Link></li>
+              <li><Link to="/news" className={link}>News</Link></li>
+              <li><Link to="/faqs" className={link}>Common questions</Link></li>
               <li><Link to="/submit-your-property" className={link}>List your property</Link></li>
               <li><Link to="/post-your-requirement" className={link}>Post your requirement</Link></li>
               <li><Link to="/favourites" className={link}>Favourites</Link></li>
@@ -78,6 +80,10 @@ export function SiteFooter() {
         </div>
         <div className="mt-14 flex flex-col gap-4 border-t border-night-line pt-6 text-[14px] text-beige/75 md:flex-row md:items-center md:justify-between">
           <p>© {new Date().getFullYear()} {BUSINESS.name}</p>
+          <ul className="flex flex-wrap gap-x-5">
+            <li><Link to="/privacy" className={link}>Privacy policy</Link></li>
+            <li><Link to="/terms" className={link}>Terms and conditions</Link></li>
+          </ul>
           <ul className="flex flex-wrap gap-x-5">
             {BUSINESS.social.map((s) => (
               <li key={s.name}>

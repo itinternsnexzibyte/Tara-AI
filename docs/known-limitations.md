@@ -25,7 +25,8 @@ None of these connections has been tested against the real provider, because no 
 4. New chat messages appear within a few seconds by checking for them, not by a live socket.
 5. Lead sources are a fixed list.
 6. Automation runs inside the API every 5 minutes. On a free Render plan the server sleeps when idle, and automation waits until it wakes.
-7. "List your property" opens WhatsApp. There is no submission form yet.
+7. The person who submits a property gets no automatic message when it is approved or declined. Staff call or message them.
+8. Privacy policy and terms are drafts. They describe what the software does today and need a lawyer.
 
 ## Before launch
 Have a lawyer review consent wording, call recording, DND and calling hours (09:30–19:30 IST), and data retention. Practise one database restore.

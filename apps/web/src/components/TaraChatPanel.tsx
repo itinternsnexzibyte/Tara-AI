@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Send, Sparkles, X } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
+import { Link, useMatch } from "react-router-dom";
 import { Button } from "@tara/ui";
 import { apiFetch } from "../lib/api.js";
 
@@ -8,6 +9,14 @@ interface ChatMessage {
   id: string;
   sender: "TARA" | "CUSTOMER" | "STAFF";
   content: string;
+  listings?: ChatListing[];
+}
+interface ChatListing {
+  slug: string;
+  title: string;
+  reference: string;
+  area: string | null;
+  price: string;
 }
 
 interface ChatResponse {
@@ -18,6 +27,7 @@ interface ChatResponse {
   staffHandling?: boolean;
   optedOut: boolean;
   suggestedReplies: string[];
+  listings?: ChatListing[];
 }
 
 /** Random enough that nobody can guess another visitor's chat. Works on plain http too, unlike crypto.randomUUID. */
@@ -39,6 +49,8 @@ export function TaraChatPanel({
   onClose?: () => void;
 }) {
   const [sessionId] = useState(newSessionId);
+  // Lets a visitor ask "What is the price?" on a property page
+  const listingSlug = useMatch("/properties/:slug")?.params.slug;
   const [started, setStarted] = useState(false);
   const [staff, setStaff] = useState(false);
   const { data: agent } = useQuery({
@@ -94,11 +106,11 @@ export function TaraChatPanel({
     try {
       const res = await apiFetch<ChatResponse>(`/api/chat/sessions/${sessionId}/messages`, {
         method: "POST",
-        body: JSON.stringify({ content: trimmed, projectId, language }),
+        body: JSON.stringify({ content: trimmed, projectId, listingSlug, language }),
       });
       setStarted(true);
       setStaff(Boolean(res.staffHandling));
-      if (res.reply) setMessages((prev) => [...prev, { id: `t_${Date.now()}`, sender: "TARA", content: res.reply }]);
+      if (res.reply) setMessages((prev) => [...prev, { id: `t_${Date.now()}`, sender: "TARA", content: res.reply, listings: res.listings }]);
       setSuggestions(res.suggestedReplies);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not reach Tara right now.");
@@ -176,6 +188,18 @@ export function TaraChatPanel({
             >
               {m.sender === "STAFF" && <p className="text-[12px] font-bold">Our team</p>}
               <p className="whitespace-pre-wrap break-words">{m.content}</p>
+              {!!m.listings?.length && (
+                <ul className="mt-2 border-t border-burgundy/25">
+                  {m.listings.map((l) => (
+                    <li key={l.slug} className="border-b border-burgundy/25 last:border-0">
+                      <Link to={`/properties/${l.slug}`} className="block min-h-11 py-2 leading-5 hover:text-burgundy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+                        <span className="font-bold text-burgundy underline underline-offset-2">{l.title}</span>
+                        <span className="block text-[13px]">{[l.area, l.price].filter(Boolean).join(", ")}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           </div>
         ))}

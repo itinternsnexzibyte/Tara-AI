@@ -7,6 +7,7 @@ import express from "express";
 import helmet from "helmet";
 import { prisma } from "@tara/db";
 import { env } from "./config.js";
+import { oldSiteRedirects } from "./redirects.js";
 import { errorHandler } from "./middleware/error.js";
 import { apiRateLimit, submissionLimit } from "./middleware/rateLimit.js";
 import { adminRouter } from "./modules/admin/routes.js";
@@ -114,6 +115,7 @@ export function createApp() {
   if (fs.existsSync(path.join(webDist, "index.html"))) {
     // The homepage used to live at /home behind a login
     app.get("/home", (req, res) => res.redirect(301, `/${req.originalUrl.slice("/home".length).replace(/^\//, "")}`));
+    app.use(oldSiteRedirects);
     app.use(express.static(webDist));
     app.get("*", (_req, res) => {
       res.sendFile(path.join(webDist, "index.html"));

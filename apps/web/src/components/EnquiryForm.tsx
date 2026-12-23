@@ -12,6 +12,7 @@ export interface EnquiryFormProps {
   source?: string;
   landingPageId?: string;
   compact?: boolean;
+  submitLabel?: string;
   onSuccess?: () => void;
 }
 
@@ -23,15 +24,16 @@ export function EnquiryForm({
   source = "WEBSITE",
   landingPageId,
   compact = false,
+  submitLabel = "Book a site visit",
   onSuccess,
 }: EnquiryFormProps) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [preferredLocation, setPreferredLocation] = useState(defaultLocation);
-  const [configuration, setConfiguration] = useState("3 BHK");
-  const [budgetText, setBudgetText] = useState("₹60–80 lakh");
-  const [timeline, setTimeline] = useState("Within 3 months");
+  const [configuration, setConfiguration] = useState("");
+  const [budgetText, setBudgetText] = useState("");
+  const [timeline, setTimeline] = useState("");
   const [preferredVisitDate, setPreferredVisitDate] = useState("");
   const [message, setMessage] = useState(defaultMessage);
   const [consent, setConsent] = useState(false);
@@ -68,9 +70,9 @@ export function EnquiryForm({
             email: email.trim(),
             projectId,
             preferredLocation: preferredLocation.trim() || undefined,
-            configuration,
-            budgetText,
-            timeline,
+            configuration: configuration || undefined,
+            budgetText: budgetText || undefined,
+            timeline: timeline || undefined,
             preferredVisitDate: preferredVisitDate || undefined,
             message: message.trim() || undefined,
             // An ad link beats the generic source, except on landing pages, which have their own
@@ -161,20 +163,22 @@ export function EnquiryForm({
           label="Preferred location"
           value={preferredLocation}
           onChange={(e) => setPreferredLocation(e.target.value)}
-          placeholder="Narapally, Ghatkesar, Kompally..."
+          placeholder="For example Kokapet"
         />
       </div>
 
       <div className={`grid gap-4 ${compact ? "grid-cols-1" : "sm:grid-cols-3"}`}>
         <Select
-          label="Configuration"
+          label="Looking for"
           value={configuration}
           onChange={(e) => setConfiguration(e.target.value)}
         >
+          <option value="">Not decided</option>
           <option value="2 BHK">2 BHK apartment</option>
           <option value="3 BHK">3 BHK apartment</option>
           <option value="Open plot">Open plot</option>
           <option value="4 BHK Villa">4 BHK villa</option>
+          <option value="Commercial">Commercial space</option>
         </Select>
 
         <Select
@@ -182,19 +186,22 @@ export function EnquiryForm({
           value={budgetText}
           onChange={(e) => setBudgetText(e.target.value)}
         >
+          <option value="">Not decided</option>
           <option value="₹25–45 lakh">₹25–45 lakh</option>
           <option value="₹45–60 lakh">₹45–60 lakh</option>
           <option value="₹60–80 lakh">₹60–80 lakh</option>
           <option value="₹80 lakh–1.2 crore">₹80 lakh–1.2 crore</option>
           <option value="₹1.2–2 crore">₹1.2–2 crore</option>
+          <option value="Above ₹2 crore">Above ₹2 crore</option>
         </Select>
 
         <Select
-          label="Purchase timeline"
+          label="When"
           value={timeline}
           onChange={(e) => setTimeline(e.target.value)}
         >
-          <option value="Immediate">Immediate</option>
+          <option value="">Not decided</option>
+          <option value="Immediate">Immediately</option>
           <option value="Within 3 months">Within 3 months</option>
           <option value="3–6 months">3–6 months</option>
           <option value="Just exploring">Just exploring</option>
@@ -236,7 +243,7 @@ export function EnquiryForm({
       </div>
 
       <Button type="submit" size="lg" loading={submitting} className="w-full sm:w-auto">
-        Book a site visit
+        {submitLabel}
       </Button>
     </form>
   );

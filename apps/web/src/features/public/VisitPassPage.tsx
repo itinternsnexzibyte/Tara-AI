@@ -1,8 +1,10 @@
 import React, { useState } from "react";
 import { useParams } from "react-router-dom";
-import { CalendarCheck, MapPin } from "lucide-react";
-import { Badge, Button, Card, Input } from "@tara/ui";
-import { dateTime, formValues, label, localInput, Notice, QueryView, useAction, useApi } from "../../components/CrmKit.js";
+import { MapPin, Phone } from "lucide-react";
+import { BUSINESS } from "@tara/shared";
+import { Button, cn, Input } from "@tara/ui";
+import { formValues, label, localInput, Notice, QueryView, useAction, useApi } from "../../components/CrmKit.js";
+import { lineButton } from "../../components/Page.js";
 import { SeoHead } from "../../components/SeoHead.js";
 
 interface Pass {
@@ -12,13 +14,23 @@ interface Pass {
   project: { name: string; address: string; mapUrl: string | null };
   coordinator: { name: string } | null;
 }
+/** Says in plain words where the booking stands. */
+const HEADLINE: Record<string, string> = {
+  REQUESTED: "We have your visit request",
+  RESCHEDULED: "Your visit has a new time",
+  SCHEDULED: "Your visit is planned",
+  CONFIRMED: "Your visit is confirmed",
+  COMPLETED: "Thank you for visiting",
+  CANCELLED: "This visit is cancelled",
+};
+const part = (iso: string, options: Intl.DateTimeFormatOptions) => new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", ...options });
 const OPEN = ["REQUESTED", "SCHEDULED", "CONFIRMED", "RESCHEDULED"];
 
 export function VisitPassPage() {
   const { visitId } = useParams();
   const query = useApi<Pass>(`/api/public/visit-pass/${visitId}`);
   return (
-    <div className="mx-auto max-w-[640px] px-4 py-10">
+    <div className="mx-auto max-w-[720px] px-4 pt-10 sm:px-8 lg:pt-14">
       <QueryView query={query}>{(pass) => <PassCard pass={pass} />}</QueryView>
     </div>
   );
@@ -34,24 +46,25 @@ function PassCard({ pass }: { pass: Pass }) {
       : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${pass.project.name} ${pass.project.address}`)}`;
   const open = OPEN.includes(pass.status) && new Date(pass.slotAt) > new Date();
   return (
-    <Card className="space-y-5">
-      <SeoHead title={`Visit pass for ${pass.project.name}`} />
-      <Badge tone={pass.status === "CONFIRMED" ? "teal" : "warm"}>{label(pass.status)}</Badge>
-      <div>
-        <h1 className="font-display text-[28px] font-semibold text-ink">{pass.project.name}</h1>
-        <p className="mt-1 flex items-start gap-1.5 text-[14px] text-muted">
-          <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-burgundy" /> {pass.project.address || "We will agree the place with you."}
+    <article>
+      <SeoHead title={`Visit to ${pass.project.name}`} />
+      <div className="bg-night p-6 text-white sm:p-10">
+        <p className="text-[16px] font-semibold text-gold">{HEADLINE[pass.status] ?? label(pass.status)}</p>
+        <h1 className="mt-3 text-balance font-display text-[38px] font-medium leading-[42px] sm:text-[52px] sm:leading-[54px]">{pass.project.name}</h1>
+        <p className="mt-8 border-t border-night-line pt-6 font-display text-[28px] font-medium leading-9 sm:text-[34px] sm:leading-10">
+          <time dateTime={pass.slotAt}>
+            {part(pass.slotAt, { weekday: "long", day: "numeric", month: "long" })}
+            <span className="block text-gold">{part(pass.slotAt, { hour: "numeric", minute: "2-digit" })}</span>
+          </time>
         </p>
+        <p className="mt-1 text-[14px] text-beige/80">India time</p>
       </div>
-      <div className="flex items-center gap-3 rounded-card bg-ivory p-4">
-        <CalendarCheck className="h-6 w-6 shrink-0 text-burgundy" />
-        <div>
-          <p className="text-[13px] text-muted">Your visit (India time)</p>
-          <p className="text-[16px] font-bold">{dateTime(pass.slotAt)}</p>
-        </div>
-      </div>
+      <div className="space-y-6 border border-t-0 border-line bg-white p-6 sm:p-10">
+      <p className="flex items-start gap-3 text-[16px] leading-7">
+        <MapPin className="mt-1 h-5 w-5 shrink-0 text-burgundy" aria-hidden="true" /> {pass.project.address || "We will agree the place with you."}
+      </p>
       {pass.coordinator && (
-        <p className="text-[14px]">
+        <p className="text-[16px]">
           You will meet <strong>{pass.coordinator.name}</strong>.
         </p>
       )}
@@ -63,7 +76,7 @@ function PassCard({ pass }: { pass: Pass }) {
           </Button>
         )}
         {pass.project.address && (
-          <a href={maps} target="_blank" rel="noreferrer" className="inline-flex h-11 items-center gap-2 rounded-control border border-line bg-white px-5 text-[14px] font-bold hover:bg-beige">
+          <a href={maps} target="_blank" rel="noreferrer" className={cn(lineButton, "min-h-11 px-5")}>
             <MapPin className="h-4 w-4" /> Directions
           </a>
         )}
@@ -94,6 +107,13 @@ function PassCard({ pass }: { pass: Pass }) {
           </Button>
         </form>
       )}
-    </Card>
+        <p className="border-t border-line pt-6 text-[15px] text-muted">
+          Running late or have a question?{" "}
+          <a href={`tel:${BUSINESS.phoneE164}`} className="inline-flex min-h-11 items-center gap-2 whitespace-nowrap font-semibold text-burgundy">
+            <Phone className="h-4 w-4" aria-hidden="true" /> {BUSINESS.phoneDisplay}
+          </a>
+        </p>
+      </div>
+    </article>
   );
 }

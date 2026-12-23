@@ -113,13 +113,17 @@ test("staff answer a website chat and the visitor sees the reply", async ({ brow
   await visitor.getByRole("button", { name: "Open TARA AI assistant" }).click();
   const question = `Do you have a corner plot? ${Date.now()}`;
   await visitor.getByLabel("Type a message to Tara").fill(question);
+  const asked = visitor.waitForRequest(/\/api\/chat\/sessions\/.+\/messages$/);
   await visitor.getByRole("button", { name: "Send" }).click();
+  const chatId = (await asked).url().split("/").at(-2)!;
   await expect(visitor.getByText(question)).toBeVisible();
 
   const staff = await (await browser.newContext()).newPage();
   await login(staff, ADMIN);
   await staff.goto("/crm/conversations");
-  await staff.getByRole("button", { name: /Website visitor/ }).first().click();
+  await expect(staff.getByRole("button", { name: /Website visitor/ }).first()).toBeVisible();
+  // Other tests chat with Tara at the same time, so the newest chat may not be this one
+  await staff.goto(`/crm/conversations?id=${chatId}`);
   await expect(staff.getByLabel("Messages").getByText(question)).toBeVisible();
   await staff.getByRole("button", { name: "Take over" }).click();
   await staff.getByLabel("Your reply").fill("Yes, plot 12 is a corner plot.");

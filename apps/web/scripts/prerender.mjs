@@ -46,15 +46,35 @@ const routes = [
   },
   {
     path: "/about",
-    title: "About The Hyderabad Properties | TARA AI",
+    title: "About us | The Hyderabad Properties",
     description:
-      "Learn how The Hyderabad Properties pairs admin-verified project documentation and live inventory with TARA AI.",
+      "The Hyderabad Properties is a real estate advisory in Madhapur that helps people buy, sell and rent property across Hyderabad.",
   },
   {
     path: "/contact",
-    title: "Contact & Site Visit Enquiry | The Hyderabad Properties",
+    title: "Contact us | The Hyderabad Properties",
     description:
-      "Book a guided site visit or submit a consent-recorded property enquiry with The Hyderabad Properties.",
+      "Call, message or visit The Hyderabad Properties in Madhapur, or send an enquiry and book a site visit.",
+  },
+  {
+    path: "/news",
+    title: "News and market insights | The Hyderabad Properties",
+    description: "Notes on buying, selling and living in Hyderabad from The Hyderabad Properties.",
+  },
+  {
+    path: "/faqs",
+    title: "Common questions | The Hyderabad Properties",
+    description: "Answers about buying, renting and selling property in Hyderabad with The Hyderabad Properties.",
+  },
+  {
+    path: "/privacy",
+    title: "Privacy policy | The Hyderabad Properties",
+    description: "What The Hyderabad Properties does with your details, and your rights.",
+  },
+  {
+    path: "/terms",
+    title: "Terms and conditions | The Hyderabad Properties",
+    description: "The terms for using The Hyderabad Properties website.",
   },
 ];
 

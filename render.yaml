@@ -103,5 +103,3 @@ services:
       # A second bucket without public access, for photos that owners send in
       - key: S3_PRIVATE_BUCKET
         sync: false
-      - key: VITE_WHATSAPP_NUMBER
-        sync: false

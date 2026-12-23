@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const PAGES = ["/", "/properties", "/properties/sample-90001", "/favourites", "/compare", "/projects", "/submit-your-property", "/post-your-requirement", "/about", "/contact", "/tara-ai", "/login", "/signup", "/no-such-page"];
+const PAGES = ["/", "/properties", "/properties/sample-90001", "/favourites", "/compare", "/projects", "/submit-your-property", "/post-your-requirement", "/about", "/contact", "/news", "/faqs", "/privacy", "/terms", "/tara-ai", "/login", "/signup", "/no-such-page"];
 
 for (const width of [1440, 360]) {
   test(`guests can open every public page at ${width}px without errors`, async ({ page }) => {

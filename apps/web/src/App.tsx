@@ -9,9 +9,14 @@ import { HomePage } from "./features/public/HomePage.js";
 import { captureAttribution } from "./lib/attribution.js";
 import { getRoleDashboardPath } from "./lib/roleRoutes.js";
 
-const AboutPage = lazy(() => import("./features/public/AboutContactGalleryPages.js").then((m) => ({ default: m.AboutPage })));
-const ContactPage = lazy(() => import("./features/public/AboutContactGalleryPages.js").then((m) => ({ default: m.ContactPage })));
-const DesignSystemPage = lazy(() => import("./features/public/AboutContactGalleryPages.js").then((m) => ({ default: m.DesignSystemPage })));
+const AboutPage = lazy(() => import("./features/public/AboutPage.js").then((m) => ({ default: m.AboutPage })));
+const ContactPage = lazy(() => import("./features/public/ContactPage.js").then((m) => ({ default: m.ContactPage })));
+const NewsPage = lazy(() => import("./features/public/NewsPages.js").then((m) => ({ default: m.NewsPage })));
+const ArticlePage = lazy(() => import("./features/public/NewsPages.js").then((m) => ({ default: m.ArticlePage })));
+const FaqPage = lazy(() => import("./features/public/FaqPage.js").then((m) => ({ default: m.FaqPage })));
+const PrivacyPolicyPage = lazy(() => import("./features/public/LegalPages.js").then((m) => ({ default: m.PrivacyPolicyPage })));
+const TermsPage = lazy(() => import("./features/public/LegalPages.js").then((m) => ({ default: m.TermsPage })));
+const DesignSystemPage = lazy(() => import("./features/public/DesignSystemPage.js").then((m) => ({ default: m.DesignSystemPage })));
 const MainLoginPage = lazy(() => import("./features/public/AuthPages.js").then((m) => ({ default: m.MainLoginPage })));
 const SignupPage = lazy(() => import("./features/public/AuthPages.js").then((m) => ({ default: m.SignupPage })));
 const CampaignLandingPage = lazy(() => import("./features/public/ExtensionPages.js").then((m) => ({ default: m.CampaignLandingPage })));
@@ -139,6 +144,11 @@ export function App() {
         <Route path="/projects/:slug" element={<ProjectDetailPage />} />
         <Route path="/about" element={<AboutPage />} />
         <Route path="/contact" element={<ContactPage />} />
+        <Route path="/news" element={<NewsPage />} />
+        <Route path="/news/:slug" element={<ArticlePage />} />
+        <Route path="/faqs" element={<FaqPage />} />
+        <Route path="/privacy" element={<PrivacyPolicyPage />} />
+        <Route path="/terms" element={<TermsPage />} />
         <Route path="/design-system" element={<DesignSystemPage />} />
         {/* Shareable external links */}
         <Route path="/lp/:slug" element={<CampaignLandingPage />} />

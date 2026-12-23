@@ -33,6 +33,7 @@ chatRouter.post(
         sessionId,
         content: input.content,
         projectId: input.projectId,
+        listingSlug: input.listingSlug,
         language: input.language,
       })),
     };

@@ -37,7 +37,7 @@ for (const role of ROLES) {
     await page.getByLabel(/password/i).fill(role.password);
     await page.getByRole("button", { name: /sign in to crm/i }).click();
 
-    await expect(page).toHaveURL(role.expectedPath);
+    await expect(page).toHaveURL(role.expectedPath, { timeout: 20_000 });
     await expect(page.getByRole("heading", { name: role.expectedHeading })).toBeVisible();
 
     const outDir = process.env.SCREENSHOT_DIR;
