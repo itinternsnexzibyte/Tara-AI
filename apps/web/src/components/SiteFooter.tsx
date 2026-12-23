@@ -69,7 +69,7 @@ export function SiteFooter() {
               <li><Link to="/post-your-requirement" className={link}>Post your requirement</Link></li>
               <li><Link to="/favourites" className={link}>Favourites</Link></li>
               <li><Link to="/tara-ai" className={link}>Tara AI</Link></li>
-              <li><Link to="/crm" className={link}>Staff sign in</Link></li>
+              <li><Link to="/crm/login" className={link}>Staff sign in</Link></li>
             </Column>
             <Column title="Get in touch">
               <li><a href={`tel:${BUSINESS.phoneE164}`} className={link}>{BUSINESS.phoneDisplay}</a></li>

@@ -28,45 +28,74 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { isStaffRole, ROLE_LABELS, type Permission } from "@tara/shared";
+import { isStaffRole, ROLE_LABELS, staffPortalFor, type Permission, type StaffPortal } from "@tara/shared";
 import { Skeleton, TaraLogo } from "@tara/ui";
 import { useAuth } from "../context/AuthContext.js";
 import { apiFetch } from "../lib/api.js";
 import { getRoleDashboardPath } from "../lib/roleRoutes.js";
 
 type NavItem = { to: string; label: string; icon: React.ComponentType<{ className?: string }>; need?: Permission[]; end?: boolean };
-/** Items without `need` are for every staff member. */
-const navItems: NavItem[] = [
-  { to: "/admin", label: "Admin Dashboard", icon: LayoutDashboard, need: ["dashboard.business"], end: true },
-  { to: "/manager", label: "Manager Dashboard", icon: LayoutDashboard, need: ["dashboard.team"], end: true },
-  { to: "/my-day", label: "My Day", icon: LayoutDashboard, need: ["followups.manage"], end: true },
-  { to: "/crm/leads", label: "Leads", icon: Users, need: ["leads.view"] },
-  { to: "/crm/pipeline", label: "Pipeline", icon: Kanban, need: ["leads.view"] },
-  { to: "/crm/conversations", label: "Conversations", icon: MessagesSquare, need: ["conversations.view"] },
-  { to: "/crm/whatsapp", label: "Send message", icon: MessageCircle, need: ["conversations.reply"] },
-  { to: "/crm/calls", label: "Call Logs", icon: PhoneCall, need: ["calls.view"] },
-  { to: "/crm/follow-ups", label: "Follow-ups", icon: Clock, need: ["followups.manage"] },
-  { to: "/crm/site-visits", label: "Site visits", icon: CalendarCheck, need: ["visits.manage"] },
-  { to: "/crm/sales", label: "Sales", icon: ReceiptIndianRupee, need: ["sales.view"] },
-  { to: "/crm/holds", label: "Hold Requests", icon: Clock, need: ["holds.manage"] },
-  { to: "/crm/properties", label: "Projects", icon: Building2, need: ["projects.view"] },
-  { to: "/crm/listings", label: "Listings", icon: Home, need: ["listings.view"] },
-  { to: "/crm/submissions", label: "Owner submissions", icon: Inbox, need: ["submissions.review"] },
-  { to: "/crm/articles", label: "Articles", icon: Newspaper, need: ["articles.manage"] },
-  { to: "/crm/marketing", label: "Marketing", icon: Megaphone, need: ["campaigns.view"] },
-  { to: "/crm/landing-pages", label: "Landing Pages", icon: Building2, need: ["campaigns.view"] },
-  { to: "/crm/templates", label: "Message Templates", icon: MessageCircle, need: ["templates.manage"] },
-  { to: "/crm/insights", label: "Insights & ROI", icon: BarChart3, need: ["dashboard.team", "dashboard.business", "campaigns.view"] },
-  { to: "/crm/reports", label: "Reports", icon: BarChart3, need: ["reports.view"] },
-  { to: "/crm/voice-agent", label: "Tara Settings", icon: Mic, need: ["ai.configure"] },
-  { to: "/crm/knowledge", label: "AI Knowledge", icon: BookOpen, need: ["knowledge.view"] },
-  { to: "/crm/ai-department", label: "AI Department", icon: LayoutDashboard, need: ["campaigns.view"] },
-  { to: "/crm/users", label: "Team & Roles", icon: UserCog, need: ["users.view"] },
-  { to: "/crm/integrations", label: "Integrations", icon: Plug, need: ["integrations.view"] },
-  { to: "/crm/settings", label: "Settings", icon: Settings, need: ["settings.manage"] },
-  { to: "/crm/audit", label: "Audit Log", icon: ShieldCheck, need: ["audit.view"] },
-  { to: "/crm/privacy", label: "Customer Data", icon: ShieldCheck, need: ["privacy.manage"] },
-  { to: "/crm/account", label: "My account", icon: UserCog },
+/** Everyone's menu starts with the dashboard of their own login. The others stay reachable by address for those allowed. */
+const DASHBOARDS: Record<StaffPortal, NavItem> = {
+  admin: { to: "/admin", label: "Admin Dashboard", icon: LayoutDashboard, need: ["dashboard.business"], end: true },
+  manager: { to: "/manager", label: "Manager Dashboard", icon: LayoutDashboard, need: ["dashboard.team"], end: true },
+  executive: { to: "/my-day", label: "My Day", icon: LayoutDashboard, end: true },
+};
+const ADMINISTRATION = "Administration";
+/** The rest is grouped by kind of work. A group without anything the person may open is left out. */
+const GROUPS: Array<[title: string, items: NavItem[]]> = [
+  [
+    "Leads and customers",
+    [
+      { to: "/crm/leads", label: "Leads", icon: Users, need: ["leads.view"] },
+      { to: "/crm/pipeline", label: "Pipeline", icon: Kanban, need: ["leads.view"] },
+      { to: "/crm/conversations", label: "Conversations", icon: MessagesSquare, need: ["conversations.view"] },
+      { to: "/crm/whatsapp", label: "Send message", icon: MessageCircle, need: ["conversations.reply"] },
+      { to: "/crm/calls", label: "Call Logs", icon: PhoneCall, need: ["calls.view"] },
+      { to: "/crm/follow-ups", label: "Follow-ups", icon: Clock, need: ["followups.manage"] },
+      { to: "/crm/site-visits", label: "Site visits", icon: CalendarCheck, need: ["visits.manage"] },
+      { to: "/crm/sales", label: "Sales", icon: ReceiptIndianRupee, need: ["sales.view"] },
+      { to: "/crm/holds", label: "Hold Requests", icon: Clock, need: ["holds.manage"] },
+    ],
+  ],
+  [
+    "Properties and website",
+    [
+      { to: "/crm/properties", label: "Projects", icon: Building2, need: ["projects.view"] },
+      { to: "/crm/listings", label: "Listings", icon: Home, need: ["listings.view"] },
+      { to: "/crm/submissions", label: "Owner submissions", icon: Inbox, need: ["submissions.review"] },
+      { to: "/crm/articles", label: "Articles", icon: Newspaper, need: ["articles.manage"] },
+    ],
+  ],
+  [
+    "Marketing and reports",
+    [
+      { to: "/crm/marketing", label: "Marketing", icon: Megaphone, need: ["campaigns.view"] },
+      { to: "/crm/landing-pages", label: "Landing Pages", icon: Building2, need: ["campaigns.view"] },
+      { to: "/crm/templates", label: "Message Templates", icon: MessageCircle, need: ["templates.manage"] },
+      { to: "/crm/insights", label: "Insights & ROI", icon: BarChart3, need: ["dashboard.team", "dashboard.business", "campaigns.view"] },
+      { to: "/crm/reports", label: "Reports", icon: BarChart3, need: ["reports.view"] },
+    ],
+  ],
+  [
+    "Tara",
+    [
+      { to: "/crm/voice-agent", label: "Tara Settings", icon: Mic, need: ["ai.configure"] },
+      { to: "/crm/knowledge", label: "AI Knowledge", icon: BookOpen, need: ["knowledge.view"] },
+      { to: "/crm/ai-department", label: "AI Department", icon: LayoutDashboard, need: ["campaigns.view"] },
+    ],
+  ],
+  [
+    ADMINISTRATION,
+    [
+      { to: "/crm/users", label: "Team & Roles", icon: UserCog, need: ["users.view"] },
+      { to: "/crm/integrations", label: "Integrations", icon: Plug, need: ["integrations.view"] },
+      { to: "/crm/settings", label: "Settings", icon: Settings, need: ["settings.manage"] },
+      { to: "/crm/audit", label: "Audit Log", icon: ShieldCheck, need: ["audit.view"] },
+      { to: "/crm/privacy", label: "Customer Data", icon: ShieldCheck, need: ["privacy.manage"] },
+    ],
+  ],
+  ["You", [{ to: "/crm/account", label: "My account", icon: UserCog }]],
 ];
 
 export function CrmLayout() {
@@ -101,6 +130,33 @@ export function CrmLayout() {
     return <Navigate to="/crm/login" replace />;
   }
   if (!isStaffRole(user.role)) return <Navigate to="/" replace />;
+
+  const portal = staffPortalFor(user.role)!;
+  // An edited role may lack its dashboard. My Day is open to all staff
+  const dashboard = can(...(DASHBOARDS[portal].need ?? [])) ? DASHBOARDS[portal] : DASHBOARDS.executive;
+  // Running the system is what sets an admin apart, so it comes first for them
+  const groups = portal === "admin" ? [...GROUPS].sort((a, b) => Number(b[0] === ADMINISTRATION) - Number(a[0] === ADMINISTRATION)) : GROUPS;
+  const navLink = (item: NavItem) => {
+    const Icon = item.icon;
+    return (
+      <NavLink
+        key={item.to}
+        to={item.to}
+        end={item.end}
+        onClick={() => setSidebarOpen(false)}
+        className={({ isActive }) =>
+          `flex items-center gap-3 rounded-control px-3 py-2.5 text-[14px] font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
+            isActive
+              ? "bg-gold text-ink font-semibold"
+              : "text-beige hover:bg-night-raised hover:text-white"
+          }`
+        }
+      >
+        <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <span>{item.label}</span>
+      </NavLink>
+    );
+  };
 
   const markAllRead = () =>
     apiFetch("/api/notifications/read-all", { method: "POST" }).then(() => qc.invalidateQueries({ queryKey: ["crm-notifications"] }));
@@ -137,29 +193,17 @@ export function CrmLayout() {
         </div>
 
         <nav className="flex-1 space-y-1 px-3 py-4 overflow-y-auto" aria-label="CRM navigation">
-          {navItems
-            .filter((item) => !item.need || can(...item.need))
-            .map((item) => {
-              const Icon = item.icon;
-              return (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.end}
-                  onClick={() => setSidebarOpen(false)}
-                  className={({ isActive }) =>
-                    `flex items-center gap-3 rounded-control px-3 py-2.5 text-[14px] font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
-                      isActive
-                        ? "bg-gold text-ink font-semibold"
-                        : "text-beige hover:bg-night-raised hover:text-white"
-                    }`
-                  }
-                >
-                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>{item.label}</span>
-                </NavLink>
-              );
-            })}
+          {navLink(dashboard)}
+          {groups.map(([title, items]) => {
+            const allowed = items.filter((item) => !item.need || can(...item.need));
+            if (!allowed.length) return null;
+            return (
+              <div key={title} role="group" aria-label={title} className="space-y-1 pt-4">
+                <p aria-hidden="true" className="px-3 pb-1 text-[12px] font-semibold text-gold">{title}</p>
+                {allowed.map(navLink)}
+              </div>
+            );
+          })}
         </nav>
 
         <div className="border-t border-white/10 p-4 space-y-3">

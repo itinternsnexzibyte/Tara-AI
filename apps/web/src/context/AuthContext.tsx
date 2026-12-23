@@ -1,6 +1,6 @@
 import React, { createContext, startTransition, useContext, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { setTemperatureThresholds, type Permission, type Role } from "@tara/shared";
+import { setTemperatureThresholds, type Permission, type Role, type StaffPortal } from "@tara/shared";
 import { apiFetch, setAccessToken } from "../lib/api.js";
 
 export interface SessionUser {
@@ -21,7 +21,8 @@ interface AuthContextValue {
   loading: boolean;
   /** True when the user has any of the given permissions. The API checks again on every request. */
   can: (...permissions: Permission[]) => boolean;
-  login: (email: string, password: string) => Promise<SessionUser>;
+  /** Staff login pages name themselves, so the API can refuse accounts that belong to another one. */
+  login: (email: string, password: string, portal?: StaffPortal) => Promise<SessionUser>;
   register: (input: { name: string; email: string; phone?: string; password: string }) => Promise<SessionUser>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<SessionUser>;
   logout: () => Promise<void>;
@@ -69,7 +70,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user: session?.user ?? null,
         loading,
         can: (...wanted) => wanted.some((p) => session?.permissions.includes(p)),
-        login: (email, password) => open("/api/auth/login", { email, password }),
+        login: (email, password, portal) => open("/api/auth/login", { email, password, portal }),
         register: (input) => open("/api/auth/register", input),
         changePassword: (currentPassword, newPassword) => open("/api/auth/change-password", { currentPassword, newPassword }),
         logout: async () => {

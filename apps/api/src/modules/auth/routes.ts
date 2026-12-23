@@ -77,8 +77,8 @@ authRouter.post(
   "/login",
   credentialLimiter,
   asyncHandler(async (req, res) => {
-    const { email, password } = loginSchema.parse(req.body);
-    const result = await loginWithPassword(email, password);
+    const { email, password, portal } = loginSchema.parse(req.body);
+    const result = await loginWithPassword(email, password, portal);
     res.cookie(COOKIE_NAME, result.refreshToken, cookieOptions());
     res.json(publicSession(result));
   })

@@ -19,6 +19,28 @@ describe("Accounts and permissions", () => {
     expect((await as(res.body.accessToken)("get", "/roles")).status).toBe(403);
   });
 
+  it("lets staff in only at the login of their own role, without telling strangers which one that is", async () => {
+    const signIn = (email: string, password: string, portal?: string) => request(app).post("/api/auth/login").send({ email, password, portal });
+    const people = { admin: ["admin.tara@gmail.com", "Admin@1234"], manager: ["manager.tara@gmail.com", "Manager@1234"], executive: ["executive.tara@gmail.com", "Executive@1234"] } as const;
+    for (const [own, [email, password]] of Object.entries(people)) {
+      for (const portal of Object.keys(people)) {
+        const res = await signIn(email, password, portal);
+        expect(res.status, `${own} at ${portal}`).toBe(own === portal ? 200 : 403);
+        if (own === portal) continue;
+        expect(res.body).toMatchObject({ code: "WRONG_PORTAL", fields: { portal: own } });
+        expect(res.headers["set-cookie"]).toBeUndefined();
+        expect(res.body.accessToken).toBeUndefined();
+      }
+    }
+    expect((await signIn(people.admin[0], "Wrong-password-1", "manager")).body.code).toBe("INVALID_CREDENTIALS");
+    expect((await signIn(people.admin[0], people.admin[1])).status).toBe(200);
+    expect((await signIn(people.admin[0], people.admin[1], "boss")).status).toBe(400);
+    const email = `portal-${Date.now()}@example.com`;
+    await request(app).post("/api/auth/register").send({ name: "Website Visitor", email, password: "Visitor@1234" });
+    expect((await signIn(email, "Visitor@1234", "admin")).body.code).toBe("NOT_STAFF");
+    await prisma.user.deleteMany({ where: { email } });
+  });
+
   it("changes a password, ends other sessions and accepts a reset token only once", async () => {
     const call = as(await admin());
     const email = `staff-${Date.now()}@example.com`;

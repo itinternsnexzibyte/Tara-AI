@@ -16,7 +16,8 @@ const ForgotPasswordPage = lazy(() => import("./features/public/PasswordPages.js
 const ResetPasswordPage = lazy(() => import("./features/public/PasswordPages.js").then((m) => ({ default: m.ResetPasswordPage })));
 
 const CrmLayout = lazy(() => import("./components/CrmLayout.js").then((m) => ({ default: m.CrmLayout })));
-const LoginPage = lazy(() => import("./features/crm/LoginPage.js").then((m) => ({ default: m.LoginPage })));
+const StaffLoginChoicePage = lazy(() => import("./features/crm/LoginPage.js").then((m) => ({ default: m.StaffLoginChoicePage })));
+const StaffLoginPage = lazy(() => import("./features/crm/LoginPage.js").then((m) => ({ default: m.StaffLoginPage })));
 const AccountPage = lazy(() => import("./features/crm/AccountPage.js").then((m) => ({ default: m.AccountPage })));
 const AdminDashboardPage = lazy(() => import("./features/dashboards/AdminDashboardPage.js").then((m) => ({ default: m.AdminDashboardPage })));
 const ManagerDashboardPage = lazy(() => import("./features/dashboards/ManagerDashboardPage.js").then((m) => ({ default: m.ManagerDashboardPage })));
@@ -149,7 +150,8 @@ export function App() {
       </Route>
 
       {/* CRM Auth & Role-Based Dashboards */}
-      <Route path="/crm/login" element={<LoginPage />} />
+      <Route path="/crm/login" element={<StaffLoginChoicePage />} />
+      <Route path="/crm/login/:portal" element={<StaffLoginPage />} />
       <Route element={<CrmLayout />}>
         <Route path="/admin" element={<Need any={["dashboard.business"]}><AdminDashboardPage /></Need>} />
         <Route path="/manager" element={<Need any={["dashboard.team", "dashboard.business"]}><ManagerDashboardPage /></Need>} />

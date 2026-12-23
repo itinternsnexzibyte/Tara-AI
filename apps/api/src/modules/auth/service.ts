@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import argon2 from "argon2";
 import jwt from "jsonwebtoken";
 import { prisma } from "@tara/db";
-import { getTemperatureThresholds, type Role } from "@tara/shared";
+import { getTemperatureThresholds, PORTAL_LABELS, staffPortalFor, type Role, type StaffPortal } from "@tara/shared";
 import { env, logger } from "../../config.js";
 import { getEmail, publicWebUrl } from "../../lib/providers.js";
 import { forgetSession } from "../../middleware/auth.js";
@@ -82,10 +82,17 @@ export async function registerUser(input: { name: string; email: string; phone?:
   return openSession(user);
 }
 
-export async function loginWithPassword(email: string, password: string) {
+export async function loginWithPassword(email: string, password: string, portal?: StaffPortal) {
   const user = await prisma.user.findUnique({ where: { email: email.toLowerCase().trim() } });
   if (!user?.active || !(await argon2.verify(user.passwordHash, password))) {
     throw new AppError(401, "INVALID_CREDENTIALS", "Invalid email or password.");
+  }
+  // Checked after the password, so a stranger cannot find out what kind of account an email has
+  const own = staffPortalFor(user.role as Role);
+  if (portal && own !== portal) {
+    throw own
+      ? new AppError(403, "WRONG_PORTAL", `This account belongs to the ${PORTAL_LABELS[own]} login.`, { portal: own })
+      : new AppError(403, "NOT_STAFF", "This is a website account, not a staff account.");
   }
   await audit(user.id, "AUTH_LOGIN");
   return openSession(user);

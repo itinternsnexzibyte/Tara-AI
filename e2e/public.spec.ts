@@ -5,7 +5,7 @@ test.describe.configure({ mode: "parallel" });
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
 
 async function login(page: Page) {
-  await page.goto("/crm/login");
+  await page.goto("/crm/login/admin");
   await page.getByLabel(/work email/i).fill("admin.tara@gmail.com");
   await page.getByLabel(/password/i).fill("Admin@1234");
   await page.getByRole("button", { name: /sign in to crm/i }).click();

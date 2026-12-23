@@ -27,7 +27,7 @@ The TDS names some groups differently: `/properties` is `/projects`, `/property-
 | GET | `/sitemap.xml`, `/llms.txt` | Search engines and AI assistants; also served without `/api`, with `/robots.txt` |
 
 ## Accounts
-`POST /auth/register` (customers only), `/auth/login`, `/auth/refresh` (add `?optional=1` for an empty answer instead of 401 when nobody is signed in), `/auth/logout`, `/auth/change-password`, `/auth/forgot-password`, `/auth/reset-password`; `GET /auth/me`; `GET, POST /users`, `PATCH /users/:id`; `GET /roles`, `PUT /roles/:role/permissions`
+`POST /auth/register` (customers only), `/auth/login` (staff login pages add `portal`: `admin`, `manager` or `executive`; other accounts then get 403), `/auth/refresh` (add `?optional=1` for an empty answer instead of 401 when nobody is signed in), `/auth/logout`, `/auth/change-password`, `/auth/forgot-password`, `/auth/reset-password`; `GET /auth/me`; `GET, POST /users`, `PATCH /users/:id`; `GET /roles`, `PUT /roles/:role/permissions`
 
 ## Leads
 `GET, POST /leads`; `GET, PATCH /leads/:id`; `POST /leads/:id/consents`; `POST /leads/import/parse`, `/leads/import`; `GET /import-jobs`; `GET /leads/duplicates`, `POST /leads/duplicates/scan`, `/leads/duplicates/:id/merge`, `/leads/duplicates/:id/dismiss`; `GET, POST /saved-views`, `DELETE /saved-views/:id`

@@ -222,7 +222,7 @@ pnpm dev
 
 ### Sample accounts
 
-| Role | Email | Password | Opens |
+| Login | Email | Password | Opens |
 |:--|:--|:--|:--|
 | Admin | `admin.tara@gmail.com` | `Admin@1234` | `/admin` |
 | Sales Manager | `manager.tara@gmail.com` | `Manager@1234` | `/manager` |
@@ -352,6 +352,8 @@ erDiagram
 | Assigned records only | Sales Executive, Inside Sales Executive, Field Sales Executive |
 
 An administrator can change what each role may do in **Team & Roles**.
+
+**Staff sign in** in the website's footer leads to three logins: Admin, Manager and Sales Executive. An account works only at the login of its own role, and its menu shows only what that role may open.
 
 ## Configuration
 

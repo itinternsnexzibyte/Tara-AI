@@ -11,6 +11,7 @@ import {
   PROPERTY_TYPES,
   ROLES,
   SITE_VISIT_STATUSES,
+  STAFF_PORTALS,
   UNIT_STATUSES,
 } from "./constants.js";
 
@@ -29,6 +30,8 @@ export const paginationQuerySchema = z.object({
 export const loginSchema = z.object({
   email: z.string().email("Enter a valid email address"),
   password: z.string().min(8, "Password must be at least 8 characters"),
+  /** The staff login page in use. Only accounts that belong there may sign in. */
+  portal: z.enum(STAFF_PORTALS).optional(),
 });
 
 export const publicEnquirySchema = z.object({

@@ -174,6 +174,16 @@ test("a guest's favourites move to the account they register", async ({ page }) 
   await expect(cards(page)).toHaveCount(0);
 });
 
+test("five taps in the same instant are all counted", async ({ page }) => {
+  await page.goto("/properties");
+  await page.waitForFunction(() => !(window as { taraReady?: unknown }).taraReady);
+  // Before the page can redraw between them
+  await cards(page).first().waitFor();
+  await page.evaluate(() => [...document.querySelectorAll<HTMLButtonElement>('main button[aria-label^="Compare "]')].slice(0, 5).forEach((b) => b.click()));
+  await expect(page.getByText("You can compare up to 4 properties.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Compare /, pressed: true })).toHaveCount(4);
+});
+
 test("up to four properties can be compared", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/properties?maxPricePaise=2500000000");
