@@ -51,18 +51,18 @@ export function InsightsDashboardPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display text-[30px] leading-[38px] font-semibold text-[#101014]">
+        <h1 className="font-display text-[30px] leading-[38px] font-semibold text-ink">
           Business, Marketing &amp; AI Insights
         </h1>
-        <p className="text-[14px] text-[#3D3D47]">
+        <p className="text-[14px] text-muted">
           Real database-backed overview across funnel stages, campaign ROI, and Tara AI automation.
         </p>
       </div>
 
       {/* Business Overview */}
       <Card className="space-y-4">
-        <h2 className="flex items-center gap-2 text-[18px] font-bold text-[#101014]">
-          <BarChart3 className="h-5 w-5 text-[#4169E1]" /> Business Overview
+        <h2 className="flex items-center gap-2 text-[18px] font-bold text-ink">
+          <BarChart3 className="h-5 w-5 text-burgundy" /> Business Overview
         </h2>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[
@@ -75,9 +75,9 @@ export function InsightsDashboardPage() {
             ["Converted", ov.converted],
             ["Lost", ov.lost],
           ].map(([label, val]) => (
-            <div key={String(label)} className="rounded-[10px] border border-[#D0D1DB] bg-[#F4F5F7] p-4">
-              <p className="text-[12px] font-semibold text-[#3D3D47]">{label}</p>
-              <p className="mt-1 font-display text-[24px] font-semibold text-[#101014]">{val}</p>
+            <div key={String(label)} className="rounded-card border border-line bg-ivory p-4">
+              <p className="text-[12px] font-semibold text-muted">{label}</p>
+              <p className="mt-1 font-display text-[24px] font-semibold text-ink">{val}</p>
             </div>
           ))}
         </div>
@@ -85,31 +85,31 @@ export function InsightsDashboardPage() {
 
       {/* AI Agent Performance */}
       <Card className="space-y-4">
-        <h2 className="flex items-center gap-2 text-[18px] font-bold text-[#101014]">
-          <Bot className="h-5 w-5 text-[#4169E1]" /> Tara AI Agent Performance
+        <h2 className="flex items-center gap-2 text-[18px] font-bold text-ink">
+          <Bot className="h-5 w-5 text-burgundy" /> Tara AI Agent Performance
         </h2>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-[10px] border border-[#D0D1DB] bg-[#F4F5F7] p-4">
-            <p className="text-[12px] font-semibold text-[#3D3D47]">Conversations</p>
-            <p className="mt-1 font-display text-[24px] font-semibold text-[#101014]">
+          <div className="rounded-card border border-line bg-ivory p-4">
+            <p className="text-[12px] font-semibold text-muted">Conversations</p>
+            <p className="mt-1 font-display text-[24px] font-semibold text-ink">
               {ai.conversations}
             </p>
           </div>
-          <div className="rounded-[10px] border border-[#D0D1DB] bg-[#F4F5F7] p-4">
-            <p className="text-[12px] font-semibold text-[#3D3D47]">Handed Off to Human</p>
-            <p className="mt-1 font-display text-[24px] font-semibold text-[#101014]">
+          <div className="rounded-card border border-line bg-ivory p-4">
+            <p className="text-[12px] font-semibold text-muted">Handed Off to Human</p>
+            <p className="mt-1 font-display text-[24px] font-semibold text-ink">
               {ai.handedOffConversations}
             </p>
           </div>
-          <div className="rounded-[10px] border border-[#D0D1DB] bg-[#F4F5F7] p-4">
-            <p className="text-[12px] font-semibold text-[#3D3D47]">Escalation Rate</p>
-            <p className="mt-1 font-display text-[24px] font-semibold text-[#101014]">
+          <div className="rounded-card border border-line bg-ivory p-4">
+            <p className="text-[12px] font-semibold text-muted">Escalation Rate</p>
+            <p className="mt-1 font-display text-[24px] font-semibold text-ink">
               {ai.escalationRate === null ? "Not available" : `${ai.escalationRate}%`}
             </p>
           </div>
-          <div className="rounded-[10px] border border-[#D0D1DB] bg-[#F4F5F7] p-4">
-            <p className="text-[12px] font-semibold text-[#3D3D47]">Calls Logged</p>
-            <p className="mt-1 font-display text-[24px] font-semibold text-[#101014]">
+          <div className="rounded-card border border-line bg-ivory p-4">
+            <p className="text-[12px] font-semibold text-muted">Calls Logged</p>
+            <p className="mt-1 font-display text-[24px] font-semibold text-ink">
               {ai.callsLogged}
             </p>
           </div>
@@ -118,8 +118,8 @@ export function InsightsDashboardPage() {
 
       {/* Marketing ROI */}
       <Card className="space-y-4">
-        <h2 className="flex items-center gap-2 text-[18px] font-bold text-[#101014]">
-          <Megaphone className="h-5 w-5 text-[#4169E1]" /> Marketing Campaign ROI
+        <h2 className="flex items-center gap-2 text-[18px] font-bold text-ink">
+          <Megaphone className="h-5 w-5 text-burgundy" /> Marketing Campaign ROI
         </h2>
         {data.marketing.length === 0 ? (
           <EmptyState
@@ -128,7 +128,7 @@ export function InsightsDashboardPage() {
           />
         ) : (
           <Table>
-            <thead className="bg-[#F4F5F7] text-[13px] font-semibold text-[#3D3D47]">
+            <thead className="bg-ivory text-[13px] font-semibold text-muted">
               <tr>
                 <th className="px-4 py-3">Campaign</th>
                 <th className="px-4 py-3">Channel</th>
@@ -139,10 +139,10 @@ export function InsightsDashboardPage() {
                 <th className="px-4 py-3">Conversion %</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#D0D1DB]">
+            <tbody className="divide-y divide-line">
               {data.marketing.map((m) => (
                 <tr key={m.id}>
-                  <td className="px-4 py-3 font-bold text-[#101014]">{m.name}</td>
+                  <td className="px-4 py-3 font-bold text-ink">{m.name}</td>
                   <td className="px-4 py-3">
                     <Badge tone="neutral">{m.channel}</Badge>
                   </td>
@@ -164,8 +164,8 @@ export function InsightsDashboardPage() {
             </tbody>
           </Table>
         )}
-        <p className="flex items-center gap-1.5 text-[12px] text-[#52635F]">
-          <ShieldCheck className="h-4 w-4 text-[#0F4C45]" /> Unset spend/cost fields display
+        <p className="flex items-center gap-1.5 text-[12px] text-muted">
+          <ShieldCheck className="h-4 w-4 text-burgundy" /> Unset spend/cost fields display
           &ldquo;Not available&rdquo; instead of zero.
         </p>
       </Card>

@@ -6,18 +6,18 @@ import { apiFetch } from "../../lib/api.js";
 
 function Frame({ title, intro, children }: { title: string; intro: string; children: React.ReactNode }) {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#F4F5F7] px-4 py-12">
+    <main className="flex min-h-screen items-center justify-center bg-ivory px-4 py-12">
       <div className="w-full max-w-md space-y-6">
         <div className="flex flex-col items-center text-center">
-          <Link to="/" aria-label="Hyderabad Properties home">
+          <Link to="/" aria-label="The Hyderabad Properties home">
             <TaraLogo size={40} />
           </Link>
-          <h1 className="mt-3 font-display text-[28px] font-semibold text-[#101014]">{title}</h1>
-          <p className="mt-1.5 text-[14px] text-[#3D3D47]">{intro}</p>
+          <h1 className="mt-3 font-display text-[28px] font-semibold text-ink">{title}</h1>
+          <p className="mt-1.5 text-[14px] text-muted">{intro}</p>
         </div>
         <Card>{children}</Card>
         <p className="text-center text-[14px]">
-          <Link to="/login" className="font-bold text-[#4169E1] hover:underline">
+          <Link to="/login" className="font-bold text-burgundy hover:underline">
             Back to log in
           </Link>
         </p>

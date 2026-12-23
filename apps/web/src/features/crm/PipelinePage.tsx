@@ -46,10 +46,10 @@ export function PipelinePage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-[30px] leading-[38px] font-semibold text-[#0A302C]">
+          <h1 className="font-display text-[30px] leading-[38px] font-semibold text-ink">
             Pipeline
           </h1>
-          <p className="text-[14px] text-[#52635F]">
+          <p className="text-[14px] text-muted">
             Drag and drop leads between stages, or use the keyboard-accessible &ldquo;Move to&rdquo;
             menu on any card.
           </p>
@@ -61,7 +61,7 @@ export function PipelinePage() {
 
       <Notice value={notice} />
       {data.pagination.total > data.items.length && (
-        <p className="text-[13px] text-[#52635F]">
+        <p className="text-[13px] text-muted">
           Showing the {data.items.length} highest-scoring of {data.pagination.total} leads. Use the Leads page to find the others.
         </p>
       )}
@@ -79,10 +79,10 @@ export function PipelinePage() {
                   setDraggingId(null);
                 }
               }}
-              className="flex min-h-[420px] flex-col rounded-[14px] bg-[#E6E6E6] border border-[#D0D1DB] p-3"
+              className="flex min-h-[420px] flex-col rounded-card bg-beige border border-line p-3"
             >
               <div className="mb-3 flex items-center justify-between px-1">
-                <h2 className="text-[14px] font-bold text-[#0A302C]">
+                <h2 className="text-[14px] font-bold text-ink">
                   {col.label} ({cards.length})
                 </h2>
               </div>
@@ -96,15 +96,15 @@ export function PipelinePage() {
                       draggable
                       onDragStart={() => setDraggingId(lead.id)}
                       onDragEnd={() => setDraggingId(null)}
-                      className="cursor-grab rounded-[12px] border border-[#D5DDD9] bg-white p-3.5 active:cursor-grabbing"
+                      className="cursor-grab rounded-card border border-line bg-white p-3.5 active:cursor-grabbing"
                     >
                       <Link
                         to={`/crm/leads/${lead.id}`}
-                        className="text-[15px] font-bold text-[#0A302C] hover:text-[#0F4C45] hover:underline"
+                        className="text-[15px] font-bold text-ink hover:text-burgundy hover:underline"
                       >
                         {lead.name}
                       </Link>
-                      <p className="mt-0.5 text-[13px] text-[#52635F]">
+                      <p className="mt-0.5 text-[13px] text-muted">
                         {lead.configuration || "Property"}, {lead.budgetText || "TBD"}
                       </p>
                       <div className="mt-2.5 space-y-2">
@@ -115,7 +115,7 @@ export function PipelinePage() {
                           aria-label={`Move ${lead.name} to stage`}
                           value={lead.stage}
                           onChange={(e) => move(lead.id, e.target.value as LeadStage)}
-                          className="h-9 w-full rounded-[6px] border border-[#D5DDD9] bg-[#F6F7F4] px-2.5 text-[12px] font-medium text-[#17211F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8863B]"
+                          className="h-9 w-full rounded-control border border-line bg-ivory px-2.5 text-[12px] font-medium text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                         >
                           {PIPELINE_COLUMNS.map((opt) => (
                             <option key={opt.stage} value={opt.stage}>

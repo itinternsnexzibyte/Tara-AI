@@ -95,17 +95,17 @@ export function EnquiryForm({
 
   if (submitted) {
     return (
-      <div className="rounded-[14px] border border-[#C8DBD0] bg-[#DDE8E2]/50 p-6 text-center">
-        <CheckCircle2 className="mx-auto h-10 w-10 text-[#0F4C45]" />
-        <h3 className="mt-3 font-display text-[22px] font-semibold text-[#0A302C]">
+      <div className="rounded-card border border-rose-line bg-beige/50 p-6 text-center">
+        <CheckCircle2 className="mx-auto h-10 w-10 text-burgundy" />
+        <h3 className="mt-3 font-display text-[22px] font-semibold text-ink">
           Enquiry received
         </h3>
-        <p className="mt-2 text-[14px] text-[#52635F]">
+        <p className="mt-2 text-[14px] text-muted">
           {submitted.merged
             ? "We updated your existing enquiry with your latest preferences. Our sales team will follow up shortly."
             : "Thank you! Your enquiry has been recorded with your consent. Our team will reach out in English or Telugu."}
         </p>
-        <p className="mt-2 text-[12px] font-medium text-[#0F4C45]">
+        <p className="mt-2 text-[12px] font-medium text-burgundy">
           Reference ID: {submitted.leadId.slice(0, 10)}
         </p>
       </div>
@@ -115,13 +115,13 @@ export function EnquiryForm({
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
       {projectName && (
-        <div className="rounded-[8px] bg-[#DDE8E2]/60 px-3.5 py-2.5 text-[14px] font-medium text-[#0A302C]">
+        <div className="rounded-control bg-beige/60 px-3.5 py-2.5 text-[14px] font-medium text-ink">
           Enquiring about: <span className="font-bold">{projectName}</span>
         </div>
       )}
 
       {formError && (
-        <div role="alert" className="rounded-[8px] border border-[#F6C8C3] bg-[#FDECEA] px-3.5 py-2.5 text-[14px] text-[#B23A32]">
+        <div role="alert" className="rounded-control border border-danger-line bg-danger-soft px-3.5 py-2.5 text-[14px] text-danger">
           {formError}
         </div>
       )}
@@ -214,20 +214,20 @@ export function EnquiryForm({
       />
 
       <div className="space-y-1">
-        <label className="flex items-start gap-3 cursor-pointer text-[14px] leading-5 text-[#17211F]">
+        <label className="flex items-start gap-3 cursor-pointer text-[14px] leading-5 text-ink">
           <input
             type="checkbox"
             checked={consent}
             onChange={(e) => setConsent(e.target.checked)}
-            className="mt-0.5 h-5 w-5 rounded border-[#D5DDD9] accent-[#0F4C45] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8863B]"
+            className="mt-0.5 h-5 w-5 rounded border-line accent-burgundy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           />
           <span>
-            I consent to Hyderabad Properties contacting me by phone, WhatsApp, or email regarding
+            I consent to The Hyderabad Properties contacting me by phone, WhatsApp, or email regarding
             this enquiry. I can opt out at any time.
           </span>
         </label>
         {fieldErrors.consentGranted && (
-          <p role="alert" className="text-[13px] font-medium text-[#B23A32]">
+          <p role="alert" className="text-[13px] font-medium text-danger">
             {fieldErrors.consentGranted}
           </p>
         )}

@@ -18,11 +18,11 @@ export function WhatsAppPage() {
     <div className="space-y-6">
       <PageHeader title="Send a message" description="WhatsApp, SMS or email to one customer. Consent, opt-out and do-not-disturb are checked before anything is sent.">
         {can("templates.manage") && (
-          <Link to="/crm/templates" className="self-center text-[14px] font-bold text-[#0F4C45] hover:underline">
+          <Link to="/crm/templates" className="self-center text-[14px] font-bold text-burgundy hover:underline">
             Manage templates
           </Link>
         )}
-        <Link to="/crm/conversations" className="self-center text-[14px] font-bold text-[#0F4C45] hover:underline">
+        <Link to="/crm/conversations" className="self-center text-[14px] font-bold text-burgundy hover:underline">
           Open conversations
         </Link>
       </PageHeader>
@@ -44,7 +44,7 @@ export function WhatsAppPage() {
         >
           <Notice value={notice} />
           <LeadPicker value={lead} onPick={setLead} />
-          {lead?.optedOut && <p className="text-[14px] font-medium text-[#B23A32]">This customer opted out and cannot be messaged.</p>}
+          {lead?.optedOut && <p className="text-[14px] font-medium text-danger">This customer opted out and cannot be messaged.</p>}
           <MessageFields />
           <Button type="submit" loading={pending} disabled={!lead || lead.optedOut} rightIcon={<Send className="h-4 w-4" />}>
             Send

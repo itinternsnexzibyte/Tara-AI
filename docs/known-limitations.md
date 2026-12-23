@@ -25,7 +25,7 @@ None of these connections has been tested against the real provider, because no 
 4. New chat messages appear within a few seconds by checking for them, not by a live socket.
 5. Lead sources are a fixed list.
 6. Automation runs inside the API every 5 minutes. On a free Render plan the server sleeps when idle, and automation waits until it wakes.
-7. The website beyond the landing page asks visitors to sign in. Campaign pages and visit passes do not.
+7. "List your property" opens WhatsApp. There is no submission form yet.
 
 ## Before launch
 Have a lawyer review consent wording, call recording, DND and calling hours (09:30–19:30 IST), and data retention. Practise one database restore.

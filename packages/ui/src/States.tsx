@@ -7,7 +7,7 @@ export function Skeleton({ className }: { className?: string }) {
   return (
     <div
       aria-hidden="true"
-      className={cn("animate-pulse rounded-[8px] bg-[#DDE8E2]/70", className)}
+      className={cn("animate-pulse rounded-control bg-beige/70", className)}
     />
   );
 }
@@ -24,12 +24,12 @@ export function EmptyState({
   onAction?: () => void;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-[14px] border border-dashed border-[#D5DDD9] bg-[#F6F7F4]/60 px-6 py-12 text-center">
-      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#DDE8E2] text-[#0F4C45]">
+    <div className="flex flex-col items-center justify-center rounded-card border border-dashed border-line bg-ivory/60 px-6 py-12 text-center">
+      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-beige text-burgundy">
         <Inbox className="h-6 w-6" aria-hidden="true" />
       </div>
-      <h3 className="mt-4 text-[18px] font-bold text-[#0A302C]">{title}</h3>
-      <p className="mt-1.5 max-w-md text-[14px] text-[#52635F]">{description}</p>
+      <h3 className="mt-4 text-[18px] font-bold text-ink">{title}</h3>
+      <p className="mt-1.5 max-w-md text-[14px] text-muted">{description}</p>
       {actionLabel && onAction && (
         <Button className="mt-5" variant="secondary" onClick={onAction}>
           {actionLabel}
@@ -51,13 +51,13 @@ export function ErrorState({
   return (
     <div
       role="alert"
-      className="flex flex-col items-center justify-center rounded-[14px] border border-[#F6C8C3] bg-[#FDECEA]/60 px-6 py-10 text-center"
+      className="flex flex-col items-center justify-center rounded-card border border-danger-line bg-danger-soft/60 px-6 py-10 text-center"
     >
-      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#FDECEA] text-[#B23A32]">
+      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-danger-soft text-danger">
         <AlertCircle className="h-6 w-6" aria-hidden="true" />
       </div>
-      <h3 className="mt-4 text-[18px] font-bold text-[#0A302C]">{title}</h3>
-      <p className="mt-1.5 max-w-md text-[14px] text-[#52635F]">{message}</p>
+      <h3 className="mt-4 text-[18px] font-bold text-ink">{title}</h3>
+      <p className="mt-1.5 max-w-md text-[14px] text-muted">{message}</p>
       {onRetry && (
         <Button className="mt-5" variant="secondary" onClick={onRetry}>
           Try again
@@ -75,7 +75,7 @@ export function Table({
   children: React.ReactNode;
 }) {
   return (
-    <div className="w-full overflow-x-auto rounded-[14px] border border-[#D5DDD9] bg-white">
+    <div className="w-full overflow-x-auto rounded-card border border-line bg-white">
       <table className={cn("w-full border-collapse text-left text-[14px]", className)}>
         {children}
       </table>

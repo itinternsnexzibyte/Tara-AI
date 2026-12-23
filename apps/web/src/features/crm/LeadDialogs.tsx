@@ -177,12 +177,12 @@ export function MessageFields({ channel, withoutChannel }: { channel?: string; w
         ))}
       </Select>
       {chosen ? (
-        <p className="whitespace-pre-wrap rounded-[8px] bg-[#F6F7F4] p-3 text-[14px]">{chosen.body}</p>
+        <p className="whitespace-pre-wrap rounded-control bg-ivory p-3 text-[14px]">{chosen.body}</p>
       ) : (
         <>
           <Textarea label="Message" name="message" required maxLength={2000} />
           {current === "WHATSAPP" && (
-            <p className="text-[13px] text-[#52635F]">WhatsApp only delivers a typed message within 24 hours of the customer&apos;s last one. Use a template to start a conversation.</p>
+            <p className="text-[13px] text-muted">WhatsApp only delivers a typed message within 24 hours of the customer&apos;s last one. Use a template to start a conversation.</p>
           )}
         </>
       )}

@@ -48,14 +48,14 @@ export function LandingPagesConsolePage() {
               {items.map((p) => (
                 <tr key={p.id}>
                   <td>
-                    <a href={`/lp/${p.slug}`} target="_blank" rel="noreferrer" className="font-bold text-[#0F4C45] hover:underline">
+                    <a href={`/lp/${p.slug}`} target="_blank" rel="noreferrer" className="font-bold text-burgundy hover:underline">
                       {p.title}
                     </a>
-                    <p className="text-[12px] text-[#52635F]">/lp/{p.slug}</p>
+                    <p className="text-[12px] text-muted">/lp/{p.slug}</p>
                   </td>
                   <td>
                     {p.projectName ?? "—"}
-                    {p.campaignName && <p className="text-[12px] text-[#52635F]">{p.campaignName}</p>}
+                    {p.campaignName && <p className="text-[12px] text-muted">{p.campaignName}</p>}
                   </td>
                   <td>{p.viewsCount}</td>
                   <td>{p.enquiriesCount}</td>

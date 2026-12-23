@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Building2, Clock, Mail, MapPin, Phone } from "lucide-react";
+import { BUSINESS } from "@tara/shared";
 import { Badge, Button, Card, Input, Select, TARA_TOKENS } from "@tara/ui";
 import { EnquiryForm } from "../../components/EnquiryForm.js";
 import { SeoHead } from "../../components/SeoHead.js";
@@ -8,16 +9,16 @@ export function AboutPage() {
   return (
     <div className="mx-auto max-w-[1000px] px-4 py-12 sm:px-6 lg:px-8 space-y-8">
       <SeoHead
-        title="About Hyderabad Properties"
-        description="Learn how Hyderabad Properties pairs admin-verified project documentation and live inventory with TARA AI."
+        title="About The Hyderabad Properties"
+        description="Learn how The Hyderabad Properties pairs admin-verified project documentation and live inventory with TARA AI."
       />
       <div>
-        <Badge tone="teal">About Hyderabad Properties</Badge>
-        <h1 className="mt-3 font-display text-[32px] leading-[40px] sm:text-[40px] sm:leading-[48px] font-semibold text-[#101014]">
+        <Badge tone="teal">About The Hyderabad Properties</Badge>
+        <h1 className="mt-3 font-display text-[32px] leading-[40px] sm:text-[40px] sm:leading-[48px] font-semibold text-ink">
           Calm, transparent home buying around Hyderabad.
         </h1>
-        <p className="mt-4 text-[16px] leading-[26px] text-[#3D3D47]">
-          Hyderabad Properties pairs admin-verified project records with TARA AI —
+        <p className="mt-4 text-[16px] leading-[26px] text-muted">
+          The Hyderabad Properties pairs admin-verified project records with TARA AI —
           our bilingual English and Telugu AI assistant — so buyers receive accurate inventory,
           source-dated approvals, and punctual weekend walkthroughs without pressure or guesswork.
         </p>
@@ -25,25 +26,25 @@ export function AboutPage() {
 
       <div className="grid gap-6 sm:grid-cols-3">
         <Card>
-          <Building2 className="h-6 w-6 text-[#0F4C45]" />
-          <h2 className="mt-4 text-[18px] font-bold text-[#0A302C]">Curated Corridors</h2>
-          <p className="mt-2 text-[14px] leading-6 text-[#52635F]">
+          <Building2 className="h-6 w-6 text-burgundy" />
+          <h2 className="mt-4 text-[18px] font-bold text-ink">Curated Corridors</h2>
+          <p className="mt-2 text-[14px] leading-6 text-muted">
             Narapally, Ghatkesar, Kompally, Uppal, Shamshabad, and Miyapur — chosen for
             infrastructure growth and clear titles.
           </p>
         </Card>
         <Card>
-          <Clock className="h-6 w-6 text-[#0F4C45]" />
-          <h2 className="mt-4 text-[18px] font-bold text-[#0A302C]">Live Inventory Truth</h2>
-          <p className="mt-2 text-[14px] leading-6 text-[#52635F]">
+          <Clock className="h-6 w-6 text-burgundy" />
+          <h2 className="mt-4 text-[18px] font-bold text-ink">Live Inventory Truth</h2>
+          <p className="mt-2 text-[14px] leading-6 text-muted">
             Every price in lakh and crore and every unit status is read directly from our live CRM
             database.
           </p>
         </Card>
         <Card>
-          <MapPin className="h-6 w-6 text-[#0F4C45]" />
-          <h2 className="mt-4 text-[18px] font-bold text-[#0A302C]">Guided Site Visits</h2>
-          <p className="mt-2 text-[14px] leading-6 text-[#52635F]">
+          <MapPin className="h-6 w-6 text-burgundy" />
+          <h2 className="mt-4 text-[18px] font-bold text-ink">Guided Site Visits</h2>
+          <p className="mt-2 text-[14px] leading-6 text-muted">
             Dedicated local field executives walk you through the property, documents, and
             neighbourhood in English or Telugu.
           </p>
@@ -58,34 +59,32 @@ export function ContactPage() {
     <div className="mx-auto max-w-[1140px] px-4 py-12 sm:px-6 lg:px-8">
       <SeoHead
         title="Contact & Site Visit Enquiry"
-        description="Book a guided site visit or submit a consent-recorded property enquiry with Hyderabad Properties."
+        description="Book a guided site visit or submit a consent-recorded property enquiry with The Hyderabad Properties."
       />
       <div className="grid gap-8 lg:grid-cols-12">
         <div className="lg:col-span-5 space-y-5">
-          <h1 className="font-display text-[32px] leading-[40px] font-semibold text-[#0A302C]">
+          <h1 className="font-display text-[32px] leading-[40px] font-semibold text-ink">
             Book a site visit or ask a question
           </h1>
-          <p className="text-[15px] leading-6 text-[#52635F]">
+          <p className="text-[15px] leading-6 text-muted">
             Share your preferred area, budget, and timing. Your enquiry is routed straight to our
             CRM with recorded consent.
           </p>
           <Card className="space-y-4">
             <div className="flex items-start gap-3">
-              <MapPin className="mt-0.5 h-5 w-5 text-[#0F4C45]" />
+              <MapPin className="mt-0.5 h-5 w-5 text-burgundy" />
               <div>
-                <p className="text-[14px] font-bold text-[#0A302C]">Hyderabad Experience Centre</p>
-                <p className="text-[14px] text-[#52635F]">
-                  Plot 14, Warangal Highway Corridor, Narapally, Hyderabad 500088
-                </p>
+                <p className="text-[14px] font-bold text-ink">{BUSINESS.name}</p>
+                <p className="text-[14px] text-muted">{BUSINESS.addressLines.join(", ")}</p>
               </div>
             </div>
             <div className="flex items-center gap-3">
-              <Phone className="h-5 w-5 text-[#0F4C45]" />
-              <span className="text-[14px] font-medium text-[#17211F]">+91 40 4890 1200</span>
+              <Phone className="h-5 w-5 text-burgundy" />
+              <a href={`tel:${BUSINESS.phoneE164}`} className="text-[14px] font-medium text-ink hover:underline">{BUSINESS.phoneDisplay}</a>
             </div>
             <div className="flex items-center gap-3">
-              <Mail className="h-5 w-5 text-[#0F4C45]" />
-              <span className="text-[14px] font-medium text-[#17211F]">hello@tarahomes.in</span>
+              <Mail className="h-5 w-5 text-burgundy" />
+              <a href={`mailto:${BUSINESS.email}`} className="text-[14px] font-medium text-ink break-all hover:underline">{BUSINESS.email}</a>
             </div>
           </Card>
         </div>
@@ -115,27 +114,27 @@ export function DesignSystemPage() {
     <div className="mx-auto max-w-[1140px] px-4 py-12 sm:px-6 lg:px-8 space-y-10">
       <div>
         <Badge tone="teal">Phase 2 • packages/ui</Badge>
-        <h1 className="mt-3 font-display text-[32px] leading-[40px] font-semibold text-[#0A302C]">
-          Tara AI Design System Gallery
+        <h1 className="mt-3 font-display text-[32px] leading-[40px] font-semibold text-ink">
+          Design system
         </h1>
-        <p className="mt-2 text-[15px] text-[#52635F]">
-          Calm, trustworthy visual language — deep teal actions, restrained brass emphasis, cool
-          off-white paper, self-hosted Lora / DM Sans / Noto Sans Telugu, and WCAG 2.2 AA contrast.
+        <p className="mt-2 text-[15px] text-muted">
+          Burgundy actions, champagne gold accents and warm ivory paper, set in Cormorant Garamond, Manrope and
+          Noto Sans Telugu, with WCAG 2.2 AA contrast.
         </p>
       </div>
 
       {/* Color tokens */}
       <Card>
-        <h2 className="text-[20px] font-bold text-[#0A302C]">Color Tokens</h2>
+        <h2 className="text-[20px] font-bold text-ink">Color Tokens</h2>
         <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
           {Object.entries(TARA_TOKENS.colors).map(([name, hex]) => (
-            <div key={name} className="rounded-[10px] border border-[#D5DDD9] p-3">
+            <div key={name} className="rounded-card border border-line p-3">
               <div
-                className="h-14 w-full rounded-[8px] border border-black/10"
+                className="h-14 w-full rounded-control border border-black/10"
                 style={{ backgroundColor: hex }}
               />
-              <p className="mt-2 text-[14px] font-bold text-[#0A302C]">{name}</p>
-              <p className="text-[12px] font-mono text-[#52635F]">{hex}</p>
+              <p className="mt-2 text-[14px] font-bold text-ink">{name}</p>
+              <p className="text-[12px] font-mono text-muted">{hex}</p>
             </div>
           ))}
         </div>
@@ -143,22 +142,22 @@ export function DesignSystemPage() {
 
       {/* Typography */}
       <Card className="space-y-4">
-        <h2 className="text-[20px] font-bold text-[#0A302C]">Typography</h2>
-        <div className="space-y-3 border-t border-[#D5DDD9] pt-4">
-          <p className="font-display text-[40px] leading-[48px] font-semibold text-[#0A302C]">
-            Display — Lora 600 (48/56 desktop, 32/40 mobile)
+        <h2 className="text-[20px] font-bold text-ink">Typography</h2>
+        <div className="space-y-3 border-t border-line pt-4">
+          <p className="font-display text-[40px] leading-[48px] font-semibold text-ink">
+            Display — Cormorant Garamond
           </p>
-          <p className="font-display text-[30px] leading-[38px] font-semibold text-[#0A302C]">
-            Page Title — Lora 600 (30/38)
+          <p className="font-display text-[30px] leading-[38px] font-semibold text-ink">
+            Page title — Cormorant Garamond
           </p>
-          <p className="text-[20px] leading-[28px] font-bold text-[#0A302C]">
-            Section Title — DM Sans 700 (20/28)
+          <p className="text-[20px] leading-[28px] font-bold text-ink">
+            Section title — Manrope
           </p>
-          <p className="text-[16px] leading-[26px] text-[#17211F]">
-            Body — DM Sans 400 (16/26). Plots and apartments around Hyderabad with admin-verified
+          <p className="text-[16px] leading-[26px] text-ink">
+            Body — Manrope. Plots and apartments around Hyderabad with admin-verified
             documentation and live inventory timestamps.
           </p>
-          <p className="font-telugu text-[16px] leading-[28px] text-[#0F4C45]">
+          <p className="font-telugu text-[16px] leading-[28px] text-burgundy">
             Telugu — Noto Sans Telugu (16/28): హైదరాబాద్ పరిసరాల్లో మీ కలల ఇల్లు మరియు ఓపెన్ ప్లాట్లు.
           </p>
         </div>
@@ -167,9 +166,9 @@ export function DesignSystemPage() {
       {/* Buttons */}
       <Card className="space-y-6">
         <div>
-          <h2 className="text-[20px] font-bold text-[#0A302C]">Buttons & States</h2>
-          <p className="mt-1 text-[14px] text-[#52635F]">
-            Tab through buttons to verify the #B8863B brass keyboard focus ring. Click &ldquo;Test
+          <h2 className="text-[20px] font-bold text-ink">Buttons & States</h2>
+          <p className="mt-1 text-[14px] text-muted">
+            Tab through buttons to verify the keyboard focus ring. Click &ldquo;Test
             loading&rdquo; to verify spinner and double-click lock.
           </p>
         </div>
@@ -188,7 +187,7 @@ export function DesignSystemPage() {
           </Button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 border-t border-[#D5DDD9] pt-4">
+        <div className="flex flex-wrap items-center gap-3 border-t border-line pt-4">
           <Button size="sm">Small (36px)</Button>
           <Button size="md">Default (44px)</Button>
           <Button size="lg">Large (52px)</Button>
@@ -197,7 +196,7 @@ export function DesignSystemPage() {
 
       {/* Form controls */}
       <Card className="space-y-4">
-        <h2 className="text-[20px] font-bold text-[#0A302C]">Form Controls</h2>
+        <h2 className="text-[20px] font-bold text-ink">Form Controls</h2>
         <div className="grid gap-4 sm:grid-cols-3">
           <Input label="Location" placeholder="Narapally" hint="Hyderabad growth corridor" />
           <Input label="Mobile number" defaultValue="98480" error="Enter a valid 10-digit number" />

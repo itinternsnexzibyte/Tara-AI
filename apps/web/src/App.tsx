@@ -13,6 +13,7 @@ import {
 import { MainLoginPage, SignupPage } from "./features/public/AuthPages.js";
 import { CampaignLandingPage, FamilySharePage } from "./features/public/ExtensionPages.js";
 import { VisitPassPage } from "./features/public/VisitPassPage.js";
+import { NotFoundPage } from "./features/public/NotFoundPage.js";
 import { HomePage } from "./features/public/HomePage.js";
 import { LandingPage } from "./features/public/LandingPage.js";
 import { captureAttribution } from "./lib/attribution.js";
@@ -80,18 +81,9 @@ const CRM_PAGES: Array<[path: string, any: Permission[], Page: React.ComponentTy
   ["privacy", ["privacy.manage"], PrivacyPage],
 ];
 
-function WebsiteAuthGuard({ children }: { children: React.ReactElement }) {
-  const { user, loading } = useAuth();
-  const location = useLocation();
-  if (loading) {
-    return (
-      <div className="mx-auto max-w-[1280px] p-8">
-        <Skeleton className="h-72 w-full" />
-      </div>
-    );
-  }
-  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
-  return children;
+/** Old bookmarks and ad links to /home keep their campaign tags. */
+function HomeRedirect() {
+  return <Navigate to={{ pathname: "/", search: useLocation().search }} replace />;
 }
 
 captureAttribution();
@@ -113,67 +105,26 @@ export function App() {
   return (
     <Suspense fallback={<div className="p-8"><Skeleton className="h-64 w-full" /></div>}>
     <Routes>
-      {/* Main Landing Page -> Signup / Login -> Website */}
-      <Route path="/" element={<LandingPage />} />
+      <Route path="/tara-ai" element={<LandingPage />} />
       <Route path="/signup" element={<SignupPage />} />
       <Route path="/login" element={<MainLoginPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
 
-      {/* Gated Real Estate Website (requires account / login) */}
+      {/* The property website is open to everyone */}
       <Route element={<PublicLayout />}>
-        <Route
-          path="/home"
-          element={
-            <WebsiteAuthGuard>
-              <HomePage />
-            </WebsiteAuthGuard>
-          }
-        />
-        <Route
-          path="/projects"
-          element={
-            <WebsiteAuthGuard>
-              <ProjectsPage />
-            </WebsiteAuthGuard>
-          }
-        />
-        <Route
-          path="/projects/:slug"
-          element={
-            <WebsiteAuthGuard>
-              <ProjectDetailPage />
-            </WebsiteAuthGuard>
-          }
-        />
-        <Route
-          path="/about"
-          element={
-            <WebsiteAuthGuard>
-              <AboutPage />
-            </WebsiteAuthGuard>
-          }
-        />
-        <Route
-          path="/contact"
-          element={
-            <WebsiteAuthGuard>
-              <ContactPage />
-            </WebsiteAuthGuard>
-          }
-        />
-        <Route
-          path="/design-system"
-          element={
-            <WebsiteAuthGuard>
-              <DesignSystemPage />
-            </WebsiteAuthGuard>
-          }
-        />
+        <Route path="/" element={<HomePage />} />
+        <Route path="/home" element={<HomeRedirect />} />
+        <Route path="/projects" element={<ProjectsPage />} />
+        <Route path="/projects/:slug" element={<ProjectDetailPage />} />
+        <Route path="/about" element={<AboutPage />} />
+        <Route path="/contact" element={<ContactPage />} />
+        <Route path="/design-system" element={<DesignSystemPage />} />
         {/* Shareable external links */}
         <Route path="/lp/:slug" element={<CampaignLandingPage />} />
         <Route path="/share/:token" element={<FamilySharePage />} />
         <Route path="/visit-pass/:visitId" element={<VisitPassPage />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Route>
 
       {/* CRM Auth & Role-Based Dashboards */}
@@ -193,7 +144,6 @@ export function App() {
         <Route path="account" element={<AccountPage />} />
       </Route>
 
-      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
     </Suspense>
   );

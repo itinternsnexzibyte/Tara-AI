@@ -194,7 +194,7 @@ export function ProjectDetailPage() {
       />
       <Link
         to="/projects"
-        className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[#0F4C45] hover:text-[#0A302C] mb-6"
+        className="inline-flex items-center gap-1.5 text-[14px] font-medium text-burgundy hover:text-ink mb-6"
       >
         <ArrowLeft className="h-4 w-4" /> Back to all projects
       </Link>
@@ -202,7 +202,7 @@ export function ProjectDetailPage() {
       {/* Main split matching page 4 bottom mockup */}
       <div className="grid gap-8 lg:grid-cols-12 items-start">
         <div className="min-w-0 lg:col-span-8 space-y-6">
-          <div className="overflow-hidden rounded-[14px] border border-[#D5DDD9] aspect-[16/10]">
+          <div className="overflow-hidden rounded-card border border-line aspect-[16/10]">
             <ProjectPicture name={project.name} image={project.images[photo]} theme={project.heroTheme} />
           </div>
 
@@ -215,7 +215,7 @@ export function ProjectDetailPage() {
                   aria-label={`Show photo ${i + 1}`}
                   aria-pressed={i === photo}
                   onClick={() => setPhoto(i)}
-                  className={`h-16 w-24 shrink-0 overflow-hidden rounded-[8px] border-2 ${i === photo ? "border-[#4169E1]" : "border-transparent"}`}
+                  className={`h-16 w-24 shrink-0 overflow-hidden rounded-control border-2 ${i === photo ? "border-burgundy" : "border-transparent"}`}
                 >
                   <img src={mediaUrl(url)} alt="" loading="lazy" className="h-full w-full object-cover" />
                 </button>
@@ -228,20 +228,20 @@ export function ProjectDetailPage() {
               <Badge tone="teal">{project.status}</Badge>
               <Badge tone="brass">{project.propertyType}</Badge>
             </div>
-            <h1 className="mt-3 font-display text-[32px] leading-[40px] font-semibold text-[#0A302C]">
+            <h1 className="mt-3 font-display text-[32px] leading-[40px] font-semibold text-ink">
               {project.name}
             </h1>
-            <p className="mt-1.5 flex items-center gap-1.5 text-[15px] text-[#52635F]">
-              <MapPin className="h-4 w-4 text-[#0F4C45]" />
+            <p className="mt-1.5 flex items-center gap-1.5 text-[15px] text-muted">
+              <MapPin className="h-4 w-4 text-burgundy" />
               {[project.location.name, project.configurations].filter(Boolean).join(" | ")} |{" "}
               {project.minAreaSqft.toLocaleString("en-IN")} to{" "}
               {project.maxAreaSqft.toLocaleString("en-IN")} sq ft
             </p>
-            <p className="mt-4 font-display text-[26px] font-semibold text-[#0A302C]">
+            <p className="mt-4 font-display text-[26px] font-semibold text-ink">
               From {formatPriceInr(project.minPricePaise)}
             </p>
             {project.approvals && (
-              <p className="mt-2 flex items-center gap-2 text-[14px] font-medium text-[#0F4C45]">
+              <p className="mt-2 flex items-center gap-2 text-[14px] font-medium text-burgundy">
                 <ShieldCheck className="h-4 w-4 shrink-0" />
                 {project.approvals}
               </p>
@@ -256,7 +256,7 @@ export function ProjectDetailPage() {
                   href={mediaUrl(project.brochureUrl)}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex h-[52px] items-center gap-2 rounded-[8px] border border-[#D0D1DB] bg-white px-6 text-[16px] font-bold hover:bg-[#E6E6E6]"
+                  className="inline-flex h-[52px] items-center gap-2 rounded-control border border-line bg-white px-6 text-[16px] font-bold hover:bg-beige"
                 >
                   <Download className="h-4 w-4" /> Download brochure
                 </a>
@@ -275,33 +275,33 @@ export function ProjectDetailPage() {
               </Button>
             </div>
             {shareUrl && (
-              <div className="mt-3 rounded-[10px] border border-[#4169E1]/30 bg-[#EEF2FF] px-4 py-2.5 text-[13px] text-[#101014]">
+              <div className="mt-3 rounded-card border border-burgundy/30 bg-rose px-4 py-2.5 text-[13px] text-ink">
                 PII-free family share link:{" "}
-                <a href={shareUrl} className="font-bold text-[#4169E1] hover:underline break-all">
+                <a href={shareUrl} className="font-bold text-burgundy hover:underline break-all">
                   {shareUrl}
                 </a>
               </div>
             )}
             {holdNotice && (
-              <div className="mt-3 rounded-[10px] border border-[#D0D1DB] bg-[#F4F5F7] px-4 py-2.5 text-[13px] text-[#101014]">
+              <div className="mt-3 rounded-card border border-line bg-ivory px-4 py-2.5 text-[13px] text-ink">
                 {holdNotice}
               </div>
             )}
           </div>
 
           <Card>
-            <h2 className="text-[20px] font-bold text-[#0A302C]">Overview</h2>
-            <p className="mt-2 text-[15px] leading-7 text-[#52635F]">{project.description}</p>
-            <p className="mt-3 text-[14px] text-[#52635F]">
-              <strong className="text-[#17211F]">Address:</strong> {project.address}
+            <h2 className="text-[20px] font-bold text-ink">Overview</h2>
+            <p className="mt-2 text-[15px] leading-7 text-muted">{project.description}</p>
+            <p className="mt-3 text-[14px] text-muted">
+              <strong className="text-ink">Address:</strong> {project.address}
               {project.mapUrl && /^https?:/i.test(project.mapUrl) && (
-                <a href={project.mapUrl} target="_blank" rel="noreferrer" className="ml-2 font-bold text-[#0F4C45] hover:underline">
+                <a href={project.mapUrl} target="_blank" rel="noreferrer" className="ml-2 font-bold text-burgundy hover:underline">
                   Open map
                 </a>
               )}
             </p>
             {(project.developer || project.totalAreaText) && (
-              <p className="mt-1 text-[14px] text-[#52635F]">
+              <p className="mt-1 text-[14px] text-muted">
                 {[project.developer && `Developer: ${project.developer}`, project.totalAreaText && `Project area: ${project.totalAreaText}`].filter(Boolean).join(" • ")}
               </p>
             )}
@@ -309,11 +309,11 @@ export function ProjectDetailPage() {
             <div className="mt-6 grid gap-6 sm:grid-cols-2">
               {project.highlights.length > 0 && (
                 <div>
-                  <h3 className="text-[15px] font-bold text-[#0A302C]">Key highlights</h3>
-                  <ul className="mt-2.5 space-y-2 text-[14px] text-[#17211F]">
+                  <h3 className="text-[15px] font-bold text-ink">Key highlights</h3>
+                  <ul className="mt-2.5 space-y-2 text-[14px] text-ink">
                     {project.highlights.map((h) => (
                       <li key={h} className="flex items-start gap-2">
-                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#0F4C45]" />
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-burgundy" />
                         <span>{h}</span>
                       </li>
                     ))}
@@ -322,7 +322,7 @@ export function ProjectDetailPage() {
               )}
               {project.amenities.length > 0 && (
                 <div>
-                  <h3 className="text-[15px] font-bold text-[#0A302C]">Amenities</h3>
+                  <h3 className="text-[15px] font-bold text-ink">Amenities</h3>
                   <div className="mt-2.5 flex flex-wrap gap-2">
                     {project.amenities.map((a) => (
                       <Badge key={a} tone="neutral">
@@ -337,11 +337,11 @@ export function ProjectDetailPage() {
 
           {project.connectivity.length > 0 && (
             <Card>
-              <h2 className="text-[20px] font-bold text-[#0A302C]">Nearby and connectivity</h2>
+              <h2 className="text-[20px] font-bold text-ink">Nearby and connectivity</h2>
               <ul className="mt-3 grid gap-2 text-[14px] sm:grid-cols-2">
                 {project.connectivity.map((c) => (
                   <li key={c} className="flex items-start gap-2">
-                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#0F4C45]" /> {c}
+                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-burgundy" /> {c}
                   </li>
                 ))}
               </ul>
@@ -350,10 +350,10 @@ export function ProjectDetailPage() {
 
           {project.floorPlans.length > 0 && (
             <Card>
-              <h2 className="text-[20px] font-bold text-[#0A302C]">Floor plans</h2>
+              <h2 className="text-[20px] font-bold text-ink">Floor plans</h2>
               <div className="mt-3 flex flex-wrap gap-3">
                 {project.floorPlans.map((url, i) => (
-                  <a key={url} href={mediaUrl(url)} target="_blank" rel="noreferrer" className="block rounded-[10px] border border-[#D5DDD9] p-2 text-[14px] font-medium text-[#0F4C45] hover:underline">
+                  <a key={url} href={mediaUrl(url)} target="_blank" rel="noreferrer" className="block rounded-card border border-line p-2 text-[14px] font-medium text-burgundy hover:underline">
                     {!url.endsWith(".pdf") && <img src={mediaUrl(url)} alt="" loading="lazy" className="mb-1 h-28 w-40 object-contain" />}
                     Floor plan {i + 1}
                   </a>
@@ -369,7 +369,7 @@ export function ProjectDetailPage() {
           {/* Live Interactive Unit / Plot Map */}
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-[20px] font-bold text-[#0A302C]">Live Unit Map</h2>
+              <h2 className="text-[20px] font-bold text-ink">Live Unit Map</h2>
               <div className="flex flex-wrap gap-2 text-[11px] font-semibold">
                 <Badge tone="teal">Available</Badge>
                 <Badge tone="warm">Reserved / Hold</Badge>
@@ -382,17 +382,17 @@ export function ProjectDetailPage() {
                   key={`map-${u.id}`}
                   type="button"
                   onClick={() => (u.status === "AVAILABLE" ? setHoldUnit(u) : toggleCompare(u.id))}
-                  className={`rounded-[10px] border p-2.5 text-left transition-colors ${
+                  className={`rounded-card border p-2.5 text-left transition-colors ${
                     u.status === "AVAILABLE"
-                      ? "border-[#0F4C45]/30 bg-[#E6F4F1] hover:border-[#4169E1]"
+                      ? "border-burgundy/30 bg-rose hover:border-burgundy"
                       : u.status === "RESERVED"
-                        ? "border-[#D9A441]/50 bg-[#FFF8E6]"
-                        : "border-[#D0D1DB] bg-[#F4F5F7] opacity-70"
+                        ? "border-gold/50 bg-ivory"
+                        : "border-line bg-ivory opacity-70"
                   }`}
                 >
-                  <p className="text-[13px] font-bold text-[#101014]">{u.number}</p>
-                  <p className="text-[11px] text-[#3D3D47]">{u.config}</p>
-                  <p className="text-[11px] font-semibold text-[#0F4C45]">{formatPriceInr(u.pricePaise, true)}</p>
+                  <p className="text-[13px] font-bold text-ink">{u.number}</p>
+                  <p className="text-[11px] text-muted">{u.config}</p>
+                  <p className="text-[11px] font-semibold text-burgundy">{formatPriceInr(u.pricePaise, true)}</p>
                 </button>
               ))}
             </div>
@@ -400,9 +400,9 @@ export function ProjectDetailPage() {
 
           {/* Compare up to 3 Homes + EMI Estimate */}
           {compareIds.length > 0 && (
-            <Card className="space-y-3 border-[#4169E1]/40">
+            <Card className="space-y-3 border-burgundy/40">
               <div className="flex items-center justify-between">
-                <h2 className="text-[16px] font-bold text-[#101014]">
+                <h2 className="text-[16px] font-bold text-ink">
                   Compare ({compareIds.length}/3 units) — EMI is an estimate
                 </h2>
                 <Button variant="text" size="sm" onClick={() => setCompareIds([])}>
@@ -416,11 +416,11 @@ export function ProjectDetailPage() {
                     const principalInr = Math.round((u.pricePaise / 100) * 0.8);
                     const emi = calculateEmiInr(principalInr, 8.75, 20);
                     return (
-                      <div key={`cmp-${u.id}`} className="rounded-[10px] border border-[#D0D1DB] bg-[#F4F5F7] p-3 text-[13px]">
-                        <p className="font-bold text-[#101014]">Unit {u.number}</p>
-                        <p className="text-[#3D3D47]">{u.config} • {u.areaSqft} sq ft</p>
-                        <p className="mt-1 font-bold text-[#101014]">{formatPriceInr(u.pricePaise)}</p>
-                        <p className="text-[11px] text-[#52635F]">
+                      <div key={`cmp-${u.id}`} className="rounded-card border border-line bg-ivory p-3 text-[13px]">
+                        <p className="font-bold text-ink">Unit {u.number}</p>
+                        <p className="text-muted">{u.config} • {u.areaSqft} sq ft</p>
+                        <p className="mt-1 font-bold text-ink">{formatPriceInr(u.pricePaise)}</p>
+                        <p className="text-[11px] text-muted">
                           Est. EMI (80% loan, 8.75%, 20y): ₹{emi.toLocaleString("en-IN")}/mo*
                         </p>
                       </div>
@@ -432,12 +432,12 @@ export function ProjectDetailPage() {
 
           {/* Live Unit Inventory */}
           <div className="min-w-0">
-            <h2 className="mb-3 text-[20px] font-bold text-[#0A302C]">
+            <h2 className="mb-3 text-[20px] font-bold text-ink">
               Live unit availability
             </h2>
-            <div className="overflow-x-auto rounded-[12px]">
+            <div className="overflow-x-auto rounded-card">
             <Table>
-              <thead className="bg-[#F6F7F4] text-[13px] font-semibold text-[#52635F]">
+              <thead className="bg-ivory text-[13px] font-semibold text-muted">
                 <tr>
                   <th className="px-4 py-3">Unit</th>
                   <th className="px-4 py-3">Configuration</th>
@@ -448,14 +448,14 @@ export function ProjectDetailPage() {
                   <th className="px-4 py-3">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#D5DDD9]">
+              <tbody className="divide-y divide-line">
                 {project.units.map((u) => (
                   <tr key={u.id}>
-                    <td className="px-4 py-3 font-bold text-[#0A302C]">{u.number}</td>
+                    <td className="px-4 py-3 font-bold text-ink">{u.number}</td>
                     <td className="px-4 py-3">{u.config}</td>
                     <td className="px-4 py-3">{u.areaSqft.toLocaleString("en-IN")} sq ft</td>
-                    <td className="px-4 py-3 text-[#52635F]">{u.facing || "—"}</td>
-                    <td className="px-4 py-3 font-semibold text-[#0A302C]">
+                    <td className="px-4 py-3 text-muted">{u.facing || "—"}</td>
+                    <td className="px-4 py-3 font-semibold text-ink">
                       {formatPriceInr(u.pricePaise)}
                     </td>
                     <td className="px-4 py-3">
@@ -499,10 +499,10 @@ export function ProjectDetailPage() {
         <div className="min-w-0 lg:col-span-4 lg:sticky lg:top-[92px]">
           <Card className="space-y-4">
             <div>
-              <h2 className="font-display text-[22px] font-semibold text-[#101014]">
+              <h2 className="font-display text-[22px] font-semibold text-ink">
                 Interested in {project.name}?
               </h2>
-              <p className="mt-1 text-[13px] text-[#3D3D47]">
+              <p className="mt-1 text-[13px] text-muted">
                 Book a guided walkthrough or request verified floor plans and live unit pricing.
               </p>
             </div>
@@ -549,7 +549,7 @@ export function ProjectDetailPage() {
             onChange={(e) => setHoldPhone(e.target.value)}
             placeholder="9876543210"
           />
-          <p className="text-[13px] text-[#52635F]">By sending this request you agree that we may call or message you about this unit.</p>
+          <p className="text-[13px] text-muted">By sending this request you agree that we may call or message you about this unit.</p>
           <div className="flex justify-end gap-2">
             <Button variant="secondary" type="button" onClick={() => setHoldUnit(null)}>
               Cancel

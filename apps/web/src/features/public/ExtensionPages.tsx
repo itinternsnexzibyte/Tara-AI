@@ -65,15 +65,15 @@ export function CampaignLandingPage() {
       <SeoHead title={page.title} description={page.subtitle || `${project.name} in ${project.location.name}`} />
       <div className="grid gap-8 lg:grid-cols-12 items-start">
         <div className="lg:col-span-7 space-y-5">
-          <h1 className="font-display text-[32px] leading-[40px] font-semibold text-[#101014]">{page.title}</h1>
-          {page.subtitle && <p className="text-[16px] text-[#3D3D47]">{page.subtitle}</p>}
-          <div className="overflow-hidden rounded-[14px] border border-[#D0D1DB] aspect-[16/10]">
+          <h1 className="font-display text-[32px] leading-[40px] font-semibold text-ink">{page.title}</h1>
+          {page.subtitle && <p className="text-[16px] text-muted">{page.subtitle}</p>}
+          <div className="overflow-hidden rounded-card border border-line aspect-[16/10]">
             <ProjectPicture name={project.name} image={images[0]} theme={project.heroTheme} />
           </div>
           {images.length > 1 && (
             <div className="grid grid-cols-3 gap-3">
               {images.slice(1, 7).map((url) => (
-                <img key={url} src={mediaUrl(url)} alt={project.name} loading="lazy" className="aspect-[4/3] w-full rounded-[10px] object-cover" />
+                <img key={url} src={mediaUrl(url)} alt={project.name} loading="lazy" className="aspect-[4/3] w-full rounded-card object-cover" />
               ))}
             </div>
           )}
@@ -83,16 +83,16 @@ export function CampaignLandingPage() {
               href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`Hello, I would like to know more about ${project.name}.`)}`}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex h-11 items-center gap-2 rounded-[8px] border border-[#D0D1DB] bg-white px-5 text-[14px] font-bold hover:bg-[#E6E6E6]"
+              className="inline-flex h-11 items-center gap-2 rounded-control border border-line bg-white px-5 text-[14px] font-bold hover:bg-beige"
             >
               <MessageCircle className="h-4 w-4" /> Ask on WhatsApp
             </a>
           )}
           <Card className="space-y-3">
-            <p className="font-bold text-[#101014]">{project.name} — {project.location.name}</p>
-            <p className="text-[14px] text-[#3D3D47]">{project.configurations} • {formatPriceInr(project.minPricePaise)} – {formatPriceInr(project.maxPricePaise)}</p>
+            <p className="font-bold text-ink">{project.name} — {project.location.name}</p>
+            <p className="text-[14px] text-muted">{project.configurations} • {formatPriceInr(project.minPricePaise)} – {formatPriceInr(project.maxPricePaise)}</p>
             {project.approvalVerified && project.approvals ? (
-              <p className="flex items-center gap-1.5 text-[13px] font-medium text-[#0F4C45]">
+              <p className="flex items-center gap-1.5 text-[13px] font-medium text-burgundy">
                 <ShieldCheck className="h-4 w-4" /> {project.approvals}
               </p>
             ) : null}
@@ -158,10 +158,10 @@ export function FamilySharePage() {
   return (
     <div className="mx-auto max-w-[900px] px-4 py-10 sm:px-6 space-y-6">
       <SeoHead title={`Shared Shortlist — ${data.label}`} />
-      <Card className="space-y-2 border-[#4169E1]/30">
+      <Card className="space-y-2 border-burgundy/30">
         <Badge tone="teal">Family shortlist</Badge>
-        <h1 className="font-display text-[28px] font-semibold text-[#101014]">{data.label}</h1>
-        <p className="text-[13px] text-[#3D3D47]">
+        <h1 className="font-display text-[28px] font-semibold text-ink">{data.label}</h1>
+        <p className="text-[13px] text-muted">
           No personal contact data is included in this shared view.
           {data.expiresAt ? ` Expires ${new Date(data.expiresAt).toLocaleDateString("en-IN")}.` : ""}
         </p>
@@ -170,18 +170,18 @@ export function FamilySharePage() {
         <Card className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-[20px] font-bold text-[#101014]">{data.project.name}</h2>
-              <p className="text-[14px] text-[#3D3D47]">{data.project.location} • {data.project.address}</p>
+              <h2 className="text-[20px] font-bold text-ink">{data.project.name}</h2>
+              <p className="text-[14px] text-muted">{data.project.location} • {data.project.address}</p>
             </div>
             <Link to={`/projects/${data.project.slug}`}>
               <Button variant="secondary" size="sm">View full project</Button>
             </Link>
           </div>
-          <p className="text-[15px] font-bold text-[#101014]">
+          <p className="text-[15px] font-bold text-ink">
             {formatPriceInr(data.project.minPricePaise)} – {formatPriceInr(data.project.maxPricePaise)}
           </p>
           {data.project.approvalVerified && data.project.approvals && (
-            <p className="flex items-center gap-1.5 text-[13px] font-medium text-[#0F4C45]">
+            <p className="flex items-center gap-1.5 text-[13px] font-medium text-burgundy">
               <ShieldCheck className="h-4 w-4" /> {data.project.approvals}
             </p>
           )}
@@ -189,16 +189,16 @@ export function FamilySharePage() {
       )}
       {data.units.length > 0 && (
         <Card className="space-y-3">
-          <h3 className="text-[16px] font-bold text-[#101014]">Shortlisted Units</h3>
-          <div className="divide-y divide-[#D0D1DB]">
+          <h3 className="text-[16px] font-bold text-ink">Shortlisted Units</h3>
+          <div className="divide-y divide-line">
             {data.units.map((u) => (
               <div key={u.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                 <div>
-                  <p className="font-bold text-[#101014]">Unit {u.number} • {u.config}</p>
-                  <p className="text-[12px] text-[#3D3D47]">{u.areaSqft} sq ft • {u.facing || "—"}</p>
+                  <p className="font-bold text-ink">Unit {u.number} • {u.config}</p>
+                  <p className="text-[12px] text-muted">{u.areaSqft} sq ft • {u.facing || "—"}</p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="font-bold text-[#101014]">{formatPriceInr(u.pricePaise)}</span>
+                  <span className="font-bold text-ink">{formatPriceInr(u.pricePaise)}</span>
                   <Badge tone={u.status === "AVAILABLE" ? "teal" : "neutral"}>{u.status}</Badge>
                 </div>
               </div>

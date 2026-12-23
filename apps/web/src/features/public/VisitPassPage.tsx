@@ -38,15 +38,15 @@ function PassCard({ pass }: { pass: Pass }) {
       <SeoHead title={`Visit pass for ${pass.project.name}`} />
       <Badge tone={pass.status === "CONFIRMED" ? "teal" : "warm"}>{label(pass.status)}</Badge>
       <div>
-        <h1 className="font-display text-[28px] font-semibold text-[#101014]">{pass.project.name}</h1>
-        <p className="mt-1 flex items-start gap-1.5 text-[14px] text-[#3D3D47]">
-          <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#4169E1]" /> {pass.project.address}
+        <h1 className="font-display text-[28px] font-semibold text-ink">{pass.project.name}</h1>
+        <p className="mt-1 flex items-start gap-1.5 text-[14px] text-muted">
+          <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-burgundy" /> {pass.project.address}
         </p>
       </div>
-      <div className="flex items-center gap-3 rounded-[12px] bg-[#F4F5F7] p-4">
-        <CalendarCheck className="h-6 w-6 shrink-0 text-[#4169E1]" />
+      <div className="flex items-center gap-3 rounded-card bg-ivory p-4">
+        <CalendarCheck className="h-6 w-6 shrink-0 text-burgundy" />
         <div>
-          <p className="text-[13px] text-[#3D3D47]">Your visit (India time)</p>
+          <p className="text-[13px] text-muted">Your visit (India time)</p>
           <p className="text-[16px] font-bold">{dateTime(pass.slotAt)}</p>
         </div>
       </div>
@@ -62,7 +62,7 @@ function PassCard({ pass }: { pass: Pass }) {
             I will be there
           </Button>
         )}
-        <a href={maps} target="_blank" rel="noreferrer" className="inline-flex h-11 items-center gap-2 rounded-[8px] border border-[#D0D1DB] bg-white px-5 text-[14px] font-bold hover:bg-[#E6E6E6]">
+        <a href={maps} target="_blank" rel="noreferrer" className="inline-flex h-11 items-center gap-2 rounded-control border border-line bg-white px-5 text-[14px] font-bold hover:bg-beige">
           <MapPin className="h-4 w-4" /> Directions
         </a>
         {open && (
@@ -78,7 +78,7 @@ function PassCard({ pass }: { pass: Pass }) {
       </div>
       {mode && (
         <form
-          className="space-y-3 border-t border-[#D0D1DB] pt-4"
+          className="space-y-3 border-t border-line pt-4"
           onSubmit={(e) => {
             const v = formValues(e);
             if (mode === "move") respond({ action: "RESCHEDULE", slotAt: new Date(v.slotAt!).toISOString(), note: v.note }, "New time requested. Our team will confirm it.");

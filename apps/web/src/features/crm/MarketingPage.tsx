@@ -77,7 +77,7 @@ export function MarketingPage() {
                 <tr key={c.id}>
                   <td>
                     <p className="font-bold">{c.name}</p>
-                    <p className="text-[12px] text-[#52635F]">
+                    <p className="text-[12px] text-muted">
                       {label(c.channel)}
                       {c.utmCampaign && ` • ${c.utmCampaign}`}
                     </p>
@@ -86,18 +86,18 @@ export function MarketingPage() {
                     <Badge tone={c.status === "ACTIVE" ? "teal" : "neutral"}>{label(c.status)}</Badge>
                   </td>
                   <td>
-                    <Link to={`/crm/leads?campaignId=${c.id}`} className="font-bold text-[#0F4C45] hover:underline">
+                    <Link to={`/crm/leads?campaignId=${c.id}`} className="font-bold text-burgundy hover:underline">
                       {c.leadsCount}
                     </Link>
                   </td>
                   <td>{c.qualifiedCount}</td>
                   <td className="whitespace-nowrap">
                     {c.convertedCount}
-                    {c.revenuePaise > 0 && <p className="text-[12px] text-[#52635F]">{formatPriceInr(c.revenuePaise)}</p>}
+                    {c.revenuePaise > 0 && <p className="text-[12px] text-muted">{formatPriceInr(c.revenuePaise)}</p>}
                   </td>
                   <td className="whitespace-nowrap">
                     {c.spendPaise > 0 ? formatPriceInr(c.spendPaise) : "Not entered"}
-                    <p className="text-[12px] text-[#52635F]">{c.spendUpdatedAt ? dateTime(c.spendUpdatedAt) : c.budgetPaise > 0 ? `of ${formatPriceInr(c.budgetPaise)}` : ""}</p>
+                    <p className="text-[12px] text-muted">{c.spendUpdatedAt ? dateTime(c.spendUpdatedAt) : c.budgetPaise > 0 ? `of ${formatPriceInr(c.budgetPaise)}` : ""}</p>
                   </td>
                   <td>{money(c.costPerLeadPaise)}</td>
                   <td>{money(c.costPerQualifiedPaise)}</td>
@@ -129,7 +129,7 @@ function ProjectVolume() {
   const query = useApi<{ projectVolume: Array<{ projectId: string; name: string; leads: number; qualified: number; qualifiedRate: number }> }>("/api/marketing/analytics");
   return (
     <section className="space-y-3">
-      <h2 className="text-[18px] font-bold text-[#0A302C]">Leads by project</h2>
+      <h2 className="text-[18px] font-bold text-ink">Leads by project</h2>
       <QueryView query={query}>
         {({ projectVolume }) => (
           <DataTable head={["Project", "Leads", "Qualified", "Qualified rate"]}>

@@ -44,7 +44,7 @@ export function CallsPage() {
                     <Badge tone={c.status === "COMPLETED" ? "teal" : "warm"}>{label(c.status)}</Badge>
                   </td>
                   <td>{length(c.durationSec)}</td>
-                  <td className="max-w-[280px] text-[13px] text-[#52635F]">{c.summary || c.outcome || "—"}</td>
+                  <td className="max-w-[280px] text-[13px] text-muted">{c.summary || c.outcome || "—"}</td>
                   <td className="whitespace-nowrap text-[13px]">{dateTime(c.createdAt)}</td>
                   <td>
                     {c.transcript || c.recordingUrl || c.summary ? (
@@ -52,7 +52,7 @@ export function CallsPage() {
                         View
                       </Button>
                     ) : (
-                      <span className="text-[13px] text-[#52635F]">None</span>
+                      <span className="text-[13px] text-muted">None</span>
                     )}
                   </td>
                 </tr>
@@ -68,14 +68,14 @@ export function CallsPage() {
             <dl className="grid gap-2 sm:grid-cols-2">
               {facts.map(([k, v]) => (
                 <div key={k}>
-                  <dt className="text-[13px] text-[#52635F]">{label(k)}</dt>
+                  <dt className="text-[13px] text-muted">{label(k)}</dt>
                   <dd className="font-semibold">{String(v)}</dd>
                 </div>
               ))}
             </dl>
           )}
           {open?.recordingUrl && <audio controls src={open.recordingUrl} className="w-full" aria-label="Call recording" />}
-          {open?.transcript && <pre className="max-h-80 overflow-y-auto whitespace-pre-wrap rounded-[8px] bg-[#F6F7F4] p-4 font-sans">{open.transcript}</pre>}
+          {open?.transcript && <pre className="max-h-80 overflow-y-auto whitespace-pre-wrap rounded-control bg-ivory p-4 font-sans">{open.transcript}</pre>}
         </div>
       </Dialog>
     </div>

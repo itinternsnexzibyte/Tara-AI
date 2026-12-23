@@ -82,7 +82,7 @@ export function CrmLayout() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F6F7F4] p-8">
+      <div className="flex min-h-screen items-center justify-center bg-ivory p-8">
         <div className="w-full max-w-md space-y-4">
           <Skeleton className="h-10 w-48" />
           <Skeleton className="h-32 w-full" />
@@ -94,35 +94,35 @@ export function CrmLayout() {
   if (!user) {
     return <Navigate to="/crm/login" replace />;
   }
-  if (!isStaffRole(user.role)) return <Navigate to="/home" replace />;
+  if (!isStaffRole(user.role)) return <Navigate to="/" replace />;
 
   const markAllRead = () =>
     apiFetch("/api/notifications/read-all", { method: "POST" }).then(() => qc.invalidateQueries({ queryKey: ["crm-notifications"] }));
 
   return (
-    <div className="min-h-screen flex bg-[#F6F7F4] text-[#17211F]">
+    <div className="min-h-screen flex bg-ivory text-ink">
       {/* Mobile overlay */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 z-40 bg-[#0A302C]/50 lg:hidden"
+          className="fixed inset-0 z-40 bg-night/50 lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}
 
-      {/* Shadow Dark (#101014) SaaS Sidebar */}
+      {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-[240px] flex-col bg-[#101014] border-r border-[#3D3D47]/60 text-white transition-transform duration-150 lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-[240px] flex-col bg-night border-r border-night-line/60 text-white transition-transform duration-150 lg:static lg:translate-x-0 ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <div className="flex h-[68px] items-center justify-between px-5 border-b border-[#3D3D47]/60">
+        <div className="flex h-[68px] items-center justify-between px-5 border-b border-night-line/60">
           <Link to={getRoleDashboardPath(user.role)} className="flex items-center gap-2.5 font-display text-[20px] font-semibold tracking-[-0.01em] text-white">
             <TaraLogo size={32} />
             <span>Tara CRM</span>
           </Link>
           <button
             type="button"
-            className="lg:hidden flex h-9 w-9 items-center justify-center rounded-[8px] text-[#D0D1DB] hover:bg-white/10"
+            className="lg:hidden flex h-9 w-9 items-center justify-center rounded-control text-beige hover:bg-white/10"
             onClick={() => setSidebarOpen(false)}
             aria-label="Close navigation"
           >
@@ -142,10 +142,10 @@ export function CrmLayout() {
                   end={item.end}
                   onClick={() => setSidebarOpen(false)}
                   className={({ isActive }) =>
-                    `flex items-center gap-3 rounded-[8px] px-3 py-2.5 text-[14px] font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4169E1] ${
+                    `flex items-center gap-3 rounded-control px-3 py-2.5 text-[14px] font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                       isActive
-                        ? "bg-[#4169E1] text-white font-bold shadow-[0_6px_18px_-6px_rgba(65,105,225,0.65)]"
-                        : "text-[#D0D1DB] hover:bg-[#18181F] hover:text-white"
+                        ? "bg-gold text-ink font-semibold"
+                        : "text-beige hover:bg-night-raised hover:text-white"
                     }`
                   }
                 >
@@ -159,19 +159,19 @@ export function CrmLayout() {
         <div className="border-t border-white/10 p-4 space-y-3">
           <div>
             <p className="text-[14px] font-bold text-white truncate">{user.name}</p>
-            <p className="text-[12px] text-[#DDE8E2]/70">{ROLE_LABELS[user.role]}</p>
+            <p className="text-[12px] text-beige/70">{ROLE_LABELS[user.role]}</p>
           </div>
           <div className="flex items-center justify-between gap-2">
             <Link
               to="/"
-              className="text-[12px] font-medium text-[#DDE8E2]/80 hover:text-white underline underline-offset-2"
+              className="text-[12px] font-medium text-beige/80 hover:text-white underline underline-offset-2"
             >
               Public site
             </Link>
             <button
               type="button"
               onClick={() => logout()}
-              className="inline-flex items-center gap-1.5 rounded-[8px] px-2.5 py-1.5 text-[12px] font-medium text-[#DDE8E2] hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8863B]"
+              className="inline-flex items-center gap-1.5 rounded-control px-2.5 py-1.5 text-[12px] font-medium text-beige hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
             >
               <LogOut className="h-3.5 w-3.5" /> Sign out
             </button>
@@ -181,21 +181,21 @@ export function CrmLayout() {
 
       {/* Main workspace */}
       <div className="flex flex-1 flex-col min-w-0">
-        <header className="sticky top-0 z-30 flex h-[60px] items-center justify-between border-b border-[#D5DDD9] bg-white px-4 lg:px-8">
+        <header className="sticky top-0 z-30 flex h-[60px] items-center justify-between border-b border-line bg-white px-4 lg:px-8">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
               aria-label="Open menu"
-              className="lg:hidden flex h-11 w-11 items-center justify-center rounded-[8px] border border-[#D5DDD9] text-[#0A302C]"
+              className="lg:hidden flex h-11 w-11 items-center justify-center rounded-control border border-line text-ink"
             >
               <Menu className="h-5 w-5" />
             </button>
-            <span className="lg:hidden font-display text-[18px] font-semibold text-[#0A302C]">
+            <span className="lg:hidden font-display text-[18px] font-semibold text-ink">
               Tara CRM
             </span>
-            <span className="hidden lg:inline text-[13px] text-[#52635F]">
-              Signed in as <strong className="text-[#0A302C]">{user.name}</strong> ({ROLE_LABELS[user.role]})
+            <span className="hidden lg:inline text-[13px] text-muted">
+              Signed in as <strong className="text-ink">{user.name}</strong> ({ROLE_LABELS[user.role]})
             </span>
           </div>
 
@@ -205,11 +205,11 @@ export function CrmLayout() {
               onClick={() => setNotifOpen((v) => !v)}
               aria-label={`Notifications, ${notifications?.count ?? 0} unread`}
               aria-expanded={notifOpen}
-              className="relative flex h-11 w-11 items-center justify-center rounded-[8px] border border-[#D5DDD9] text-[#0A302C] hover:bg-[#F6F7F4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8863B]"
+              className="relative flex h-11 w-11 items-center justify-center rounded-control border border-line text-ink hover:bg-ivory focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
             >
               <Bell className="h-5 w-5" />
               {(notifications?.count ?? 0) > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#B8863B] px-1 text-[11px] font-bold text-[#17211F]">
+                <span className="absolute -right-1 -top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-gold-dark px-1 text-[11px] font-bold text-ink">
                   {notifications!.count}
                 </span>
               )}
@@ -217,30 +217,30 @@ export function CrmLayout() {
 
             {notifOpen && (
               <div
-                className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-[14px] border border-[#D5DDD9] bg-white p-3 z-50"
+                className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-card border border-line bg-white p-3 z-50"
                 style={{ boxShadow: "var(--tara-shadow-popover)" }}
               >
                 <div className="flex items-center justify-between px-2 py-1">
-                  <p className="text-[13px] font-bold text-[#0A302C]">Alerts ({notifications?.count ?? 0} unread)</p>
+                  <p className="text-[13px] font-bold text-ink">Alerts ({notifications?.count ?? 0} unread)</p>
                   {(notifications?.count ?? 0) > 0 && (
-                    <button type="button" onClick={() => void markAllRead()} className="text-[12px] font-medium text-[#0F4C45] hover:underline">
+                    <button type="button" onClick={() => void markAllRead()} className="text-[12px] font-medium text-burgundy hover:underline">
                       Mark all read
                     </button>
                   )}
                 </div>
-                <div className="mt-1 max-h-72 overflow-y-auto divide-y divide-[#D5DDD9]">
+                <div className="mt-1 max-h-72 overflow-y-auto divide-y divide-line">
                   {!notifications?.items.length ? (
-                    <p className="p-3 text-[13px] text-[#52635F]">No pending alerts.</p>
+                    <p className="p-3 text-[13px] text-muted">No pending alerts.</p>
                   ) : (
                     notifications.items.map((n) => (
                       <Link
                         key={n.id}
                         to={n.href}
                         onClick={() => setNotifOpen(false)}
-                        className="block rounded-[8px] px-2 py-2.5 hover:bg-[#F6F7F4]"
+                        className="block rounded-control px-2 py-2.5 hover:bg-ivory"
                       >
-                        <p className={`text-[13px] text-[#0A302C] ${n.read ? "" : "font-bold"}`}>{n.title}</p>
-                        <p className="text-[12px] text-[#52635F]">{n.subtitle}</p>
+                        <p className={`text-[13px] text-ink ${n.read ? "" : "font-bold"}`}>{n.title}</p>
+                        <p className="text-[12px] text-muted">{n.subtitle}</p>
                       </Link>
                     ))
                   )}

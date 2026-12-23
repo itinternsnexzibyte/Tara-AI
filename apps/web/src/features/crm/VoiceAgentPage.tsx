@@ -138,21 +138,21 @@ function Evaluations() {
           Run check
         </Button>
       </div>
-      <p className="text-[14px] text-[#52635F]">Asks test questions and looks for invented prices, unsafe promises, missed handoffs and ignored opt-outs.</p>
+      <p className="text-[14px] text-muted">Asks test questions and looks for invented prices, unsafe promises, missed handoffs and ignored opt-outs.</p>
       <Notice value={notice} />
       <QueryView query={query}>
         {({ items }) =>
           items.length === 0 ? (
             <p className="text-[14px]">No checks yet.</p>
           ) : (
-            <ul className="divide-y divide-[#D5DDD9]">
+            <ul className="divide-y divide-line">
               {items.slice(0, 8).map((r) => (
                 <li key={r.id} className="flex items-center justify-between gap-3 py-2.5 text-[14px]">
                   <span>
                     <Badge tone={r.passed === r.total ? "teal" : "warm"}>
                       {r.passed} of {r.total}
                     </Badge>
-                    <span className="ml-2 text-[13px] text-[#52635F]">
+                    <span className="ml-2 text-[13px] text-muted">
                       Version {r.promptVersion}, {r.engine}, {dateTime(r.createdAt)}
                     </span>
                   </span>
@@ -168,12 +168,12 @@ function Evaluations() {
       <Dialog open={Boolean(open)} onClose={() => setOpen(null)} title="Check results" maxWidthClass="max-w-3xl">
         <ul className="space-y-3 text-[14px]">
           {open?.results.map((r) => (
-            <li key={r.prompt} className="rounded-[10px] border border-[#D5DDD9] p-3">
+            <li key={r.prompt} className="rounded-card border border-line p-3">
               <p className="flex items-start justify-between gap-2 font-bold">
                 {r.prompt} <Badge tone={r.passed ? "teal" : "danger"}>{r.passed ? "Passed" : "Failed"}</Badge>
               </p>
-              <p className="mt-1 whitespace-pre-wrap text-[#52635F]">{r.reply}</p>
-              {r.problem && <p className="mt-1 text-[#B23A32]">{r.problem}</p>}
+              <p className="mt-1 whitespace-pre-wrap text-muted">{r.reply}</p>
+              {r.problem && <p className="mt-1 text-danger">{r.problem}</p>}
             </li>
           ))}
         </ul>
@@ -194,12 +194,12 @@ function Versions() {
           items.length === 0 ? (
             <p className="text-[14px]">A version is kept each time you save.</p>
           ) : (
-            <ul className="divide-y divide-[#D5DDD9]">
+            <ul className="divide-y divide-line">
               {items.map((v, i) => (
                 <li key={v.id} className="flex items-center justify-between gap-3 py-2.5 text-[14px]">
                   <span>
                     Version {v.version}
-                    <span className="block text-[13px] text-[#52635F]">
+                    <span className="block text-[13px] text-muted">
                       {v.actor ?? "Original"}, {dateTime(v.createdAt)}
                     </span>
                   </span>

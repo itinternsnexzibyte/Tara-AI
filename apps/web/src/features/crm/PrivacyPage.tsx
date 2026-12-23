@@ -25,7 +25,7 @@ export function PrivacyPage() {
           Download their data
         </Button>
         <form
-          className="space-y-3 border-t border-[#D5DDD9] pt-4"
+          className="space-y-3 border-t border-line pt-4"
           onSubmit={(e) => {
             e.preventDefault();
             run({

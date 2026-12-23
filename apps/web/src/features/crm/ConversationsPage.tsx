@@ -75,16 +75,16 @@ export function ConversationsPage() {
                         type="button"
                         aria-current={c.id === id}
                         onClick={() => set("id", c.id)}
-                        className={`w-full rounded-[10px] border p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4169E1] ${
-                          c.id === id ? "border-[#4169E1] bg-[#EBF0FF]" : "border-[#D5DDD9] bg-white hover:bg-[#F6F7F4]"
+                        className={`w-full rounded-card border p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
+                          c.id === id ? "border-burgundy bg-rose" : "border-line bg-white hover:bg-ivory"
                         }`}
                       >
                         <span className="flex items-center justify-between gap-2">
                           <strong className="truncate text-[14px]">{c.lead?.name ?? "Website visitor"}</strong>
                           <Badge tone={c.status === "HANDED_OFF" ? "hot" : "neutral"}>{label(c.channel)}</Badge>
                         </span>
-                        <span className="mt-1 block truncate text-[13px] text-[#52635F]">{c.messages[0]?.content}</span>
-                        <span className="text-[12px] text-[#52635F]">{dateTime(c.updatedAt)}</span>
+                        <span className="mt-1 block truncate text-[13px] text-muted">{c.messages[0]?.content}</span>
+                        <span className="text-[12px] text-muted">{dateTime(c.updatedAt)}</span>
                       </button>
                     </li>
                   ))}
@@ -126,7 +126,7 @@ function Thread({ id, onBack }: { id: string; onBack: () => void }) {
         const canReply = mine && ["WEB_CHAT", "WHATSAPP", "SMS", "EMAIL"].includes(c.channel) && !c.lead?.optedOut;
         return (
           <Card className="space-y-4">
-            <button type="button" onClick={onBack} className="inline-flex items-center gap-1.5 py-2 text-[14px] font-medium text-[#0F4C45] lg:hidden">
+            <button type="button" onClick={onBack} className="inline-flex items-center gap-1.5 py-2 text-[14px] font-medium text-burgundy lg:hidden">
               <ArrowLeft className="h-4 w-4" /> All conversations
             </button>
             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -140,7 +140,7 @@ function Thread({ id, onBack }: { id: string; onBack: () => void }) {
                     "Website visitor"
                   )}
                 </h2>
-                <p className="text-[13px] text-[#52635F]">
+                <p className="text-[13px] text-muted">
                   {label(c.channel)} • {c.assignee ? `${c.assignee.name} is answering` : STATUS[c.status]}
                   {c.handoffReason && !c.assignee ? ` • ${c.handoffReason}` : ""}
                 </p>
@@ -166,18 +166,18 @@ function Thread({ id, onBack }: { id: string; onBack: () => void }) {
               )}
             </div>
             <Notice value={notice} />
-            <div ref={list} tabIndex={0} aria-label="Messages" className="max-h-[50vh] space-y-3 overflow-y-auto rounded-[10px] bg-[#F6F7F4] p-4">
+            <div ref={list} tabIndex={0} aria-label="Messages" className="max-h-[50vh] space-y-3 overflow-y-auto rounded-card bg-ivory p-4">
               {c.messages.map((m) => {
                 const customer = ["CUSTOMER", "USER"].includes(m.sender);
                 return (
                   <div key={m.id} className={`flex ${customer ? "justify-start" : "justify-end"}`}>
-                    <div className={`max-w-[85%] rounded-[12px] px-3.5 py-2.5 text-[14px] ${customer ? "border border-[#D5DDD9] bg-white" : "bg-[#EBF0FF]"}`}>
+                    <div className={`max-w-[85%] rounded-card px-3.5 py-2.5 text-[14px] ${customer ? "border border-line bg-white" : "bg-rose"}`}>
                       <p className="whitespace-pre-wrap break-words">{m.content}</p>
-                      <p className="mt-1 text-[12px] text-[#52635F]">
+                      <p className="mt-1 text-[12px] text-muted">
                         {customer ? "Customer" : m.sender === "HUMAN" ? "Staff" : "Tara"}, {dateTime(m.createdAt)}
                         {!customer && c.channel !== "WEB_CHAT" && c.channel !== "VOICE" && ` • ${label(m.status)}`}
                       </p>
-                      {m.error && <p className="text-[12px] text-[#B23A32]">{m.error}</p>}
+                      {m.error && <p className="text-[12px] text-danger">{m.error}</p>}
                     </div>
                   </div>
                 );
@@ -200,10 +200,10 @@ function Thread({ id, onBack }: { id: string; onBack: () => void }) {
                 }}
               >
                 {c.channel === "WEB_CHAT" ? (
-                  <textarea name="message" required maxLength={2000} aria-label="Your reply" placeholder="Write a reply" className="min-h-[88px] w-full rounded-[8px] border border-[#D5DDD9] p-3 text-[15px]" />
+                  <textarea name="message" required maxLength={2000} aria-label="Your reply" placeholder="Write a reply" className="min-h-[88px] w-full rounded-control border border-line p-3 text-[15px]" />
                 ) : (
                   <>
-                    {!c.freeTextOpen && <p className="text-[13px] font-medium text-[#B23A32]">The 24-hour WhatsApp window is closed. Choose an approved template.</p>}
+                    {!c.freeTextOpen && <p className="text-[13px] font-medium text-danger">The 24-hour WhatsApp window is closed. Choose an approved template.</p>}
                     <MessageFields channel={c.channel} withoutChannel />
                   </>
                 )}

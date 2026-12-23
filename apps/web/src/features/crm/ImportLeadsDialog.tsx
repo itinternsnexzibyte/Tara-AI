@@ -112,7 +112,7 @@ export function ImportLeadsDialog({ onClose }: { onClose: () => void }) {
             />
             {preview && (
               <div className="space-y-3">
-                <p role="status" className="rounded-[8px] bg-[#DDE8E2]/70 px-3.5 py-2.5 text-[14px]">
+                <p role="status" className="rounded-control bg-beige/70 px-3.5 py-2.5 text-[14px]">
                   {preview.results.length - problems} rows are ready, {problems} have a problem and will be skipped.
                 </p>
                 <Problems result={preview} />
@@ -144,7 +144,7 @@ function Problems({ result }: { result: Result }) {
             <td>{r.rowIndex}</td>
             <td>{r.name || "—"}</td>
             <td>{r.phone || "—"}</td>
-            <td>{r.status === "INVALID" ? <span className="text-[#B23A32]">{r.error}</span> : <Badge tone="warm">Adds to existing lead</Badge>}</td>
+            <td>{r.status === "INVALID" ? <span className="text-danger">{r.error}</span> : <Badge tone="warm">Adds to existing lead</Badge>}</td>
           </tr>
         ))}
       </DataTable>

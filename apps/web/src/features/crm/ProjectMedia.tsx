@@ -37,17 +37,17 @@ export function ProjectMedia({ project, manage }: { project: Project; manage: bo
 
   return (
     <Card className="space-y-4">
-      <h2 className="text-[18px] font-bold text-[#0A302C]">Photos, floor plans and brochure</h2>
+      <h2 className="text-[18px] font-bold text-ink">Photos, floor plans and brochure</h2>
       <Notice value={notice} />
       {(["images", "floorPlans"] as const).map((key) => (
         <section key={key}>
           <h3 className="mb-2 text-[14px] font-bold">{key === "images" ? "Photos" : "Floor plans"}</h3>
           {project[key].length === 0 ? (
-            <p className="text-[14px] text-[#52635F]">None uploaded.</p>
+            <p className="text-[14px] text-muted">None uploaded.</p>
           ) : (
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {project[key].map((url, i) => (
-                <li key={url} className="relative overflow-hidden rounded-[10px] border border-[#D5DDD9]">
+                <li key={url} className="relative overflow-hidden rounded-card border border-line">
                   {url.endsWith(".pdf") ? (
                     <a href={mediaUrl(url)} target="_blank" rel="noreferrer" className="flex h-28 items-center justify-center text-[14px] underline">
                       Open PDF
@@ -56,7 +56,7 @@ export function ProjectMedia({ project, manage }: { project: Project; manage: bo
                     <img src={mediaUrl(url)} alt={`${project.name}, ${key === "images" ? "photo" : "floor plan"} ${i + 1}`} loading="lazy" className="h-28 w-full object-cover" />
                   )}
                   {manage && (
-                    <button type="button" aria-label="Remove file" onClick={() => remove(key, url)} className="absolute right-1 top-1 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-[#B23A32]">
+                    <button type="button" aria-label="Remove file" onClick={() => remove(key, url)} className="absolute right-1 top-1 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-danger">
                       <Trash2 className="h-4 w-4" />
                     </button>
                   )}
@@ -69,7 +69,7 @@ export function ProjectMedia({ project, manage }: { project: Project; manage: bo
       <p className="text-[14px]">
         <strong>Brochure:</strong>{" "}
         {project.brochureUrl ? (
-          <a href={mediaUrl(project.brochureUrl)} target="_blank" rel="noreferrer" className="font-medium text-[#0F4C45] underline">
+          <a href={mediaUrl(project.brochureUrl)} target="_blank" rel="noreferrer" className="font-medium text-burgundy underline">
             Open
           </a>
         ) : (

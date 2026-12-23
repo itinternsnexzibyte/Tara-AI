@@ -99,6 +99,8 @@ export function createApp() {
   const __dirname = path.dirname(fileURLToPath(import.meta.url));
   const webDist = path.resolve(__dirname, "../../web/dist");
   if (fs.existsSync(path.join(webDist, "index.html"))) {
+    // The homepage used to live at /home behind a login
+    app.get("/home", (req, res) => res.redirect(301, `/${req.originalUrl.slice("/home".length).replace(/^\//, "")}`));
     app.use(express.static(webDist));
     app.get("*", (_req, res) => {
       res.sendFile(path.join(webDist, "index.html"));

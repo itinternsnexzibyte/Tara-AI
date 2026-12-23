@@ -18,10 +18,10 @@ export function ConsentCard({ lead, editable }: { lead: LeadDetail; editable: bo
   const patch = (body: object, done: string) => run({ method: "PATCH", path: `/api/leads/${lead.id}`, body, done, then: () => setDialog(null) });
   return (
     <Card className="space-y-3">
-      <h2 className="text-[16px] font-bold text-[#0A302C]">Contact permission</h2>
+      <h2 className="text-[16px] font-bold text-ink">Contact permission</h2>
       <Notice value={notice} />
       {lead.consents.length === 0 ? (
-        <p className="text-[14px] text-[#52635F]">No consent recorded, so messages and AI calls are blocked.</p>
+        <p className="text-[14px] text-muted">No consent recorded, so messages and AI calls are blocked.</p>
       ) : (
         <ul className="space-y-2 text-[13px]">
           {lead.consents.slice(0, 6).map((c) => (
@@ -29,7 +29,7 @@ export function ConsentCard({ lead, editable }: { lead: LeadDetail; editable: bo
               <span>
                 <strong>{channelName(c.channel)}</strong>
                 <br />
-                <span className="text-[#52635F]">
+                <span className="text-muted">
                   {c.source}, {dateTime(c.createdAt)}
                 </span>
               </span>

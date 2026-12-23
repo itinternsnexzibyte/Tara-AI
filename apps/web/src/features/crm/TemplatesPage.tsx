@@ -41,13 +41,13 @@ export function TemplatesPage() {
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <h2 className="font-bold">{t.name}</h2>
-                      <p className="text-[13px] text-[#52635F]">
+                      <p className="text-[13px] text-muted">
                         {label(t.channel)} • {t.language === "te" ? "Telugu" : "English"} • {PURPOSE[t.purpose]}
                       </p>
                     </div>
                     <Badge tone={t.status === "APPROVED" ? "teal" : "warm"}>{label(t.status)}</Badge>
                   </div>
-                  <p className="whitespace-pre-wrap rounded-[8px] bg-[#F6F7F4] p-3 text-[14px]">{t.body}</p>
+                  <p className="whitespace-pre-wrap rounded-control bg-ivory p-3 text-[14px]">{t.body}</p>
                   <div className="flex flex-wrap gap-2">
                     {t.status !== "APPROVED" && (
                       <Button size="sm" disabled={pending} onClick={() => setStatus(t, "APPROVED", "Template approved.")}>
@@ -105,7 +105,7 @@ function TemplateDialog({ template: t, onClose }: { template?: Template; onClose
         </div>
         {channel === "EMAIL" && <Input label="Subject" name="subject" required defaultValue={t?.subject ?? ""} />}
         <Textarea label="Message" name="body" required minLength={5} maxLength={1600} className="min-h-[140px]" defaultValue={t?.body} error={fields.body} />
-        <p className="text-[13px] text-[#52635F]">You can use: {TEMPLATE_VARIABLES.map((v) => `{{${v}}}`).join("  ")}</p>
+        <p className="text-[13px] text-muted">You can use: {TEMPLATE_VARIABLES.map((v) => `{{${v}}}`).join("  ")}</p>
         {channel === "WHATSAPP" && (
           <Input
             label="Approved name at Meta or Twilio"

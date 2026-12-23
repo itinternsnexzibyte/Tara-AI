@@ -23,7 +23,7 @@ export function DuplicatesPage() {
   const { run, pending, notice } = useAction();
   return (
     <div className="space-y-6">
-      <Link to="/crm/leads" className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[#0F4C45] hover:underline">
+      <Link to="/crm/leads" className="inline-flex items-center gap-1.5 text-[14px] font-medium text-burgundy hover:underline">
         <ArrowLeft className="h-4 w-4" /> Back to leads
       </Link>
       <PageHeader title="Possible duplicates" description="Merging moves the other lead's history, follow-ups and visits into the one you keep, and archives the other. It cannot be undone.">
@@ -57,18 +57,18 @@ export function DuplicatesPage() {
                   </div>
                   <div className="grid gap-4 md:grid-cols-2">
                     {[pair.a, pair.b].map((l) => (
-                      <div key={l.id} className="space-y-1 rounded-[10px] border border-[#D5DDD9] p-4 text-[14px]">
-                        <Link to={`/crm/leads/${l.id}`} className="font-bold text-[#0A302C] hover:underline">
+                      <div key={l.id} className="space-y-1 rounded-card border border-line p-4 text-[14px]">
+                        <Link to={`/crm/leads/${l.id}`} className="font-bold text-ink hover:underline">
                           {l.name}
                         </Link>
                         <p>
                           {l.phone}
                           {l.email ? ` • ${l.email}` : ""}
                         </p>
-                        <p className="text-[#52635F]">
+                        <p className="text-muted">
                           {l.project?.name ?? "No project"} • {LEAD_STAGE_LABELS[l.stage]} • {l.budgetText ?? "Budget not shared"}
                         </p>
-                        <p className="text-[13px] text-[#52635F]">
+                        <p className="text-[13px] text-muted">
                           {label(l.source)} • {l.owner?.name ?? "Unassigned"} • {dateTime(l.createdAt)}
                         </p>
                         <Button

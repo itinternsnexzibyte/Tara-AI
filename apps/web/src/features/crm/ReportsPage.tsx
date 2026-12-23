@@ -61,7 +61,7 @@ export function ReportsPage() {
                 ["Leads that bought", pct(totals.conversionRate)],
               ].map(([k, v]) => (
                 <Card key={k} padding="sm">
-                  <dt className="text-[13px] text-[#52635F]">{k}</dt>
+                  <dt className="text-[13px] text-muted">{k}</dt>
                   <dd className="mt-1 text-[22px] font-bold tabular-nums">{v}</dd>
                 </Card>
               ))}
@@ -107,8 +107,8 @@ export function ReportsPage() {
 function Section({ title, empty, children }: { title: string; empty: boolean; children: React.ReactNode }) {
   return (
     <section className="space-y-3">
-      <h2 className="text-[18px] font-bold text-[#0A302C]">{title}</h2>
-      {empty ? <p className="text-[14px] text-[#52635F]">Nothing in these dates.</p> : children}
+      <h2 className="text-[18px] font-bold text-ink">{title}</h2>
+      {empty ? <p className="text-[14px] text-muted">Nothing in these dates.</p> : children}
     </section>
   );
 }

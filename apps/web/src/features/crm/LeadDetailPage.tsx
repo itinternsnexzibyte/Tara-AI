@@ -15,7 +15,7 @@ export function LeadDetailPage() {
   const query = useApi<{ lead: LeadDetail }>(`/api/leads/${id}`);
   return (
     <div className="space-y-6">
-      <Link to="/crm/leads" className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[#0F4C45] hover:underline">
+      <Link to="/crm/leads" className="inline-flex items-center gap-1.5 text-[14px] font-medium text-burgundy hover:underline">
         <ArrowLeft className="h-4 w-4" /> Back to leads
       </Link>
       <QueryView query={query}>{({ lead }) => <Lead lead={lead} />}</QueryView>
@@ -57,7 +57,7 @@ function Lead({ lead }: { lead: LeadDetail }) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="font-display text-[30px] leading-[38px] font-semibold text-[#0A302C]">{lead.name}</h1>
+            <h1 className="font-display text-[30px] leading-[38px] font-semibold text-ink">{lead.name}</h1>
             <Badge tone={temp === "Hot" ? "hot" : temp === "Warm" ? "warm" : "cold"}>
               {temp} ({lead.score})
             </Badge>
@@ -65,7 +65,7 @@ function Lead({ lead }: { lead: LeadDetail }) {
             {lead.dndRegistered && <Badge tone="danger">Do not disturb</Badge>}
             {lead.archivedAt && <Badge>Archived</Badge>}
           </div>
-          <p className="mt-1 text-[14px] text-[#52635F]">
+          <p className="mt-1 text-[14px] text-muted">
             {lead.phone}
             {lead.email ? ` • ${lead.email}` : ""} • {label(lead.source)}
           </p>
@@ -95,9 +95,9 @@ function Lead({ lead }: { lead: LeadDetail }) {
       </div>
       <Notice value={notice} />
       {lead.pendingDuplicates > 0 && can("leads.merge") && (
-        <p className="rounded-[10px] border border-[#D0D1DB] bg-white px-4 py-3 text-[14px]">
+        <p className="rounded-card border border-line bg-white px-4 py-3 text-[14px]">
           This customer may have another lead.{" "}
-          <Link to="/crm/leads/duplicates" className="font-bold text-[#0F4C45] hover:underline">
+          <Link to="/crm/leads/duplicates" className="font-bold text-burgundy hover:underline">
             Review duplicates
           </Link>
         </p>
@@ -107,7 +107,7 @@ function Lead({ lead }: { lead: LeadDetail }) {
         <div className="space-y-5 lg:col-span-5">
           <Card className="space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-[16px] font-bold text-[#0A302C]">Lead details</h2>
+              <h2 className="text-[16px] font-bold text-ink">Lead details</h2>
               {edit && (
                 <Button size="sm" variant="secondary" leftIcon={<Pencil className="h-3.5 w-3.5" />} onClick={() => setDialog("edit")}>
                   Edit
@@ -116,14 +116,14 @@ function Lead({ lead }: { lead: LeadDetail }) {
             </div>
             <dl className="text-[14px]">
               {details.map(([k, v]) => (
-                <div key={k} className="flex justify-between gap-4 border-b border-[#D5DDD9] py-2">
-                  <dt className="shrink-0 text-[#52635F]">{k}</dt>
+                <div key={k} className="flex justify-between gap-4 border-b border-line py-2">
+                  <dt className="shrink-0 text-muted">{k}</dt>
                   <dd className="text-right font-semibold">{v || "Not shared"}</dd>
                 </div>
               ))}
               <div className="flex justify-between gap-4 pt-2">
-                <dt className="shrink-0 text-[#52635F]">Score</dt>
-                <dd className="text-right text-[13px] text-[#0F4C45]">
+                <dt className="shrink-0 text-muted">Score</dt>
+                <dd className="text-right text-[13px] text-burgundy">
                   {lead.scoreReason || "Initial enquiry"}
                   {lead.scoreOverridden && edit && (
                     <button type="button" className="ml-2 font-bold underline" onClick={() => patch({ resetScoreOverride: true }, "Tara is scoring this lead again.")}>
@@ -134,7 +134,7 @@ function Lead({ lead }: { lead: LeadDetail }) {
               </div>
             </dl>
             {lead.aiSummary && (
-              <div className="rounded-[10px] bg-[#DDE8E2]/60 p-3.5 text-[14px] text-[#0A302C]">
+              <div className="rounded-card bg-beige/60 p-3.5 text-[14px] text-ink">
                 <p className="text-[13px] font-bold">Tara&apos;s summary</p>
                 <p className="mt-1">{lead.aiSummary}</p>
               </div>
@@ -205,17 +205,17 @@ function Lead({ lead }: { lead: LeadDetail }) {
           <Schedule lead={lead} />
           <Contact lead={lead} />
           <Card>
-            <h2 className="mb-4 text-[16px] font-bold text-[#0A302C]">Timeline</h2>
-            {lead.activities.length === 0 && <p className="text-[14px] text-[#52635F]">Nothing has happened yet.</p>}
+            <h2 className="mb-4 text-[16px] font-bold text-ink">Timeline</h2>
+            {lead.activities.length === 0 && <p className="text-[14px] text-muted">Nothing has happened yet.</p>}
             <ol className="space-y-4">
               {lead.activities.map((a) => (
-                <li key={a.id} className="flex items-start justify-between gap-4 border-l-2 border-[#0F4C45] py-1 pl-4">
+                <li key={a.id} className="flex items-start justify-between gap-4 border-l-2 border-burgundy py-1 pl-4">
                   <div className="min-w-0">
-                    <p className="text-[14px] font-bold text-[#0A302C]">{label(a.type)}</p>
-                    <p className="break-words text-[13px] text-[#52635F]">{describe(a.payloadJson)}</p>
-                    <p className="mt-0.5 text-[12px] text-[#52635F]">By {a.actor}</p>
+                    <p className="text-[14px] font-bold text-ink">{label(a.type)}</p>
+                    <p className="break-words text-[13px] text-muted">{describe(a.payloadJson)}</p>
+                    <p className="mt-0.5 text-[12px] text-muted">By {a.actor}</p>
                   </div>
-                  <time className="shrink-0 text-[12px] text-[#52635F]">{dateTime(a.createdAt)}</time>
+                  <time className="shrink-0 text-[12px] text-muted">{dateTime(a.createdAt)}</time>
                 </li>
               ))}
             </ol>
@@ -253,8 +253,8 @@ function Schedule({ lead }: { lead: LeadDetail }) {
   if (followUps.length === 0 && lead.siteVisits.length === 0) return null;
   return (
     <Card>
-      <h2 className="mb-3 text-[16px] font-bold text-[#0A302C]">Visits and follow-ups</h2>
-      <ul className="divide-y divide-[#D5DDD9] text-[14px]">
+      <h2 className="mb-3 text-[16px] font-bold text-ink">Visits and follow-ups</h2>
+      <ul className="divide-y divide-line text-[14px]">
         {lead.siteVisits.map((v) => (
           <li key={v.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
             <span>
@@ -280,15 +280,15 @@ function Contact({ lead }: { lead: LeadDetail }) {
   if (lead.calls.length === 0 && lead.conversations.length === 0) return null;
   return (
     <Card>
-      <h2 className="mb-3 text-[16px] font-bold text-[#0A302C]">Calls and conversations</h2>
-      <ul className="divide-y divide-[#D5DDD9] text-[14px]">
+      <h2 className="mb-3 text-[16px] font-bold text-ink">Calls and conversations</h2>
+      <ul className="divide-y divide-line text-[14px]">
         {lead.conversations.map((c) => (
           <li key={c.id} className="flex items-center justify-between gap-3 py-2.5">
             <div className="min-w-0">
               <p className="font-semibold">{label(c.channel)}</p>
-              <p className="truncate text-[13px] text-[#52635F]">{c.messages.at(-1)?.content ?? "No messages"}</p>
+              <p className="truncate text-[13px] text-muted">{c.messages.at(-1)?.content ?? "No messages"}</p>
             </div>
-            <Link to={`/crm/conversations?id=${c.id}`} className="shrink-0 font-bold text-[#0F4C45] hover:underline">
+            <Link to={`/crm/conversations?id=${c.id}`} className="shrink-0 font-bold text-burgundy hover:underline">
               Open
             </Link>
           </li>
@@ -299,7 +299,7 @@ function Contact({ lead }: { lead: LeadDetail }) {
               Call, {dateTime(c.createdAt)} — {label(c.status)}
               {c.durationSec ? ` (${Math.ceil(c.durationSec / 60)} min)` : ""}
             </p>
-            <p className="text-[13px] text-[#52635F]">{c.summary || c.outcome}</p>
+            <p className="text-[13px] text-muted">{c.summary || c.outcome}</p>
           </li>
         ))}
       </ul>

@@ -14,7 +14,7 @@ export function ProjectVideo({ url, title }: { url: string; title: string }) {
   const id = /(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/))([\w-]{11})/.exec(url)?.[1];
   if (!id) {
     return /^https?:\/\//i.test(url) ? (
-      <a href={url} target="_blank" rel="noreferrer" className="inline-block text-[14px] font-bold text-[#4169E1] hover:underline">
+      <a href={url} target="_blank" rel="noreferrer" className="inline-block text-[14px] font-bold text-burgundy hover:underline">
         Watch the project video
       </a>
     ) : null;
@@ -26,7 +26,7 @@ export function ProjectVideo({ url, title }: { url: string; title: string }) {
       loading="lazy"
       allowFullScreen
       allow="encrypted-media; picture-in-picture"
-      className="aspect-video w-full rounded-[14px] border border-[#D0D1DB]"
+      className="aspect-video w-full rounded-card border border-line"
     />
   );
 }

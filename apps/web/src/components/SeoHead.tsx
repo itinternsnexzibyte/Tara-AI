@@ -10,7 +10,7 @@ export function SeoHead({
   jsonLd?: Record<string, unknown>;
 }) {
   useEffect(() => {
-    document.title = `${title} | Hyderabad Properties`;
+    document.title = `${title} | The Hyderabad Properties`;
     if (description) {
       let meta = document.querySelector('meta[name="description"]');
       if (!meta) {

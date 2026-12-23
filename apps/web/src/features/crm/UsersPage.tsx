@@ -49,7 +49,7 @@ export function UsersPage() {
           return (
             <>
               {review.length > 0 && (
-                <p role="alert" className="rounded-[10px] border border-[#F6C8C3] bg-[#FDECEA] px-4 py-3 text-[14px] text-[#8F2D27]">
+                <p role="alert" className="rounded-card border border-danger-line bg-danger-soft px-4 py-3 text-[14px] text-danger-dark">
                   {review.length} staff {review.length === 1 ? "account was" : "accounts were"} opened through public sign-up: {review.map((u) => u.email).join(", ")}. Switch off any that you do not know.
                 </p>
               )}
@@ -60,7 +60,7 @@ export function UsersPage() {
                     <tr key={u.id}>
                       <td>
                         <p className="font-bold">{u.name}</p>
-                        <p className="text-[12px] text-[#52635F]">{u.email}</p>
+                        <p className="text-[12px] text-muted">{u.email}</p>
                         {u.selfRegistered && !customers && <Badge tone="danger">Self-registered</Badge>}
                       </td>
                       <td>{ROLE_LABELS[u.role]}</td>
@@ -232,7 +232,7 @@ function RoleEditor() {
                 </Select>
               </div>
               {role?.locked ? (
-                <p className="text-[14px] text-[#52635F]">This role always has every permission, so nobody can be locked out.</p>
+                <p className="text-[14px] text-muted">This role always has every permission, so nobody can be locked out.</p>
               ) : (
                 <>
                   <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">

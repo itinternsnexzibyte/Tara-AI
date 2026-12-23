@@ -126,12 +126,12 @@ export function SalesPage() {
                   <td className="font-bold">{s.lead ? <Link to={`/crm/leads/${s.lead.id}`} className="hover:underline">{s.lead.name}</Link> : "—"}</td>
                   <td>
                     {s.project?.name ?? "—"}
-                    {s.unit && <p className="text-[12px] text-[#52635F]">{`${s.unit.number}, ${s.unit.config}`}</p>}
+                    {s.unit && <p className="text-[12px] text-muted">{`${s.unit.number}, ${s.unit.config}`}</p>}
                   </td>
                   <td className="font-bold">{formatPriceInr(s.amountPaise)}</td>
                   <td>
                     <Badge tone={s.status === "CANCELLED" ? "danger" : "teal"}>{label(s.status)}</Badge>
-                    {s.cancelReason && <p className="mt-1 text-[13px] text-[#52635F]">{s.cancelReason}</p>}
+                    {s.cancelReason && <p className="mt-1 text-[13px] text-muted">{s.cancelReason}</p>}
                   </td>
                   <td>{s.executive?.name ?? "—"}</td>
                   <td className="whitespace-nowrap text-[13px]">{dateTime(s.closedAt)}</td>

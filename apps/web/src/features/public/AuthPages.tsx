@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Button, Card, Input, TaraLogo } from "@tara/ui";
+import { Button, Card, Input } from "@tara/ui";
+import { BrandMark } from "../../components/BrandMark.js";
 import { DemoLogins } from "../../components/DemoLogins.js";
 import { useAuth } from "../../context/AuthContext.js";
 import { getRoleDashboardPath } from "../../lib/roleRoutes.js";
@@ -22,7 +23,7 @@ export function SignupPage() {
     setLoading(true);
     try {
       await register({ name, email, phone, password });
-      navigate((location.state as { from?: string } | null)?.from ?? "/home", { replace: true });
+      navigate((location.state as { from?: string } | null)?.from ?? "/", { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not create account.");
     } finally {
@@ -31,22 +32,22 @@ export function SignupPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#F6F7F4] px-4 py-12">
+    <div className="min-h-screen flex items-center justify-center bg-ivory px-4 py-12">
       <div className="w-full max-w-md space-y-6">
         <div className="text-center flex flex-col items-center">
-          <Link to="/" className="inline-flex items-center gap-2.5 font-display text-[28px] font-semibold text-[#101014]">
-            <TaraLogo size={40} />
-            <span>Hyderabad Properties</span>
+          <Link to="/" className="inline-flex items-center gap-2.5 font-display text-[28px] font-semibold text-ink">
+            <BrandMark />
           </Link>
-          <p className="mt-1.5 text-[14px] text-[#3D3D47]">
-            Create your account to browse Hyderabad Properties. Staff accounts are created by an administrator.
+          <h1 className="mt-6 font-display text-[32px] font-medium leading-9 text-ink">Create your account</h1>
+          <p className="mt-2 text-[14px] leading-6 text-muted">
+            Keep your enquiries and site visits in one place. Staff accounts are created by an administrator.
           </p>
         </div>
 
         <Card>
           <form onSubmit={handleSubmit} className="space-y-4">
             {error && (
-              <div role="alert" className="rounded-[8px] border border-[#F6C8C3] bg-[#FDECEA] px-3.5 py-2.5 text-[14px] text-[#B23A32]">
+              <div role="alert" className="rounded-control border border-danger-line bg-danger-soft px-3.5 py-2.5 text-[14px] text-danger">
                 {error}
               </div>
             )}
@@ -82,13 +83,13 @@ export function SignupPage() {
               placeholder="••••••••"
             />
             <Button type="submit" size="lg" loading={loading} className="w-full">
-              Create account & enter website
+              Create account
             </Button>
           </form>
 
-          <p className="mt-5 text-center text-[14px] text-[#52635F]">
+          <p className="mt-5 text-center text-[14px] text-muted">
             Already have an account?{" "}
-            <Link to="/login" state={location.state} className="font-bold text-[#0F4C45] hover:underline">
+            <Link to="/login" state={location.state} className="font-bold text-burgundy hover:underline">
               Log in
             </Link>
           </p>
@@ -122,22 +123,22 @@ export function MainLoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#F4F5F7] px-4 py-12">
+    <div className="min-h-screen flex items-center justify-center bg-ivory px-4 py-12">
       <div className="w-full max-w-md space-y-6">
         <div className="text-center flex flex-col items-center">
-          <Link to="/" className="inline-flex items-center gap-2.5 font-display text-[28px] font-semibold text-[#101014]">
-            <TaraLogo size={40} />
-            <span>Hyderabad Properties</span>
+          <Link to="/" className="inline-flex items-center gap-2.5 font-display text-[28px] font-semibold text-ink">
+            <BrandMark />
           </Link>
-          <p className="mt-1.5 text-[14px] text-[#3D3D47]">
-            Log in or create an account to access Hyderabad Properties &amp; Staff CRM
+          <h1 className="mt-6 font-display text-[32px] font-medium leading-9 text-ink">Log in</h1>
+          <p className="mt-2 text-[14px] leading-6 text-muted">
+            For customers and staff. You can browse every property without an account.
           </p>
         </div>
 
         <Card>
           <form onSubmit={handleSubmit} className="space-y-4">
             {error && (
-              <div role="alert" className="rounded-[8px] border border-[#F5C2C2] bg-[#FDECEC] px-3.5 py-2.5 text-[14px] text-[#C93B3B]">
+              <div role="alert" className="rounded-control border border-danger-line bg-danger-soft px-3.5 py-2.5 text-[14px] text-danger">
                 {error}
               </div>
             )}
@@ -161,7 +162,7 @@ export function MainLoginPage() {
           </form>
 
           <p className="mt-4 text-center text-[14px]">
-            <Link to="/forgot-password" className="font-medium text-[#4169E1] hover:underline">
+            <Link to="/forgot-password" className="font-medium text-burgundy hover:underline">
               Forgot your password?
             </Link>
           </p>
@@ -172,9 +173,9 @@ export function MainLoginPage() {
             }}
           />
 
-          <p className="mt-5 text-center text-[14px] text-[#3D3D47]">
+          <p className="mt-5 text-center text-[14px] text-muted">
             New to Tara AI?{" "}
-            <Link to="/signup" state={location.state} className="font-bold text-[#4169E1] hover:underline">
+            <Link to="/signup" state={location.state} className="font-bold text-burgundy hover:underline">
               Create an account
             </Link>
           </p>

@@ -37,12 +37,12 @@ function AddLeadDialog({ onClose }: { onClose: () => void }) {
   if (result) {
     return (
       <Dialog open onClose={onClose} title={result.merged ? "Added to an existing lead" : "Lead added"}>
-        <p className="text-[14px] text-[#52635F]">
+        <p className="text-[14px] text-muted">
           {result.merged
             ? "This phone number already had a lead for the project, so the new details were added to it."
             : "Follow-ups have been planned and an executive was assigned."}
         </p>
-        <Link to={`/crm/leads/${result.lead.id}`} className="mt-4 inline-block font-bold text-[#0F4C45] hover:underline">
+        <Link to={`/crm/leads/${result.lead.id}`} className="mt-4 inline-block font-bold text-burgundy hover:underline">
           Open {result.lead.name}
         </Link>
       </Dialog>
@@ -93,7 +93,7 @@ function AddLeadDialog({ onClose }: { onClose: () => void }) {
 function CheckConsent({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
   return (
     <label className="flex cursor-pointer items-start gap-2.5 text-[14px]">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#0F4C45]" />
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 h-4 w-4 accent-burgundy" />
       <span>The customer agreed to be contacted by phone, WhatsApp, SMS and email. Without this, nobody can message or call them from the CRM.</span>
     </label>
   );
@@ -128,7 +128,7 @@ export function LeadsPage() {
     <div className="space-y-6">
       <PageHeader title="Leads" description={query.data ? `${query.data.pagination.total} leads visible for your role` : "Loading leads…"}>
         {can("leads.merge") && (
-          <Link to="/crm/leads/duplicates" className="inline-flex h-11 items-center gap-2 rounded-[8px] border border-[#D0D1DB] bg-white px-5 text-[14px] font-bold hover:bg-[#E6E6E6]">
+          <Link to="/crm/leads/duplicates" className="inline-flex h-11 items-center gap-2 rounded-control border border-line bg-white px-5 text-[14px] font-bold hover:bg-beige">
             <Copy className="h-4 w-4" /> Duplicates
           </Link>
         )}
@@ -158,7 +158,7 @@ export function LeadsPage() {
       {views.length > 0 && (
         <div className="flex flex-wrap items-center gap-2" aria-label="Saved views">
           {views.map((v) => (
-            <span key={v.id} className="inline-flex items-center rounded-full border border-[#D0D1DB] bg-white">
+            <span key={v.id} className="inline-flex items-center rounded-full border border-line bg-white">
               <button type="button" onClick={() => setParams(new URLSearchParams(JSON.parse(v.filtersJson) as Record<string, string>))} className="py-2 pl-4 pr-1 text-[13px] font-medium hover:underline">
                 {v.name}
               </button>
@@ -166,7 +166,7 @@ export function LeadsPage() {
                 type="button"
                 aria-label={`Delete view ${v.name}`}
                 onClick={() => run({ method: "DELETE", path: `/api/saved-views/${v.id}`, done: "View deleted." })}
-                className="flex h-9 w-9 items-center justify-center rounded-full text-[#52635F] hover:text-[#B23A32]"
+                className="flex h-9 w-9 items-center justify-center rounded-full text-muted hover:text-danger"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
@@ -238,19 +238,19 @@ export function LeadsPage() {
                 {items.map((lead) => {
                   const temp = getLeadTemperature(lead.score);
                   return (
-                    <tr key={lead.id} className="hover:bg-[#F6F7F4]/60">
+                    <tr key={lead.id} className="hover:bg-ivory/60">
                       <td>
-                        <Link to={`/crm/leads/${lead.id}`} className="font-bold text-[#0A302C] hover:underline">
+                        <Link to={`/crm/leads/${lead.id}`} className="font-bold text-ink hover:underline">
                           {lead.name}
                         </Link>
-                        <p className="text-[12px] text-[#52635F]">
+                        <p className="text-[12px] text-muted">
                           {lead.phone}
                           {lead.optedOut && " • Opted out"}
                         </p>
                       </td>
                       <td>
                         {lead.configuration || "Type not shared"} • {lead.budgetText || "Budget not shared"}
-                        <p className="text-[12px] text-[#52635F]">{lead.project?.name || lead.preferredLocation || "Location not shared"}</p>
+                        <p className="text-[12px] text-muted">{lead.project?.name || lead.preferredLocation || "Location not shared"}</p>
                       </td>
                       <td>
                         <Badge tone="teal">{LEAD_STAGE_LABELS[lead.stage]}</Badge>
@@ -260,7 +260,7 @@ export function LeadsPage() {
                           {temp} ({lead.score})
                         </Badge>
                       </td>
-                      <td className="text-[13px] text-[#52635F]">{label(lead.source)}</td>
+                      <td className="text-[13px] text-muted">{label(lead.source)}</td>
                       <td className="text-[13px]">{lead.owner?.name || "Unassigned"}</td>
                     </tr>
                   );
@@ -300,7 +300,7 @@ export function Pager({ page, pages, onPage }: { page: number; pages: number; on
       <Button size="sm" variant="secondary" disabled={page <= 1} onClick={() => onPage(page - 1)}>
         Previous
       </Button>
-      <span className="text-[13px] text-[#52635F]">
+      <span className="text-[13px] text-muted">
         Page {page} of {pages}
       </span>
       <Button size="sm" variant="secondary" disabled={page >= pages} onClick={() => onPage(page + 1)}>

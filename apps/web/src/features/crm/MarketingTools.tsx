@@ -21,7 +21,7 @@ export function TrackedLinkCard({ campaigns }: { campaigns: CampaignOption[] }) 
   const url = `${window.location.origin}/projects/${path}?${new URLSearchParams({ utm_source: source, ...(tag ? { utm_campaign: tag } : {}) })}`;
   return (
     <Card className="space-y-4">
-      <h2 className="text-[18px] font-bold text-[#0A302C]">Tracked link</h2>
+      <h2 className="text-[18px] font-bold text-ink">Tracked link</h2>
       <Select label="Project" value={path ?? ""} onChange={(e) => setSlug(e.target.value)}>
         {projects.map((p) => (
           <option key={p.id} value={p.slug}>
@@ -48,7 +48,7 @@ export function TrackedLinkCard({ campaigns }: { campaigns: CampaignOption[] }) 
             ))}
         </Select>
       </div>
-      <p className="break-all rounded-[10px] border border-[#D5DDD9] bg-[#F6F7F4] p-3 text-[13px]">{url}</p>
+      <p className="break-all rounded-card border border-line bg-ivory p-3 text-[13px]">{url}</p>
       <Button
         leftIcon={<Copy className="h-4 w-4" />}
         disabled={!path}
@@ -70,7 +70,7 @@ export function AdCopyCard() {
   const [input, setInput] = useState<Record<string, string | undefined>>({});
   return (
     <Card className="space-y-4">
-      <h2 className="text-[18px] font-bold text-[#0A302C]">Write ad copy</h2>
+      <h2 className="text-[18px] font-bold text-ink">Write ad copy</h2>
       <form
         className="space-y-4"
         onSubmit={(e) => {
@@ -99,9 +99,9 @@ export function AdCopyCard() {
         </Button>
       </form>
       {result && (
-        <div className="space-y-3 rounded-[10px] border border-[#D0D1DB] bg-[#F4F5F7] p-4 text-[14px]">
+        <div className="space-y-3 rounded-card border border-line bg-ivory p-4 text-[14px]">
           <p className="whitespace-pre-wrap">{result.copy}</p>
-          <p className="text-[12px] text-[#52635F]">Uses only this project&apos;s stored facts. Written by: {result.mode}</p>
+          <p className="text-[12px] text-muted">Uses only this project&apos;s stored facts. Written by: {result.mode}</p>
           <Button
             size="sm"
             variant="secondary"
@@ -152,7 +152,7 @@ export function AssetLibrary({ manage, campaigns }: { manage: boolean; campaigns
   return (
     <section className="space-y-3">
       <div className="flex items-center justify-between">
-        <h2 className="text-[18px] font-bold text-[#0A302C]">Videos, images and copy</h2>
+        <h2 className="text-[18px] font-bold text-ink">Videos, images and copy</h2>
         {manage && (
           <Button size="sm" onClick={() => setAdding(true)}>
             Add asset
@@ -172,12 +172,12 @@ export function AssetLibrary({ manage, campaigns }: { manage: boolean; campaigns
                     <p className="font-bold">{a.title}</p>
                     <Badge tone={a.approved ? "teal" : "warm"}>{a.approved ? "Approved" : "Not approved"}</Badge>
                   </div>
-                  <p className="text-[12px] text-[#52635F]">
+                  <p className="text-[12px] text-muted">
                     {label(a.type)} • {a.language === "te" ? "Telugu" : "English"}
                   </p>
-                  {a.type === "IMAGE" && a.url && <img src={mediaUrl(a.url)} alt={a.title} loading="lazy" className="h-36 w-full rounded-[8px] object-cover" />}
+                  {a.type === "IMAGE" && a.url && <img src={mediaUrl(a.url)} alt={a.title} loading="lazy" className="h-36 w-full rounded-control object-cover" />}
                   {a.type === "VIDEO" && a.url && (
-                    <a href={mediaUrl(a.url)} target="_blank" rel="noreferrer" className="font-medium text-[#0F4C45] underline">
+                    <a href={mediaUrl(a.url)} target="_blank" rel="noreferrer" className="font-medium text-burgundy underline">
                       Open video
                     </a>
                   )}

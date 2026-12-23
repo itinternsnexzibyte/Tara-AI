@@ -66,17 +66,17 @@ export function SiteVisitsPage() {
                     <Link to={`/crm/leads/${v.lead.id}`} className="font-bold hover:underline">
                       {v.lead.name}
                     </Link>
-                    <p className="text-[12px] text-[#52635F]">{v.lead.phone}</p>
+                    <p className="text-[12px] text-muted">{v.lead.phone}</p>
                   </td>
                   <td>{v.project.name}</td>
                   <td className="whitespace-nowrap text-[13px]">
                     {dateTime(v.slotAt)}
-                    {view === "open" && new Date(v.slotAt) < new Date() && <span className="block font-bold text-[#B23A32]">Record the outcome</span>}
+                    {view === "open" && new Date(v.slotAt) < new Date() && <span className="block font-bold text-danger">Record the outcome</span>}
                   </td>
                   <td className="text-[13px]">{v.owner?.name ?? "Unassigned"}</td>
                   <td className="max-w-[260px]">
                     <Badge tone={v.status === "COMPLETED" || v.status === "CONFIRMED" ? "teal" : "warm"}>{label(v.status)}</Badge>
-                    {(v.outcome || v.cancelReason) && <p className="mt-1 text-[13px] text-[#52635F]">{v.outcome || v.cancelReason}</p>}
+                    {(v.outcome || v.cancelReason) && <p className="mt-1 text-[13px] text-muted">{v.outcome || v.cancelReason}</p>}
                     {v.customerRating && <p className="text-[13px]">Rating: {v.customerRating} of 5</p>}
                   </td>
                   <td>

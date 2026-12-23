@@ -76,10 +76,10 @@ export function AdminDashboardPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-[30px] leading-[38px] font-semibold text-[#101014]">
+          <h1 className="font-display text-[30px] leading-[38px] font-semibold text-ink">
             Admin Dashboard
           </h1>
-          <p className="text-[14px] text-[#3D3D47]">
+          <p className="text-[14px] text-muted">
             Organization-wide leads, Tara AI voice metrics, and system health (Asia/Kolkata).
           </p>
         </div>
@@ -130,11 +130,11 @@ export function AdminDashboardPage() {
                 key={kpi.label}
                 type="button"
                 onClick={kpi.onClick}
-                className="text-left rounded-[14px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4169E1]"
+                className="text-left rounded-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
               >
                 <Card className="tara-card-hover h-full">
-                  <p className="text-[12px] font-medium text-[#3D3D47]">{kpi.label}</p>
-                  <p className="mt-2 font-display text-[28px] font-semibold text-[#101014]">
+                  <p className="text-[12px] font-medium text-muted">{kpi.label}</p>
+                  <p className="mt-2 font-display text-[28px] font-semibold text-ink">
                     {kpi.value}
                   </p>
                 </Card>
@@ -146,7 +146,7 @@ export function AdminDashboardPage() {
           <div className="grid gap-6 lg:grid-cols-12">
             <Card className="lg:col-span-7">
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-[16px] font-bold text-[#101014]">
+                <h2 className="text-[16px] font-bold text-ink">
                   Lead &amp; Conversion Trend ({searchParams.get("granularity") === "monthly" ? "Monthly" : "Weekly"})
                 </h2>
                 <Button size="sm" variant="text" onClick={() => goToLeads()}>
@@ -156,14 +156,14 @@ export function AdminDashboardPage() {
               <div className="h-[240px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={data.trend}>
-                    <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: "#3D3D47", fontSize: 12 }} />
-                    <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fill: "#3D3D47", fontSize: 12 }} width={28} />
-                    <Tooltip contentStyle={{ borderRadius: 8, borderColor: "#D0D1DB", fontSize: 13 }} />
+                    <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: "var(--color-muted)", fontSize: 12 }} />
+                    <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fill: "var(--color-muted)", fontSize: 12 }} width={28} />
+                    <Tooltip contentStyle={{ borderRadius: 8, borderColor: "var(--color-line)", fontSize: 13 }} />
                     <Legend />
                     <Bar
                       dataKey="leads"
                       name="Leads"
-                      fill="#3D3D47"
+                      fill="var(--color-muted)"
                       radius={[5, 5, 0, 0]}
                       cursor="pointer"
                       onClick={() => goToLeads()}
@@ -171,7 +171,7 @@ export function AdminDashboardPage() {
                     <Bar
                       dataKey="conversions"
                       name="Conversions"
-                      fill="#4169E1"
+                      fill="var(--color-burgundy)"
                       radius={[5, 5, 0, 0]}
                       cursor="pointer"
                       onClick={() => goToLeads({ stage: "CONVERTED" })}
@@ -182,7 +182,7 @@ export function AdminDashboardPage() {
             </Card>
 
             <Card className="lg:col-span-5">
-              <h2 className="text-[16px] font-bold text-[#101014] mb-4">Lead Sources</h2>
+              <h2 className="text-[16px] font-bold text-ink mb-4">Lead Sources</h2>
               {data.leadSources.length === 0 ? (
                 <EmptyState
                   title="No leads in period"
@@ -199,9 +199,9 @@ export function AdminDashboardPage() {
                         axisLine={false}
                         tickLine={false}
                         width={88}
-                        tick={{ fill: "#101014", fontSize: 12 }}
+                        tick={{ fill: "var(--color-ink)", fontSize: 12 }}
                       />
-                      <Tooltip contentStyle={{ borderRadius: 8, borderColor: "#D0D1DB", fontSize: 13 }} />
+                      <Tooltip contentStyle={{ borderRadius: 8, borderColor: "var(--color-line)", fontSize: 13 }} />
                       <Bar
                         dataKey="count"
                         name="Leads"
@@ -212,7 +212,7 @@ export function AdminDashboardPage() {
                         }}
                       >
                         {data.leadSources.map((entry, idx) => (
-                          <Cell key={entry.source} fill={idx === 0 ? "#4169E1" : "#3D3D47"} />
+                          <Cell key={entry.source} fill={idx === 0 ? "var(--color-burgundy)" : "var(--color-muted)"} />
                         ))}
                       </Bar>
                     </BarChart>
@@ -226,52 +226,52 @@ export function AdminDashboardPage() {
           <div className="grid gap-6 lg:grid-cols-12">
             <Card className="lg:col-span-5 space-y-4">
               <div className="flex items-center justify-between">
-                <h2 className="flex items-center gap-2 text-[16px] font-bold text-[#101014]">
-                  <PhoneCall className="h-4 w-4 text-[#4169E1]" /> Tara AI Performance
+                <h2 className="flex items-center gap-2 text-[16px] font-bold text-ink">
+                  <PhoneCall className="h-4 w-4 text-burgundy" /> Tara AI Performance
                 </h2>
-                <Link to="/crm/calls" className="text-[13px] font-bold text-[#4169E1] hover:underline">
+                <Link to="/crm/calls" className="text-[13px] font-bold text-burgundy hover:underline">
                   Call logs →
                 </Link>
               </div>
               <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-[10px] border border-[#D0D1DB] bg-[#F4F5F7] p-3.5">
-                  <p className="text-[12px] text-[#3D3D47]">Calls attempted</p>
-                  <p className="mt-1 font-display text-[24px] font-semibold text-[#101014]">
+                <div className="rounded-card border border-line bg-ivory p-3.5">
+                  <p className="text-[12px] text-muted">Calls attempted</p>
+                  <p className="mt-1 font-display text-[24px] font-semibold text-ink">
                     {data.tara.callsAttempted}
                   </p>
                 </div>
-                <div className="rounded-[10px] border border-[#D0D1DB] bg-[#F4F5F7] p-3.5">
-                  <p className="text-[12px] text-[#3D3D47]">Calls answered</p>
-                  <p className="mt-1 font-display text-[24px] font-semibold text-[#101014]">
+                <div className="rounded-card border border-line bg-ivory p-3.5">
+                  <p className="text-[12px] text-muted">Calls answered</p>
+                  <p className="mt-1 font-display text-[24px] font-semibold text-ink">
                     {data.tara.callsAnswered}
                   </p>
                 </div>
-                <div className="rounded-[10px] border border-[#D0D1DB] bg-[#F4F5F7] p-3.5">
-                  <p className="text-[12px] text-[#3D3D47]">Calls failed</p>
-                  <p className="mt-1 font-display text-[24px] font-semibold text-[#C93B3B]">
+                <div className="rounded-card border border-line bg-ivory p-3.5">
+                  <p className="text-[12px] text-muted">Calls failed</p>
+                  <p className="mt-1 font-display text-[24px] font-semibold text-danger">
                     {data.tara.callsFailed}
                   </p>
                 </div>
-                <div className="rounded-[10px] border border-[#D0D1DB] bg-[#F4F5F7] p-3.5">
-                  <p className="text-[12px] text-[#3D3D47]">AI cost</p>
-                  <p className="mt-1 text-[16px] font-bold text-[#3D3D47]">
+                <div className="rounded-card border border-line bg-ivory p-3.5">
+                  <p className="text-[12px] text-muted">AI cost</p>
+                  <p className="mt-1 text-[16px] font-bold text-muted">
                     {data.tara.aiCost === null ? "Not available" : `₹${data.tara.aiCost}`}
                   </p>
                 </div>
               </div>
 
-              <div className="border-t border-[#D0D1DB] pt-4 space-y-2.5">
-                <p className="text-[13px] font-bold text-[#101014]">Integration status &amp; alerts</p>
+              <div className="border-t border-line pt-4 space-y-2.5">
+                <p className="text-[13px] font-bold text-ink">Integration status &amp; alerts</p>
                 {data.system.integrationStatus.map((item) => (
                   <div
                     key={item.name}
-                    className="flex items-start justify-between gap-2 rounded-[8px] border border-[#D0D1DB] px-3 py-2"
+                    className="flex items-start justify-between gap-2 rounded-control border border-line px-3 py-2"
                   >
                     <div>
-                      <p className="text-[13px] font-semibold text-[#101014]">{item.name}</p>
+                      <p className="text-[13px] font-semibold text-ink">{item.name}</p>
                       {item.error && (
-                        <p className="text-[12px] text-[#3D3D47] flex items-center gap-1 mt-0.5">
-                          <AlertTriangle className="h-3.5 w-3.5 text-[#C93B3B] shrink-0" />
+                        <p className="text-[12px] text-muted flex items-center gap-1 mt-0.5">
+                          <AlertTriangle className="h-3.5 w-3.5 text-danger shrink-0" />
                           {item.error}
                         </p>
                       )}
@@ -284,10 +284,10 @@ export function AdminDashboardPage() {
 
             <Card className="lg:col-span-7 space-y-4">
               <div className="flex items-center justify-between">
-                <h2 className="flex items-center gap-2 text-[16px] font-bold text-[#101014]">
-                  <ShieldCheck className="h-4 w-4 text-[#4169E1]" /> Recent Audit Log
+                <h2 className="flex items-center gap-2 text-[16px] font-bold text-ink">
+                  <ShieldCheck className="h-4 w-4 text-burgundy" /> Recent Audit Log
                 </h2>
-                <Link to="/crm/users" className="text-[13px] font-bold text-[#4169E1] hover:underline">
+                <Link to="/crm/users" className="text-[13px] font-bold text-burgundy hover:underline">
                   User roles →
                 </Link>
               </div>
@@ -295,16 +295,16 @@ export function AdminDashboardPage() {
               {data.system.recentAuditLogs.length === 0 ? (
                 <EmptyState title="No audit events yet" description="System and user actions will appear here." />
               ) : (
-                <div className="divide-y divide-[#D0D1DB]">
+                <div className="divide-y divide-line">
                   {data.system.recentAuditLogs.map((log) => (
                     <div key={log.id} className="flex items-center justify-between gap-3 py-2.5 text-[13px]">
                       <div className="min-w-0">
-                        <p className="font-bold text-[#101014] truncate">{log.action}</p>
-                        <p className="text-[#3D3D47]">
+                        <p className="font-bold text-ink truncate">{log.action}</p>
+                        <p className="text-muted">
                           {log.actor} ({log.role}) • {log.entityType}
                         </p>
                       </div>
-                      <time className="shrink-0 text-[12px] text-[#3D3D47]">
+                      <time className="shrink-0 text-[12px] text-muted">
                         {new Date(log.createdAt).toLocaleString("en-IN", {
                           timeZone: "Asia/Kolkata",
                           day: "numeric",

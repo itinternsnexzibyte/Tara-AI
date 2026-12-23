@@ -14,9 +14,9 @@ const ACCOUNTS = [
 export function DemoLogins({ onPick }: { onPick: (email: string, password: string) => void }) {
   if (!SHOW_DEMO_LOGINS) return null;
   return (
-    <div className="mt-6 border-t border-[#D0D1DB] pt-4">
-      <p className="flex items-center gap-1.5 text-[12px] font-semibold text-[#3D3D47]">
-        <ShieldCheck className="h-4 w-4 text-[#4169E1]" /> Sample accounts (1-click fill)
+    <div className="mt-6 border-t border-line pt-4">
+      <p className="flex items-center gap-1.5 text-[12px] font-semibold text-muted">
+        <ShieldCheck className="h-4 w-4 text-burgundy" /> Sample accounts (1-click fill)
       </p>
       <div className="mt-2.5 grid grid-cols-3 gap-2">
         {ACCOUNTS.map(([name, email, password]) => (

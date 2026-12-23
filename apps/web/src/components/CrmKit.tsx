@@ -24,8 +24,8 @@ export function PageHeader({ title, description, children }: { title: string; de
   return (
     <div className="flex flex-wrap items-center justify-between gap-4">
       <div>
-        <h1 className="font-display text-[30px] leading-[38px] font-semibold text-[#0A302C]">{title}</h1>
-        {description && <p className="max-w-2xl text-[14px] text-[#52635F]">{description}</p>}
+        <h1 className="font-display text-[30px] leading-[38px] font-semibold text-ink">{title}</h1>
+        {description && <p className="max-w-2xl text-[14px] text-muted">{description}</p>}
       </div>
       {children && <div className="flex flex-wrap gap-2">{children}</div>}
     </div>
@@ -41,8 +41,8 @@ export function Notice({ value }: { value: NoticeValue | null }) {
   return (
     <p
       role={value.ok ? "status" : "alert"}
-      className={`rounded-[10px] border px-4 py-3 text-[14px] ${
-        value.ok ? "border-[#C8DBD0] bg-[#DDE8E2]/60 text-[#0A302C]" : "border-[#F6C8C3] bg-[#FDECEA] text-[#B23A32]"
+      className={`rounded-card border px-4 py-3 text-[14px] ${
+        value.ok ? "border-rose-line bg-beige/60 text-ink" : "border-danger-line bg-danger-soft text-danger"
       }`}
     >
       {value.text}
@@ -53,7 +53,7 @@ export function Notice({ value }: { value: NoticeValue | null }) {
 export function DataTable({ head, children }: { head: string[]; children: React.ReactNode }) {
   return (
     <Table>
-      <thead className="bg-[#F6F7F4] text-[13px] font-semibold text-[#52635F]">
+      <thead className="bg-ivory text-[13px] font-semibold text-muted">
         <tr>
           {head.map((h) => (
             <th key={h} scope="col" className="px-4 py-3">
@@ -62,7 +62,7 @@ export function DataTable({ head, children }: { head: string[]; children: React.
           ))}
         </tr>
       </thead>
-      <tbody className="divide-y divide-[#D5DDD9] [&_td]:px-4 [&_td]:py-3 [&_td>div.flex-wrap]:min-w-[190px]">{children}</tbody>
+      <tbody className="divide-y divide-line [&_td]:px-4 [&_td]:py-3 [&_td>div.flex-wrap]:min-w-[190px]">{children}</tbody>
     </Table>
   );
 }
@@ -127,8 +127,8 @@ export function FormButtons({ onCancel, pending, submit = "Save" }: { onCancel: 
 
 export function CheckField({ text, checked, onChange }: { text: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
-    <label className="flex cursor-pointer items-start gap-2.5 text-[14px] text-[#17211F]">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[#0F4C45]" />
+    <label className="flex cursor-pointer items-start gap-2.5 text-[14px] text-ink">
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-burgundy" />
       <span>{text}</span>
     </label>
   );

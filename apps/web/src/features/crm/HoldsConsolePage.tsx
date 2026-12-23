@@ -36,12 +36,12 @@ export function HoldsConsolePage() {
                 <tr key={h.id}>
                   <td>
                     <p className="font-bold">{h.requesterName}</p>
-                    <p className="text-[12px] text-[#52635F]">{h.requesterPhone}</p>
+                    <p className="text-[12px] text-muted">{h.requesterPhone}</p>
                     {h.notes && <p className="text-[13px]">{h.notes}</p>}
                   </td>
                   <td>
                     {h.unit ? `${h.unit.number}, ${h.unit.config}` : "Unit removed"}
-                    {h.unit && <p className="text-[12px] text-[#52635F]">{h.unit.project.name}</p>}
+                    {h.unit && <p className="text-[12px] text-muted">{h.unit.project.name}</p>}
                   </td>
                   <td>
                     <Badge tone={h.status === "APPROVED" ? "teal" : h.status === "PENDING" ? "warm" : "neutral"}>{label(h.status)}</Badge>

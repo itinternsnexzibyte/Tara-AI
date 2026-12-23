@@ -108,26 +108,26 @@ export function TaraChatPanel({
   }
 
   return (
-    <div className="flex h-[min(560px,calc(100dvh-8rem))] flex-col overflow-hidden rounded-[14px] border border-[#D5DDD9] bg-white">
+    <div className="flex h-[min(560px,calc(100dvh-8rem))] flex-col overflow-hidden rounded-card border border-line bg-white">
       {/* Minimalist Dark Header */}
-      <div className="flex items-center justify-between bg-[#101014] px-5 py-4 text-white">
+      <div className="flex items-center justify-between bg-night px-5 py-4 text-white">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#4169E1] text-white">
+          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-burgundy text-white">
             <Sparkles className="h-4 w-4" aria-hidden="true" />
           </div>
           <div>
             <p className="text-[16px] font-bold leading-5">{agent?.agentName ?? "Tara"}</p>
-            <p className="text-[12px] text-[#D0D1DB]/80">{staff ? "A person from our team is answering" : "AI assistant"}</p>
+            <p className="text-[12px] text-beige/80">{staff ? "A person from our team is answering" : "AI assistant"}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <div className="flex rounded-[8px] border border-white/20 p-0.5 text-[12px]">
+          <div className="flex rounded-control border border-white/20 p-0.5 text-[12px]">
             <button
               type="button"
   aria-pressed={language === "en"}
               onClick={() => setLanguage("en")}
-              className={`rounded-[6px] px-2.5 py-1 font-medium transition-colors ${
-                language === "en" ? "bg-white text-[#101014]" : "text-white/80 hover:text-white"
+              className={`rounded-control px-2.5 py-1 font-medium transition-colors ${
+                language === "en" ? "bg-white text-ink" : "text-white/80 hover:text-white"
               }`}
             >
               EN
@@ -136,8 +136,8 @@ export function TaraChatPanel({
               type="button"
               aria-pressed={language === "te"}
               onClick={() => setLanguage("te")}
-              className={`font-telugu rounded-[6px] px-2.5 py-1 font-medium transition-colors ${
-                language === "te" ? "bg-white text-[#101014]" : "text-white/80 hover:text-white"
+              className={`font-telugu rounded-control px-2.5 py-1 font-medium transition-colors ${
+                language === "te" ? "bg-white text-ink" : "text-white/80 hover:text-white"
               }`}
             >
               తెలుగు
@@ -148,7 +148,7 @@ export function TaraChatPanel({
               type="button"
               onClick={onClose}
               aria-label="Close TARA AI"
-              className="flex h-8 w-8 items-center justify-center rounded-[6px] text-[#D0D1DB] hover:bg-white/10 hover:text-white"
+              className="flex h-8 w-8 items-center justify-center rounded-control text-beige hover:bg-white/10 hover:text-white"
             >
               <X className="h-4 w-4" />
             </button>
@@ -159,7 +159,7 @@ export function TaraChatPanel({
       {/* Message list */}
       <div
         ref={listRef}
-        className="flex-1 space-y-3 overflow-y-auto bg-[#F6F7F4]/50 p-4"
+        className="flex-1 space-y-3 overflow-y-auto bg-ivory/50 p-4"
         aria-live="polite"
       >
         {shown.map((m) => (
@@ -168,10 +168,10 @@ export function TaraChatPanel({
             className={`flex ${m.sender === "CUSTOMER" ? "justify-end" : "justify-start"}`}
           >
             <div
-              className={`max-w-[85%] rounded-[14px] px-4 py-2.5 text-[14px] leading-6 ${
+              className={`max-w-[85%] rounded-card px-4 py-2.5 text-[14px] leading-6 ${
                 m.sender === "CUSTOMER"
-                  ? "bg-[#4169E1] text-white"
-                  : "bg-[#E6E6E6] text-[#101014]"
+                  ? "bg-burgundy text-white"
+                  : "bg-beige text-ink"
               } ${language === "te" ? "font-telugu" : ""}`}
             >
               {m.sender === "STAFF" && <p className="text-[12px] font-bold">Our team</p>}
@@ -180,7 +180,7 @@ export function TaraChatPanel({
           </div>
         ))}
         {error && (
-          <p role="alert" className="rounded-[8px] bg-[#FDECEA] px-3 py-2 text-[13px] text-[#B23A32]">
+          <p role="alert" className="rounded-control bg-danger-soft px-3 py-2 text-[13px] text-danger">
             {error}
           </p>
         )}
@@ -188,14 +188,14 @@ export function TaraChatPanel({
 
       {/* Quick reply pills */}
       {suggestions.length > 0 && (
-        <div className="flex flex-wrap gap-2 border-t border-[#D5DDD9] bg-white px-4 py-2.5">
+        <div className="flex flex-wrap gap-2 border-t border-line bg-white px-4 py-2.5">
           {suggestions.map((chip) => (
             <button
               key={chip}
               type="button"
               disabled={sending}
               onClick={() => sendMessage(chip)}
-              className="rounded-full border border-[#0F4C45]/40 bg-white px-3.5 py-1.5 text-[13px] font-medium text-[#0F4C45] transition-colors hover:bg-[#DDE8E2]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8863B]"
+              className="rounded-full border border-burgundy/40 bg-white px-3.5 py-1.5 text-[13px] font-medium text-burgundy transition-colors hover:bg-beige/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
             >
               {chip}
             </button>
@@ -203,7 +203,7 @@ export function TaraChatPanel({
         </div>
       )}
 
-      <p className="border-t border-[#D5DDD9] px-4 pt-2 text-[12px] leading-4 text-[#52635F]">
+      <p className="border-t border-line px-4 pt-2 text-[12px] leading-4 text-muted">
         If you share your number, you agree that we may call or message you about your enquiry. Say &ldquo;stop&rdquo; at any time.
       </p>
 
@@ -224,7 +224,7 @@ export function TaraChatPanel({
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder={language === "te" ? "మీ సందేశం టైప్ చేయండి..." : "Type a message..."}
-          className="h-11 flex-1 rounded-[8px] border border-[#D5DDD9] bg-white px-3.5 text-[14px] text-[#17211F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8863B]"
+          className="h-11 flex-1 rounded-control border border-line bg-white px-3.5 text-[14px] text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
         />
         <Button type="submit" size="md" loading={sending} rightIcon={<Send className="h-4 w-4" />}>
           Send

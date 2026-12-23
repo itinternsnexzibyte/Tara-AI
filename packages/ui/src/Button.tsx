@@ -15,15 +15,15 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    "bg-[#4169E1] text-white border border-transparent hover:bg-[#3157CA] tara-btn-glow disabled:bg-[#D0D1DB] disabled:text-[#3D3D47]",
+    "bg-burgundy text-white border border-transparent hover:bg-burgundy-soft disabled:bg-line disabled:text-muted",
   secondary:
-    "bg-white text-[#101014] border border-[#D0D1DB] hover:bg-[#E6E6E6] hover:border-[#3D3D47] disabled:bg-[#F4F5F7] disabled:text-[#3D3D47]",
+    "bg-white text-ink border border-line hover:bg-beige hover:border-night-line disabled:bg-ivory disabled:text-muted",
   accent:
-    "bg-[#4169E1] text-white border border-transparent hover:bg-[#3157CA] tara-btn-glow disabled:bg-[#D0D1DB] disabled:text-[#3D3D47]",
+    "bg-gold text-ink border border-transparent hover:bg-beige disabled:bg-line disabled:text-muted",
   text:
-    "bg-transparent text-[#3D3D47] border border-transparent hover:bg-[#E6E6E6] hover:text-[#101014] disabled:text-[#3D3D47]/50",
+    "bg-transparent text-muted border border-transparent hover:bg-beige hover:text-ink disabled:text-muted/50",
   destructive:
-    "bg-[#C93B3B] text-white border border-transparent hover:bg-[#A82C2C] disabled:bg-[#D0D1DB] disabled:text-[#3D3D47]",
+    "bg-danger text-white border border-transparent hover:bg-danger-dark disabled:bg-line disabled:text-muted",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
@@ -57,10 +57,10 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         disabled={isDisabled}
         aria-busy={loading || undefined}
         className={cn(
-          "inline-flex items-center justify-center gap-2 rounded-[8px] font-bold tracking-[-0.01em] select-none",
+          "inline-flex items-center justify-center gap-2 rounded-control font-semibold select-none",
           "transition-all duration-150 ease-out",
-          "active:scale-[0.98] disabled:active:scale-100",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4169E1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#101014]",
+          "",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-white",
           "disabled:cursor-not-allowed",
           variantClasses[variant],
           sizeClasses[size],

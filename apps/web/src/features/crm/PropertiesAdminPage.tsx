@@ -36,8 +36,8 @@ function ProjectList({ onOpen }: { onOpen: (id: string) => void }) {
               {items.map((p) => (
                 <tr key={p.id}>
                   <td>
-                    <p className="font-bold text-[#0A302C]">{p.name}</p>
-                    <p className="text-[12px] text-[#52635F]">{p.location.name}</p>
+                    <p className="font-bold text-ink">{p.name}</p>
+                    <p className="text-[12px] text-muted">{p.location.name}</p>
                   </td>
                   <td>{label(p.propertyType)}</td>
                   <td className="whitespace-nowrap">
@@ -74,14 +74,14 @@ function ProjectAdmin({ id, onBack }: { id: string; onBack: () => void }) {
   const manage = can("projects.manage");
   return (
     <div className="space-y-6">
-      <button type="button" onClick={onBack} className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[#0F4C45] hover:underline">
+      <button type="button" onClick={onBack} className="inline-flex items-center gap-1.5 text-[14px] font-medium text-burgundy hover:underline">
         <ArrowLeft className="h-4 w-4" /> All projects
       </button>
       <QueryView query={query}>
         {({ project }) => (
           <>
             <PageHeader title={project.name} description={`${project.address} • ${label(project.status)}`}>
-              <a href={`/projects/${project.slug}`} target="_blank" rel="noreferrer" className="self-center text-[14px] font-bold text-[#0F4C45] hover:underline">
+              <a href={`/projects/${project.slug}`} target="_blank" rel="noreferrer" className="self-center text-[14px] font-bold text-burgundy hover:underline">
                 View on website
               </a>
               {manage && <Button onClick={() => setDialog("project")}>Edit project</Button>}
@@ -90,7 +90,7 @@ function ProjectAdmin({ id, onBack }: { id: string; onBack: () => void }) {
             <Card className="space-y-3 text-[14px]">
               <h2 className="text-[16px] font-bold">Approvals</h2>
               <p>{project.rawApprovals || "No approval details entered."}</p>
-              <p className="text-[#52635F]">
+              <p className="text-muted">
                 {project.approvalVerified
                   ? `Verified ${dateTime(project.approvalVerifiedAt)}. Shown on the website and quoted by Tara.`
                   : "Not verified, so the website and Tara do not claim any approval for this project."}
@@ -112,7 +112,7 @@ function ProjectAdmin({ id, onBack }: { id: string; onBack: () => void }) {
             </Card>
 
             <div className="flex items-center justify-between">
-              <h2 className="text-[18px] font-bold text-[#0A302C]">Units ({project.units.length})</h2>
+              <h2 className="text-[18px] font-bold text-ink">Units ({project.units.length})</h2>
               {manage && (
                 <Button size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setDialog("new-unit")}>
                   Add unit
@@ -127,7 +127,7 @@ function ProjectAdmin({ id, onBack }: { id: string; onBack: () => void }) {
                   <tr key={u.id}>
                     <td className="font-bold">
                       {u.number}
-                      {u.floor !== null && <p className="text-[12px] font-normal text-[#52635F]">Floor {u.floor}</p>}
+                      {u.floor !== null && <p className="text-[12px] font-normal text-muted">Floor {u.floor}</p>}
                     </td>
                     <td>{u.config}</td>
                     <td className="whitespace-nowrap">{u.areaSqft} sq ft</td>
@@ -176,7 +176,7 @@ function UnitHistory({ unit }: { unit: Unit }) {
       <QueryView query={query}>
         {({ items }) =>
           items.length === 0 ? (
-            <p className="text-[14px] text-[#52635F]">No changes recorded.</p>
+            <p className="text-[14px] text-muted">No changes recorded.</p>
           ) : (
             <ul className="space-y-2 text-[14px]">
               {items.map((h) => (

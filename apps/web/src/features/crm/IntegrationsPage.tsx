@@ -48,7 +48,7 @@ export function IntegrationsPage() {
                   <p className="font-bold">{i.name}</p>
                   <Badge tone={i.configured ? "teal" : "warm"}>{i.configured ? "Connected" : "Not connected"}</Badge>
                 </div>
-                <p className="text-[13px] text-[#52635F]">{i.category}</p>
+                <p className="text-[13px] text-muted">{i.category}</p>
                 {i.note && <p className="break-words text-[13px]">{i.note}</p>}
               </Card>
             ))}

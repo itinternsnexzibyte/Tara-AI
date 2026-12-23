@@ -18,10 +18,10 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         {label && (
           <label
             htmlFor={inputId}
-            className="block text-[14px] font-medium leading-5 text-[#17211F]"
+            className="block text-[14px] font-medium leading-5 text-ink"
           >
             {label}
-            {props.required && <span className="ml-0.5 text-[#B23A32]" aria-hidden="true">*</span>}
+            {props.required && <span className="ml-0.5 text-danger" aria-hidden="true">*</span>}
           </label>
         )}
         <input
@@ -30,21 +30,21 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           aria-invalid={error ? true : undefined}
           aria-describedby={errorId}
           className={cn(
-            "h-11 w-full rounded-[8px] border bg-white px-3.5 text-[15px] text-[#17211F] placeholder:text-[#52635F]/70",
+            "h-11 w-full rounded-control border bg-white px-3.5 text-[15px] text-ink placeholder:text-muted/70",
             "transition-colors duration-150",
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8863B] focus-visible:border-[#0F4C45]",
-            "disabled:bg-[#F6F7F4] disabled:text-[#52635F] disabled:cursor-not-allowed",
-            error ? "border-[#B23A32] focus-visible:ring-[#B23A32]" : "border-[#D5DDD9]",
+            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:border-burgundy",
+            "disabled:bg-ivory disabled:text-muted disabled:cursor-not-allowed",
+            error ? "border-danger focus-visible:ring-danger" : "border-line",
             className
           )}
           {...props}
         />
         {error ? (
-          <p id={errorId} role="alert" className="text-[13px] font-medium text-[#B23A32]">
+          <p id={errorId} role="alert" className="text-[13px] font-medium text-danger">
             {error}
           </p>
         ) : hint ? (
-          <p className="text-[13px] text-[#52635F]">{hint}</p>
+          <p className="text-[13px] text-muted">{hint}</p>
         ) : null}
       </div>
     );
@@ -64,7 +64,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
     return (
       <div className="w-full space-y-1.5">
         {label && (
-          <label htmlFor={selectId} className="block text-[14px] font-medium leading-5 text-[#17211F]">
+          <label htmlFor={selectId} className="block text-[14px] font-medium leading-5 text-ink">
             {label}
           </label>
         )}
@@ -73,18 +73,18 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
           id={selectId}
           aria-invalid={error ? true : undefined}
           className={cn(
-            "h-11 w-full rounded-[8px] border bg-white px-3.5 text-[15px] text-[#17211F]",
+            "h-11 w-full rounded-control border bg-white px-3.5 text-[15px] text-ink",
             "transition-colors duration-150",
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8863B] focus-visible:border-[#0F4C45]",
-            "disabled:bg-[#F6F7F4] disabled:text-[#52635F]",
-            error ? "border-[#B23A32]" : "border-[#D5DDD9]",
+            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:border-burgundy",
+            "disabled:bg-ivory disabled:text-muted",
+            error ? "border-danger" : "border-line",
             className
           )}
           {...props}
         >
           {children}
         </select>
-        {error && <p role="alert" className="text-[13px] font-medium text-[#B23A32]">{error}</p>}
+        {error && <p role="alert" className="text-[13px] font-medium text-danger">{error}</p>}
       </div>
     );
   }
@@ -103,7 +103,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     return (
       <div className="w-full space-y-1.5">
         {label && (
-          <label htmlFor={taId} className="block text-[14px] font-medium leading-5 text-[#17211F]">
+          <label htmlFor={taId} className="block text-[14px] font-medium leading-5 text-ink">
             {label}
           </label>
         )}
@@ -112,15 +112,15 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           id={taId}
           aria-invalid={error ? true : undefined}
           className={cn(
-            "min-h-[96px] w-full rounded-[8px] border bg-white p-3.5 text-[15px] text-[#17211F] placeholder:text-[#52635F]/70",
+            "min-h-[96px] w-full rounded-control border bg-white p-3.5 text-[15px] text-ink placeholder:text-muted/70",
             "transition-colors duration-150",
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8863B] focus-visible:border-[#0F4C45]",
-            error ? "border-[#B23A32]" : "border-[#D5DDD9]",
+            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:border-burgundy",
+            error ? "border-danger" : "border-line",
             className
           )}
           {...props}
         />
-        {error && <p role="alert" className="text-[13px] font-medium text-[#B23A32]">{error}</p>}
+        {error && <p role="alert" className="text-[13px] font-medium text-danger">{error}</p>}
       </div>
     );
   }

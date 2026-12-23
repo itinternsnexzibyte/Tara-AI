@@ -58,7 +58,7 @@ function SettingCard<K extends SettingKey>({ name, title, initial, invalid, chil
         <h2 className="text-[18px] font-bold">{title}</h2>
         <Notice value={notice} />
         {children(draft, (patch) => setDraft({ ...draft, ...patch }))}
-        {problem && <p className="text-[14px] font-medium text-[#B23A32]">{problem}</p>}
+        {problem && <p className="text-[14px] font-medium text-danger">{problem}</p>}
         <Button type="submit" loading={pending} disabled={Boolean(problem)}>
           Save
         </Button>
@@ -93,7 +93,7 @@ function FollowUps({ initial }: { initial: Settings["followUps"] }) {
                     <option value="VOICE">AI call</option>
                     <option value="EMAIL">Email</option>
                   </Select>
-                  <button type="button" aria-label={`Remove step ${i + 1}`} disabled={v.steps.length === 1} onClick={() => set({ steps: v.steps.filter((_, j) => j !== i) })} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[8px] text-[#B23A32] disabled:opacity-40">
+                  <button type="button" aria-label={`Remove step ${i + 1}`} disabled={v.steps.length === 1} onClick={() => set({ steps: v.steps.filter((_, j) => j !== i) })} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-danger disabled:opacity-40">
                     <Trash2 className="h-4 w-4" />
                   </button>
                 </li>
@@ -164,7 +164,7 @@ function Duplicates({ initial }: { initial: Settings["duplicates"] }) {
     <SettingCard name="duplicates" title="Duplicate leads" initial={initial}>
       {(v, set) => (
         <>
-          <p className="text-[14px] text-[#52635F]">The same phone for the same project is always joined into one lead.</p>
+          <p className="text-[14px] text-muted">The same phone for the same project is always joined into one lead.</p>
           <Select label="Same phone, another project" value={v.samePhone} onChange={(e) => set({ samePhone: e.target.value as typeof v.samePhone })}>
             <option value="REVIEW">Ask a person to review</option>
             <option value="MERGE">Join automatically</option>
@@ -203,7 +203,7 @@ function Retention({ initial }: { initial: Settings["retention"] }) {
       {(v, set) => (
         <>
           <NumberField label="Months" min={1} max={120} value={v.lostLeadMonths} onChange={(lostLeadMonths) => set({ lostLeadMonths })} />
-          <p className="text-[14px] text-[#52635F]">Nothing is erased by itself. The Customer Data page shows what is due.</p>
+          <p className="text-[14px] text-muted">Nothing is erased by itself. The Customer Data page shows what is due.</p>
         </>
       )}
     </SettingCard>

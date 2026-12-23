@@ -72,14 +72,14 @@ export function KnowledgePage() {
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <h2 className="font-bold">{k.title}</h2>
-                      <p className="text-[13px] text-[#52635F]">
+                      <p className="text-[13px] text-muted">
                         {k.project?.name ?? "Company-wide"} • {label(k.category)} • {k.language === "te" ? "Telugu" : "English"} • version {k.version}
                       </p>
                     </div>
                     <Badge tone={k.approved ? "teal" : "warm"}>{k.approved ? "Approved" : "Waiting"}</Badge>
                   </div>
                   <p className="line-clamp-6 whitespace-pre-wrap text-[14px]">{k.text}</p>
-                  <p className="text-[12px] text-[#52635F]">
+                  <p className="text-[12px] text-muted">
                     {k.sourceRef && `Source: ${k.sourceRef}. `}
                     {k.lastVerifiedAt && `Checked ${dateTime(k.lastVerifiedAt)}.`}
                   </p>
@@ -188,11 +188,11 @@ function HistoryDialog({ entry, manage, onClose }: { entry: Entry; manage: boole
           ) : (
             <ol className="space-y-3">
               {items.map((v) => (
-                <li key={v.id} className="rounded-[10px] border border-[#D5DDD9] p-3 text-[14px]">
+                <li key={v.id} className="rounded-card border border-line p-3 text-[14px]">
                   <p className="font-bold">
                     Version {v.version}: {label(v.action)}
                   </p>
-                  <p className="text-[12px] text-[#52635F]">
+                  <p className="text-[12px] text-muted">
                     {v.actor ?? "System"}, {dateTime(v.createdAt)}
                   </p>
                   <p className="mt-2 whitespace-pre-wrap">{v.text}</p>
@@ -257,13 +257,13 @@ function Documents() {
   return (
     <Card>
       <h2 className="mb-3 text-[18px] font-bold">Uploaded documents</h2>
-      <ul className="divide-y divide-[#D5DDD9] text-[14px]">
+      <ul className="divide-y divide-line text-[14px]">
         {items.map((d) => (
           <li key={d.id} className="py-2.5">
-            <a href={mediaUrl(d.url)} target="_blank" rel="noreferrer" className="font-bold text-[#0F4C45] hover:underline">
+            <a href={mediaUrl(d.url)} target="_blank" rel="noreferrer" className="font-bold text-burgundy hover:underline">
               {d.title}
             </a>
-            <p className="text-[13px] text-[#52635F]">
+            <p className="text-[13px] text-muted">
               {d.filename}, {dateTime(d.createdAt)}. {d.note ?? `${d.entriesCount} entries.`}
             </p>
           </li>

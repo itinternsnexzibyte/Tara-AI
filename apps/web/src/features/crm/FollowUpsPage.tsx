@@ -45,20 +45,20 @@ export function FollowUpsPage() {
                 return (
                   <tr key={f.id}>
                     <td className="max-w-[340px]">
-                      <p className="font-medium text-[#0A302C]">{f.title}</p>
-                      <p className="text-[12px] text-[#52635F]">
+                      <p className="font-medium text-ink">{f.title}</p>
+                      <p className="text-[12px] text-muted">
                         {f.automated ? "Automatic" : label(f.channel)}
                         {["HIGH", "URGENT"].includes(f.priority) && ` • ${label(f.priority)} priority`}
                       </p>
-                      {(f.outcome || f.notes) && <p className="text-[13px] text-[#52635F]">{f.outcome || f.notes}</p>}
+                      {(f.outcome || f.notes) && <p className="text-[13px] text-muted">{f.outcome || f.notes}</p>}
                     </td>
                     <td>
-                      <Link to={`/crm/leads/${f.lead.id}`} className="font-bold text-[#0F4C45] hover:underline">
+                      <Link to={`/crm/leads/${f.lead.id}`} className="font-bold text-burgundy hover:underline">
                         {f.lead.name}
                       </Link>
-                      <p className="text-[12px] text-[#52635F]">{f.lead.phone}</p>
+                      <p className="text-[12px] text-muted">{f.lead.phone}</p>
                     </td>
-                    <td className={`whitespace-nowrap text-[13px] ${overdue ? "font-bold text-[#B23A32]" : ""}`}>
+                    <td className={`whitespace-nowrap text-[13px] ${overdue ? "font-bold text-danger" : ""}`}>
                       {dateTime(f.dueAt)}
                       {overdue && <span className="block">Overdue</span>}
                     </td>

@@ -15,28 +15,28 @@ const template = fs.readFileSync(indexPath, "utf8");
 
 const routes = [
   {
-    path: "/home",
-    title: "Hyderabad Homes, Plots & Villas | Hyderabad Properties",
+    path: "/tara-ai",
+    title: "Tara AI, the assistant behind The Hyderabad Properties",
     description:
-      "Explore residential plots, apartments, and villas across Hyderabad corridors with live pricing and admin-verified documentation.",
+      "Tara AI answers property questions in English and Telugu and helps the sales team follow up on every enquiry.",
   },
   {
     path: "/projects",
-    title: "Property Listings | Hyderabad Properties",
+    title: "Property Listings | The Hyderabad Properties",
     description:
       "Browse residential plots, apartments, villas, and commercial spaces across Hyderabad with live inventory and pricing.",
   },
   {
     path: "/about",
-    title: "About Hyderabad Properties | TARA AI",
+    title: "About The Hyderabad Properties | TARA AI",
     description:
-      "Learn how Hyderabad Properties pairs admin-verified project documentation and live inventory with TARA AI.",
+      "Learn how The Hyderabad Properties pairs admin-verified project documentation and live inventory with TARA AI.",
   },
   {
     path: "/contact",
-    title: "Contact & Site Visit Enquiry | Hyderabad Properties",
+    title: "Contact & Site Visit Enquiry | The Hyderabad Properties",
     description:
-      "Book a guided site visit or submit a consent-recorded property enquiry with Hyderabad Properties.",
+      "Book a guided site visit or submit a consent-recorded property enquiry with The Hyderabad Properties.",
   },
 ];
 

@@ -44,7 +44,7 @@ export function AuditLogPage() {
                     <td>{i.user?.name ?? "System"}</td>
                     <td className="font-medium">{label(i.action)}</td>
                     <td className="text-[13px]">{label(i.entityType)}</td>
-                    <td className="max-w-[360px] break-words text-[12px] text-[#52635F]">{i.detailJson && i.detailJson !== "{}" ? i.detailJson : "—"}</td>
+                    <td className="max-w-[360px] break-words text-[12px] text-muted">{i.detailJson && i.detailJson !== "{}" ? i.detailJson : "—"}</td>
                   </tr>
                 ))}
               </DataTable>
