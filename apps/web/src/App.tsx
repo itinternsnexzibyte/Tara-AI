@@ -1,38 +1,19 @@
 import React, { Suspense, lazy } from "react";
-import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { matchPath, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import type { Permission } from "@tara/shared";
 import { Skeleton } from "@tara/ui";
 import { PublicLayout } from "./components/PublicLayout.js";
 import { useAuth } from "./context/AuthContext.js";
 import { NotFoundPage } from "./features/public/NotFoundPage.js";
-import { HomePage } from "./features/public/HomePage.js";
-import { captureAttribution } from "./lib/attribution.js";
+import { HomePage, HomeSections } from "./features/public/HomePage.js";
+import { page, type Page } from "./lib/page.js";
 import { getRoleDashboardPath } from "./lib/roleRoutes.js";
 
-const AboutPage = lazy(() => import("./features/public/AboutPage.js").then((m) => ({ default: m.AboutPage })));
-const ContactPage = lazy(() => import("./features/public/ContactPage.js").then((m) => ({ default: m.ContactPage })));
-const NewsPage = lazy(() => import("./features/public/NewsPages.js").then((m) => ({ default: m.NewsPage })));
-const ArticlePage = lazy(() => import("./features/public/NewsPages.js").then((m) => ({ default: m.ArticlePage })));
-const FaqPage = lazy(() => import("./features/public/FaqPage.js").then((m) => ({ default: m.FaqPage })));
-const PrivacyPolicyPage = lazy(() => import("./features/public/LegalPages.js").then((m) => ({ default: m.PrivacyPolicyPage })));
-const TermsPage = lazy(() => import("./features/public/LegalPages.js").then((m) => ({ default: m.TermsPage })));
-const DesignSystemPage = lazy(() => import("./features/public/DesignSystemPage.js").then((m) => ({ default: m.DesignSystemPage })));
 const MainLoginPage = lazy(() => import("./features/public/AuthPages.js").then((m) => ({ default: m.MainLoginPage })));
 const SignupPage = lazy(() => import("./features/public/AuthPages.js").then((m) => ({ default: m.SignupPage })));
-const CampaignLandingPage = lazy(() => import("./features/public/ExtensionPages.js").then((m) => ({ default: m.CampaignLandingPage })));
-const FamilySharePage = lazy(() => import("./features/public/ExtensionPages.js").then((m) => ({ default: m.FamilySharePage })));
-const VisitPassPage = lazy(() => import("./features/public/VisitPassPage.js").then((m) => ({ default: m.VisitPassPage })));
 const LandingPage = lazy(() => import("./features/public/LandingPage.js").then((m) => ({ default: m.LandingPage })));
 const ForgotPasswordPage = lazy(() => import("./features/public/PasswordPages.js").then((m) => ({ default: m.ForgotPasswordPage })));
 const ResetPasswordPage = lazy(() => import("./features/public/PasswordPages.js").then((m) => ({ default: m.ResetPasswordPage })));
-const ProjectDetailPage = lazy(() => import("./features/public/ProjectDetailPage.js").then((m) => ({ default: m.ProjectDetailPage })));
-const PropertiesPage = lazy(() => import("./features/public/PropertiesPage.js").then((m) => ({ default: m.PropertiesPage })));
-const PropertyPage = lazy(() => import("./features/public/PropertyPage.js").then((m) => ({ default: m.PropertyPage })));
-const SubmitPropertyPage = lazy(() => import("./features/public/SubmitPropertyPage.js").then((m) => ({ default: m.SubmitPropertyPage })));
-const RequirementPage = lazy(() => import("./features/public/RequirementPage.js").then((m) => ({ default: m.RequirementPage })));
-const FavouritesPage = lazy(() => import("./features/public/SavedPages.js").then((m) => ({ default: m.FavouritesPage })));
-const ComparePage = lazy(() => import("./features/public/SavedPages.js").then((m) => ({ default: m.ComparePage })));
-const ProjectsPage = lazy(() => import("./features/public/ProjectsPage.js").then((m) => ({ default: m.ProjectsPage })));
 
 const CrmLayout = lazy(() => import("./components/CrmLayout.js").then((m) => ({ default: m.CrmLayout })));
 const LoginPage = lazy(() => import("./features/crm/LoginPage.js").then((m) => ({ default: m.LoginPage })));
@@ -68,6 +49,35 @@ const IntegrationsPage = lazy(() => import("./features/crm/IntegrationsPage.js")
 const SettingsPage = lazy(() => import("./features/crm/SettingsPage.js").then((m) => ({ default: m.SettingsPage })));
 const AuditLogPage = lazy(() => import("./features/crm/AuditLogPage.js").then((m) => ({ default: m.AuditLogPage })));
 const PrivacyPage = lazy(() => import("./features/crm/PrivacyPage.js").then((m) => ({ default: m.PrivacyPage })));
+
+/** Every page of the property website except the homepage. The last three are private links that staff send out. */
+const PUBLIC_PAGES: Array<[path: string, Page: Page]> = [
+  ["/properties", page(() => import("./features/public/PropertiesPage.js").then((m) => m.PropertiesPage))],
+  ["/properties/:slug", page(() => import("./features/public/PropertyPage.js").then((m) => m.PropertyPage))],
+  ["/favourites", page(() => import("./features/public/SavedPages.js").then((m) => m.FavouritesPage))],
+  ["/submit-your-property", page(() => import("./features/public/SubmitPropertyPage.js").then((m) => m.SubmitPropertyPage))],
+  ["/post-your-requirement", page(() => import("./features/public/RequirementPage.js").then((m) => m.RequirementPage))],
+  ["/compare", page(() => import("./features/public/SavedPages.js").then((m) => m.ComparePage))],
+  ["/projects", page(() => import("./features/public/ProjectsPage.js").then((m) => m.ProjectsPage))],
+  ["/projects/:slug", page(() => import("./features/public/ProjectDetailPage.js").then((m) => m.ProjectDetailPage))],
+  ["/about", page(() => import("./features/public/AboutPage.js").then((m) => m.AboutPage))],
+  ["/contact", page(() => import("./features/public/ContactPage.js").then((m) => m.ContactPage))],
+  ["/news", page(() => import("./features/public/NewsPages.js").then((m) => m.NewsPage))],
+  ["/news/:slug", page(() => import("./features/public/NewsPages.js").then((m) => m.ArticlePage))],
+  ["/faqs", page(() => import("./features/public/FaqPage.js").then((m) => m.FaqPage))],
+  ["/privacy", page(() => import("./features/public/LegalPages.js").then((m) => m.PrivacyPolicyPage))],
+  ["/terms", page(() => import("./features/public/LegalPages.js").then((m) => m.TermsPage))],
+  ["/design-system", page(() => import("./features/public/DesignSystemPage.js").then((m) => m.DesignSystemPage))],
+  ["/lp/:slug", page(() => import("./features/public/ExtensionPages.js").then((m) => m.CampaignLandingPage))],
+  ["/share/:token", page(() => import("./features/public/ExtensionPages.js").then((m) => m.FamilySharePage))],
+  ["/visit-pass/:visitId", page(() => import("./features/public/VisitPassPage.js").then((m) => m.VisitPassPage))],
+];
+
+/** Fetches the code of one public page before it is needed. */
+export async function loadPage(pathname: string): Promise<void> {
+  if (pathname === "/") await HomeSections.load();
+  else await PUBLIC_PAGES.find(([path]) => matchPath(path, pathname))?.[1].load();
+}
 
 const CRM_PAGES: Array<[path: string, any: Permission[], Page: React.ComponentType]> = [
   ["leads", ["leads.view"], LeadsPage],
@@ -105,8 +115,6 @@ function HomeRedirect() {
   return <Navigate to={{ pathname: "/", search: useLocation().search }} replace />;
 }
 
-captureAttribution();
-
 /** Sends people without the permission to My Day, which every staff member may open. The API enforces the same rule. */
 function Need({ any, children }: { any: Permission[]; children: React.ReactElement }) {
   const { user, can } = useAuth();
@@ -134,26 +142,9 @@ export function App() {
       <Route element={<PublicLayout />}>
         <Route path="/" element={<HomePage />} />
         <Route path="/home" element={<HomeRedirect />} />
-        <Route path="/properties" element={<PropertiesPage />} />
-        <Route path="/properties/:slug" element={<PropertyPage />} />
-        <Route path="/favourites" element={<FavouritesPage />} />
-        <Route path="/submit-your-property" element={<SubmitPropertyPage />} />
-        <Route path="/post-your-requirement" element={<RequirementPage />} />
-        <Route path="/compare" element={<ComparePage />} />
-        <Route path="/projects" element={<ProjectsPage />} />
-        <Route path="/projects/:slug" element={<ProjectDetailPage />} />
-        <Route path="/about" element={<AboutPage />} />
-        <Route path="/contact" element={<ContactPage />} />
-        <Route path="/news" element={<NewsPage />} />
-        <Route path="/news/:slug" element={<ArticlePage />} />
-        <Route path="/faqs" element={<FaqPage />} />
-        <Route path="/privacy" element={<PrivacyPolicyPage />} />
-        <Route path="/terms" element={<TermsPage />} />
-        <Route path="/design-system" element={<DesignSystemPage />} />
-        {/* Shareable external links */}
-        <Route path="/lp/:slug" element={<CampaignLandingPage />} />
-        <Route path="/share/:token" element={<FamilySharePage />} />
-        <Route path="/visit-pass/:visitId" element={<VisitPassPage />} />
+        {PUBLIC_PAGES.map(([path, Page]) => (
+          <Route key={path} path={path} element={<Page />} />
+        ))}
         <Route path="*" element={<NotFoundPage />} />
       </Route>
 

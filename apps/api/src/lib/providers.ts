@@ -58,9 +58,14 @@ export const getStorage = () =>
   });
 
 /** Checks and stores an uploaded file, and turns a refusal into a message for the person uploading. */
-export async function storeUpload(input: { mimeType: string; base64Data: string }, folder: StorageFolder) {
+export async function storeUpload(input: { mimeType: string; base64Data: string; smallBase64?: string }, folder: StorageFolder) {
   try {
-    return await getStorage().uploadBuffer({ buffer: Buffer.from(input.base64Data, "base64"), mimeType: input.mimeType, folder });
+    return await getStorage().uploadBuffer({
+      buffer: Buffer.from(input.base64Data, "base64"),
+      small: input.smallBase64 ? Buffer.from(input.smallBase64, "base64") : undefined,
+      mimeType: input.mimeType,
+      folder,
+    });
   } catch (err) {
     throw new AppError(400, "INVALID_UPLOAD", err instanceof Error ? err.message : "The upload failed.");
   }

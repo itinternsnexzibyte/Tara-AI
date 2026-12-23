@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { PROPERTY_TYPES } from "@tara/shared";
+import { PAGE_SEO, PROPERTY_TYPES } from "@tara/shared";
 import { Button, Input, Select, Textarea } from "@tara/ui";
 import { Consent, Failure, FormPage, FormSection, usePublicForm } from "../../components/PublicForm.js";
 import { SeoHead } from "../../components/SeoHead.js";
@@ -84,7 +84,7 @@ export function RequirementPage() {
 
   return (
     <FormPage title="Post your requirement" intro="Tell us what you are looking for. We will check what we have, ask around, and contact you when something fits.">
-      <SeoHead title="Post your requirement" description="Tell us the kind of property, area and budget you have in mind, and an advisor will look for it in Hyderabad." />
+      <SeoHead {...PAGE_SEO["/post-your-requirement"]} path="/post-your-requirement" />
       <form onSubmit={(e) => void submit(e)} onChange={form.onChange} noValidate className="space-y-10">
         <FormSection title="What you need">
           <Select label="I want to" value={purpose} onChange={(e) => setPurpose(e.target.value as "SALE" | "RENT")}>

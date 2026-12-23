@@ -9,6 +9,7 @@ import { h1, h2, lineButton, wrap } from "../../components/Page.js";
 import { SeoHead } from "../../components/SeoHead.js";
 import { ProjectPicture, ProjectVideo } from "../../components/ProjectPicture.js";
 import { apiFetch, mediaUrl } from "../../lib/api.js";
+import { photoSet } from "../../lib/photos.js";
 
 const priceRange = (p: { minPricePaise: number; maxPricePaise: number }) =>
   p.minPricePaise === p.maxPricePaise ? formatPriceInr(p.minPricePaise) : `${formatPriceInr(p.minPricePaise)} to ${formatPriceInr(p.maxPricePaise)}`;
@@ -91,14 +92,14 @@ export function CampaignLandingPage() {
         {page.subtitle && <p className="mt-5 max-w-xl text-[18px] leading-8 text-muted">{page.subtitle}</p>}
         <figure className="mt-8">
           <div className="aspect-[4/3] overflow-hidden bg-beige sm:aspect-[16/10]">
-            <ProjectPicture name={project.name} image={images[0]} theme={project.heroTheme} sizes="(min-width: 1024px) 58vw, 100vw" />
+            <ProjectPicture name={project.name} image={images[0]} theme={project.heroTheme} sizes="(min-width: 1024px) 58vw, 100vw" eager />
           </div>
           {!images.length && <figcaption className="mt-2 text-[13px] text-muted">Illustrative photo</figcaption>}
         </figure>
         {images.length > 1 && (
           <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
             {images.slice(1, 7).map((url) => (
-              <img key={url} src={mediaUrl(url)} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
+              <img key={url} src={mediaUrl(url)} srcSet={photoSet(url)?.main} sizes="(min-width: 1024px) 20vw, 50vw" alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
             ))}
           </div>
         )}

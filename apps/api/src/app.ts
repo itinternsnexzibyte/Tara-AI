@@ -8,6 +8,7 @@ import helmet from "helmet";
 import { prisma } from "@tara/db";
 import { env } from "./config.js";
 import { oldSiteRedirects } from "./redirects.js";
+import { searchFiles, website } from "./website.js";
 import { errorHandler } from "./middleware/error.js";
 import { apiRateLimit, submissionLimit } from "./middleware/rateLimit.js";
 import { adminRouter } from "./modules/admin/routes.js";
@@ -79,8 +80,10 @@ export function createApp() {
     }
   });
 
-  app.use("/uploads", express.static(path.resolve(process.cwd(), "uploads")));
+  // Every upload gets a new name, so a stored copy never goes out of date
+  app.use("/uploads", express.static(path.resolve(process.cwd(), "uploads"), { maxAge: "365d", immutable: true }));
 
+  app.use(searchFiles);
   app.use("/api", apiRateLimit());
   app.use("/api/auth", authRouter);
   app.use("/api", dashboardRouter);
@@ -116,10 +119,7 @@ export function createApp() {
     // The homepage used to live at /home behind a login
     app.get("/home", (req, res) => res.redirect(301, `/${req.originalUrl.slice("/home".length).replace(/^\//, "")}`));
     app.use(oldSiteRedirects);
-    app.use(express.static(webDist));
-    app.get("*", (_req, res) => {
-      res.sendFile(path.join(webDist, "index.html"));
-    });
+    app.use(website(webDist));
   } else {
     app.use((_req, res) => {
       res.status(404).json({ code: "NOT_FOUND", message: "Endpoint not found." });

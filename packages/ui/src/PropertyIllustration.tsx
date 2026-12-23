@@ -26,12 +26,17 @@ const skyMap: Record<HeroTheme, string> = {
   cedar: "#16171E",
 };
 
-const WIDTHS = [640, 1344];
-
-/** The photographs in public/images/projects also exist in smaller, modern formats (see apps/web/scripts/optimise-images.mjs). */
-export function sampleSources(url: string) {
-  const base = /^(\/images\/projects\/[\w-]+)\.jpg$/.exec(url)?.[1];
-  return base ? (format: "avif" | "webp") => WIDTHS.map((w) => `${base}-${w}.${format} ${w}w`).join(", ") : null;
+/**
+ * The other sizes of a photograph, or null when there is only one.
+ * - The website's own pictures exist as AVIF and WebP (see apps/web/scripts/optimise-images.mjs).
+ * - Uploaded photos have a small copy: "…-l.webp" has "…-s.webp" beside it (see photos.ts in @tara/shared).
+ */
+export function photoSources(url: string): { avif?: string; main: string } | null {
+  const own = /^(\/images\/projects\/[\w-]+)\.jpg$/.exec(url)?.[1];
+  const sizes = (format: string) => [640, 828, 1344].map((w) => `${own}-${w}.${format} ${w}w`).join(", ");
+  if (own) return { avif: sizes("avif"), main: sizes("webp") };
+  const uploaded = /^(.+)-l(\.(?:jpg|png|webp))$/.exec(url);
+  return uploaded ? { main: `${uploaded[1]}-s${uploaded[2]} 800w, ${url} 2000w` } : null;
 }
 
 /**
@@ -42,23 +47,26 @@ export function PropertyIllustration({
   theme = "lakeview",
   className = "w-full h-full",
   sizes = "(min-width: 768px) 50vw, 100vw",
+  eager,
 }: {
   theme?: HeroTheme;
   className?: string;
   sizes?: string;
+  eager?: boolean;
 }) {
   const [imgFailed, setImgFailed] = useState(false);
   const safeTheme: HeroTheme = theme in photoAltMap ? theme : "lakeview";
 
   if (!imgFailed) {
     const src = `/images/projects/${safeTheme}.jpg`;
-    const small = sampleSources(src)!;
+    const small = photoSources(src)!;
     return (
       <picture className="contents">
-        <source type="image/avif" srcSet={small("avif")} sizes={sizes} />
-        <source type="image/webp" srcSet={small("webp")} sizes={sizes} />
+        <source type="image/avif" srcSet={small.avif} sizes={sizes} />
+        <source type="image/webp" srcSet={small.main} sizes={sizes} />
         <img
-          loading="lazy"
+          loading={eager ? "eager" : "lazy"}
+          fetchPriority={eager ? "high" : undefined}
           src={src}
           alt={photoAltMap[safeTheme]}
           onError={() => setImgFailed(true)}

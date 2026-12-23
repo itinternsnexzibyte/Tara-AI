@@ -44,7 +44,7 @@ export function ConversationsPage() {
     <div className="space-y-6">
       <PageHeader title="Conversations" description="Everything customers and Tara said. Take over to answer yourself; Tara stays quiet until you hand back." />
       <div className="grid gap-6 lg:grid-cols-12">
-        <div className={`space-y-3 lg:col-span-4 lg:block ${id ? "hidden" : ""}`}>
+        <div className={`min-w-0 space-y-3 lg:col-span-4 lg:block ${id ? "hidden" : ""}`}>
           <div className="grid grid-cols-2 gap-2">
             <Select label="Status" value={status} onChange={(e) => set("status", e.target.value)}>
               <option value="">All</option>
@@ -93,7 +93,7 @@ export function ConversationsPage() {
             }
           </QueryView>
         </div>
-        <div className={`lg:col-span-8 lg:block ${id ? "" : "hidden"}`}>
+        <div className={`min-w-0 lg:col-span-8 lg:block ${id ? "" : "hidden"}`}>
           {id ? (
             <Thread key={id} id={id} onBack={() => set("id", null)} />
           ) : (

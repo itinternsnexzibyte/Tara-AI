@@ -4,16 +4,21 @@ import React, { useEffect, useRef } from "react";
  * Lets a section rise into place the first time it is seen. The content is only ever hidden by this script,
  * so it stays visible if the script, or the browser feature it needs, is missing.
  */
-export function Reveal({ children, className, delay = 0 }: { children: React.ReactNode; className?: string; delay?: number }) {
-  const ref = useRef<HTMLDivElement>(null);
+export function Reveal({ children, className, delay = 0, as: Tag = "div" }: { children: React.ReactNode; className?: string; delay?: number; as?: "div" | "li" }) {
+  const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = ref.current;
     if (!el || !("IntersectionObserver" in window) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    if (el.getBoundingClientRect().top < window.innerHeight) return;
-    el.classList.add("reveal-wait");
+    let first = true;
     const io = new IntersectionObserver(
       ([entry]) => {
-        if (!entry?.isIntersecting) return;
+        if (!entry) return;
+        // The first answer tells where the section is, without making the browser stop to measure it
+        const below = first && entry.boundingClientRect.top >= window.innerHeight;
+        const waiting = !first && !entry.isIntersecting;
+        first = false;
+        if (below) el.classList.add("reveal-wait");
+        if (below || waiting) return;
         el.classList.remove("reveal-wait");
         io.disconnect();
       },
@@ -26,8 +31,8 @@ export function Reveal({ children, className, delay = 0 }: { children: React.Rea
     };
   }, []);
   return (
-    <div ref={ref} className={`reveal ${className ?? ""}`} style={delay ? { transitionDelay: `${delay}ms` } : undefined}>
+    <Tag ref={ref as React.Ref<never>} className={`reveal ${className ?? ""}`} style={delay ? { transitionDelay: `${delay}ms` } : undefined}>
       {children}
-    </div>
+    </Tag>
   );
 }

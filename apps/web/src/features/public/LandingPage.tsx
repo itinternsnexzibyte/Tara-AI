@@ -14,7 +14,7 @@ import {
   Sparkles,
   Users,
 } from "lucide-react";
-import { formatPriceInr } from "@tara/shared";
+import { formatPriceInr, PAGE_SEO } from "@tara/shared";
 import { Button, Card, TaraLogo } from "@tara/ui";
 import { FloatingTaraBot } from "../../components/FloatingTaraBot.js";
 import { useAuth } from "../../context/AuthContext.js";
@@ -98,10 +98,7 @@ export function LandingPage() {
 
   return (
     <div className="min-h-screen bg-ivory text-ink overflow-x-hidden">
-      <SeoHead
-        title="AI Real Estate Sales Automation & The Hyderabad Properties"
-        description="Tara AI powers The Hyderabad Properties with live inventory, consent-first lead capture, bilingual English/Telugu AI assistance, WhatsApp & SMS follow-ups, and role-based CRM dashboards."
-      />
+      <SeoHead {...PAGE_SEO["/tara-ai"]} path="/tara-ai" />
       {/* Dark-Mode Minimalist SaaS Header */}
       <header className="sticky top-0 z-40 border-b border-night-line/60 tara-glass-dark">
         <div className="mx-auto flex h-[72px] max-w-[1280px] items-center justify-between px-4 sm:px-6 lg:px-8">
@@ -116,12 +113,12 @@ export function LandingPage() {
           </Link>
 
           <nav className="hidden lg:flex items-center gap-6 text-[14px] font-medium text-beige" aria-label="Landing navigation">
-            <Link to="/" className="text-white font-semibold hover:text-white transition-colors">Home</Link>
-            <Link to="/projects" className="hover:text-white transition-colors">Projects</Link>
-            <Link to="/projects?propertyType=PLOT" className="hover:text-white transition-colors">Plots</Link>
-            <Link to="/projects?propertyType=APARTMENT" className="hover:text-white transition-colors">Apartments</Link>
-            <Link to="/about" className="hover:text-white transition-colors">About</Link>
-            <Link to="/contact" className="hover:text-white transition-colors">Contact</Link>
+            <Link to="/" className="inline-flex h-11 items-center text-white font-semibold hover:text-white transition-colors">Home</Link>
+            <Link to="/projects" className="inline-flex h-11 items-center hover:text-white transition-colors">Projects</Link>
+            <Link to="/projects?propertyType=PLOT" className="inline-flex h-11 items-center hover:text-white transition-colors">Plots</Link>
+            <Link to="/projects?propertyType=APARTMENT" className="inline-flex h-11 items-center hover:text-white transition-colors">Apartments</Link>
+            <Link to="/about" className="inline-flex h-11 items-center hover:text-white transition-colors">About</Link>
+            <Link to="/contact" className="inline-flex h-11 items-center hover:text-white transition-colors">Contact</Link>
           </nav>
 
           <div className="flex items-center gap-3">
@@ -157,6 +154,7 @@ export function LandingPage() {
           </div>
         </div>
       </header>
+      <main>
 
       {/* Hero with a CRM preview */}
       <section className="relative tara-saas-hero text-white border-b border-night-line/60">
@@ -434,6 +432,7 @@ export function LandingPage() {
         </div>
       </section>
 
+      </main>
       <footer className="border-t border-line bg-white">
         <div className="mx-auto flex max-w-[1280px] flex-col sm:flex-row items-center justify-between gap-4 px-4 py-6 sm:px-6 lg:px-8 text-[13px] text-muted">
           <p>© {new Date().getFullYear()} The Hyderabad Properties. Powered by TARA AI.</p>

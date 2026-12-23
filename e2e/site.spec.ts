@@ -7,12 +7,12 @@ for (const width of [1440, 360]) {
     const problems: string[] = [];
     page.on("console", (m) => {
       // A guest has no session to refresh, which the browser reports as a failed request
-      if (m.type() === "error" && !m.location().url.includes("/api/auth/refresh")) problems.push(`${page.url()} ${m.text()}`);
+      if (m.type() === "error" && !/\/(api\/auth\/refresh|no-such-page)$/.test(m.location().url)) problems.push(`${page.url()} ${m.text()}`);
     });
     page.on("pageerror", (e) => problems.push(`${page.url()} ${e.message}`));
     await page.setViewportSize({ width, height: 900 });
     for (const path of PAGES) {
-      await page.goto(path);
+      expect((await page.goto(path))?.status(), path).toBe(path === "/no-such-page" ? 404 : 200);
       await expect(page).toHaveURL(new RegExp(`${path}/?$`));
       await expect(page.getByRole("heading").first()).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), path).toBeLessThanOrEqual(1);

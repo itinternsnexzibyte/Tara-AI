@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { areaToSqft, comparablePricePaise, formatListingPrice, listingQuerySchema } from "./listings.js";
+import { areaToSqft, comparablePricePaise, formatListingPrice } from "./listings.js";
+import { listingQuerySchema } from "./listing-schemas.js";
 
 const RATE = 310_000 * 100;
 

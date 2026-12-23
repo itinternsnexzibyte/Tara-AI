@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useLayoutEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { MAX_COMPARE, MAX_FAVOURITES } from "@tara/shared";
 import { apiFetch, ApiClientError } from "../lib/api.js";
@@ -40,8 +40,10 @@ function write(key: string, ids: string[]) {
 
 /** A list of ids kept in this browser and shared between its tabs. */
 function useStoredIds(key: string, max: number) {
-  const [ids, setIds] = useState(() => read(key, max));
-  useEffect(() => {
+  // The server cannot know what this browser keeps, so read it just before the first paint
+  const [ids, setIds] = useState<string[]>([]);
+  useLayoutEffect(() => {
+    setIds(read(key, max));
     const onStorage = (e: StorageEvent) => (e.key === key || e.key === null) && setIds(read(key, max));
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);

@@ -1,28 +1,31 @@
 import React from "react";
-import ReactDOM from "react-dom/client";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createRoot, hydrateRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
-import { App } from "./App.js";
-import { AuthProvider } from "./context/AuthContext.js";
+import { loadPage } from "./App.js";
+import { captureAttribution } from "./lib/attribution.js";
+import { newQueryClient, Root, type PageData } from "./Root.js";
 import "./index.css";
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      staleTime: 20_000,
-      retry: 1,
-    },
-  },
-});
+captureAttribution();
 
-ReactDOM.createRoot(document.getElementById("root")!).render(
+const sent = document.getElementById("tara-data");
+const client = newQueryClient(JSON.parse(sent?.textContent || "[]") as PageData);
+sent?.remove();
+
+const root = document.getElementById("root")!;
+const app = (
   <React.StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <AuthProvider>
-          <App />
-        </AuthProvider>
-      </BrowserRouter>
-    </QueryClientProvider>
+    <BrowserRouter>
+      <Root client={client} />
+    </BrowserRouter>
   </React.StrictMode>
 );
+
+if (root.hasChildNodes()) {
+  // The server drew this page (see server.tsx), so take it over instead of drawing it again
+  loadPage(window.location.pathname)
+    .catch(() => {})
+    .finally(() => hydrateRoot(root, app));
+} else {
+  createRoot(root).render(app);
+}

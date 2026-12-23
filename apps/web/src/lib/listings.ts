@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { comparablePricePaise, formatListingPrice, formatPriceInr, type AreaUnit, type PriceUnit, type PropertyType } from "@tara/shared";
+import { areaText, comparablePricePaise, formatListingPrice, formatPriceInr, type AreaUnit, type PriceUnit, type PropertyType } from "@tara/shared";
 import { apiFetch } from "./api.js";
 
 export interface Listing {
@@ -31,6 +31,7 @@ export interface Listing {
   videoUrl: string | null;
   featured: boolean;
   verified: boolean;
+  publishedAt: string | null;
 }
 export interface ListingPage {
   items: Listing[];
@@ -54,14 +55,7 @@ export interface Facets {
   areaSqft: { min: number; max: number } | null;
 }
 
-export const TYPE_NAMES: Record<string, string> = {
-  APARTMENT: "Apartments",
-  VILLA: "Luxury Villas",
-  INDEPENDENT_HOUSE: "Independent Houses",
-  GATED_COMMUNITY: "Gated Community Homes",
-  PLOT: "Open Plots",
-  COMMERCIAL: "Commercial",
-};
+export { areaText, TYPE_NAMES } from "@tara/shared";
 const ONE_OF: Record<string, string> = {
   APARTMENT: "Apartment",
   VILLA: "Villa",
@@ -75,10 +69,6 @@ const ONE_OF: Record<string, string> = {
 };
 /** NORTH_EAST becomes "North east". */
 export const label = (value: string) => ONE_OF[value] ?? value.charAt(0) + value.slice(1).toLowerCase().replaceAll("_", " ");
-
-const AREA_NAMES: Record<AreaUnit, string> = { SQFT: "sq ft", SQYD: "sq yd", ACRE: "acres" };
-export const areaText = (l: Pick<Listing, "areaValue" | "areaUnit">) =>
-  l.areaValue ? `${l.areaValue.toLocaleString("en-IN")} ${l.areaValue === 1 && l.areaUnit === "ACRE" ? "acre" : AREA_NAMES[l.areaUnit]}` : null;
 
 /** The few facts that fit on a card. */
 export const specs = (l: Listing) =>

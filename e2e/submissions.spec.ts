@@ -86,7 +86,14 @@ test("an owner's property is reviewed, edited, published, and then visited", asy
   await staff.getByRole("button", { name: "Save details" }).click();
   await expect(staff.getByText("Listing saved.")).toBeVisible();
   await staff.getByLabel("Add photos").setInputFiles(photo);
-  await expect(staff.getByRole("img", { name: `${title}, photo 3` })).toBeVisible();
+  const added = staff.getByRole("img", { name: `${title}, photo 3` });
+  await expect(added).toBeVisible();
+  // Phones get a smaller copy, and it really exists
+  const small = /^(\S+-s\.jpg) 800w, \S+-l\.jpg 2000w$/.exec((await added.getAttribute("srcset")) ?? "")?.[1];
+  expect(small).toBeTruthy();
+  const [copy, full] = await Promise.all([small!, small!.replace("-s.", "-l.")].map(async (url) => (await staff.request.get(url)).body()));
+  expect(copy!.length).toBeGreaterThan(1000);
+  expect(copy!.length).toBeLessThan(full!.length / 2);
   await staff.getByRole("button", { name: "Make photo 3 the cover" }).click();
   await expect(staff.getByText("Cover changed.")).toBeVisible();
   await shoot(staff, "listing-editor");

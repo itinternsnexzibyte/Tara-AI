@@ -1,11 +1,13 @@
 import React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams, useSearchParams } from "react-router-dom";
+import { articleLd, PAGE_SEO } from "@tara/shared";
 import { cn, ErrorState, Skeleton } from "@tara/ui";
 import { Breadcrumb } from "../../components/Breadcrumb.js";
 import { h1, lineButton, mainButton, ring, wrap } from "../../components/Page.js";
-import { SeoHead } from "../../components/SeoHead.js";
+import { SeoHead, siteOrigin } from "../../components/SeoHead.js";
 import { apiFetch, ApiClientError, mediaUrl } from "../../lib/api.js";
+import { photoSet } from "../../lib/photos.js";
 import { NotFoundPage } from "./NotFoundPage.js";
 
 interface Article {
@@ -30,7 +32,7 @@ function Teaser({ a, lead }: { a: Article; lead?: boolean }) {
     <article className={cn("group", lead && "grid gap-6 lg:grid-cols-12 lg:items-center lg:gap-12")}>
       {a.coverImageUrl && (
         <Link to={`/news/${a.slug}`} tabIndex={-1} aria-hidden="true" className={cn("block overflow-hidden bg-beige", lead ? "aspect-[3/2] lg:col-span-7" : "aspect-[4/3]")}>
-          <img src={mediaUrl(a.coverImageUrl)} alt="" loading={lead ? "eager" : "lazy"} className="h-full w-full object-cover transition-transform duration-[900ms] ease-out group-hover:scale-[1.03]" />
+          <img src={mediaUrl(a.coverImageUrl)} srcSet={photoSet(a.coverImageUrl)?.main} sizes={lead ? "(min-width: 1024px) 58vw, 100vw" : "(min-width: 1024px) 33vw, 100vw"} alt="" loading={lead ? "eager" : "lazy"} className="h-full w-full object-cover transition-transform duration-[900ms] ease-out group-hover:scale-[1.03]" />
         </Link>
       )}
       <div className={cn(lead ? (a.coverImageUrl ? "lg:col-span-5" : "lg:col-span-8") : "mt-4")}>
@@ -56,7 +58,7 @@ export function NewsPage() {
   const [first, ...rest] = data?.items ?? [];
   return (
     <div className={cn(wrap, "pt-10 lg:pt-14")}>
-      <SeoHead title="News and market insights" description="Notes on buying, selling and living in Hyderabad from The Hyderabad Properties." />
+      <SeoHead {...PAGE_SEO["/news"]} path="/news" />
       <h1 className={h1}>News and market insights</h1>
       {isLoading ? (
         <Skeleton className="mt-12 aspect-[21/9] w-full" />
@@ -130,12 +132,12 @@ export function ArticlePage() {
   const a = data.article;
   return (
     <article className="mx-auto max-w-[760px] px-4 pt-8 sm:px-8 lg:pt-12">
-      <SeoHead title={a.title} description={a.excerpt} />
+      <SeoHead title={a.title} description={a.excerpt} path={`/news/${a.slug}`} image={a.coverImageUrl ?? undefined} jsonLd={articleLd(siteOrigin(), a)} />
       <Breadcrumb trail={[{ to: "/", label: "Home" }, { to: "/news", label: "News" }, { label: a.title }]} />
       <h1 className={cn(h1, "mt-6 sm:text-[54px] sm:leading-[58px]")}>{a.title}</h1>
       <Byline a={a} className="mt-5" />
       <p className="mt-6 text-[20px] leading-8 text-muted">{a.excerpt}</p>
-      {a.coverImageUrl && <img src={mediaUrl(a.coverImageUrl)} alt="" className="mt-10 aspect-[3/2] w-full object-cover" />}
+      {a.coverImageUrl && <img src={mediaUrl(a.coverImageUrl)} srcSet={photoSet(a.coverImageUrl)?.main} sizes="(min-width: 1024px) 896px, 100vw" alt="" className="mt-10 aspect-[3/2] w-full object-cover" />}
       <Body text={a.body} />
       <p className="mt-12 border-t border-line pt-6">
         <Link to="/news" className={cn("inline-flex min-h-11 items-center font-semibold text-burgundy", ring)}>

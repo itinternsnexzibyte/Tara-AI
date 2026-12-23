@@ -1,9 +1,10 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { Camera, GitCompareArrows, Heart } from "lucide-react";
-import { cn, sampleSources } from "@tara/ui";
+import { cn } from "@tara/ui";
 import { useSaved } from "../context/SavedContext.js";
 import { mediaUrl } from "../lib/api.js";
+import { photoSet } from "../lib/photos.js";
 import { listingUrl, priceText, specs, wholePrice, type Listing } from "../lib/listings.js";
 
 const ring = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus";
@@ -14,14 +15,14 @@ export function ListingPhoto({ src, alt, sizes, className, eager }: { src?: stri
   if (!src || broken) {
     return <div className={cn("flex items-center justify-center bg-beige text-[14px] text-muted", className)}>Photos on request</div>;
   }
-  const small = sampleSources(src);
+  const small = photoSet(src);
   const photo = (
     <img loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined} decoding="async" src={mediaUrl(src)} alt={alt} onError={() => setBroken(true)} className={cn("object-cover", className)} />
   );
   return small ? (
     <picture className="contents">
-      <source type="image/avif" srcSet={small("avif")} sizes={sizes} />
-      <source type="image/webp" srcSet={small("webp")} sizes={sizes} />
+      {small.avif && <source type="image/avif" srcSet={small.avif} sizes={sizes} />}
+      <source srcSet={small.main} sizes={sizes} />
       {photo}
     </picture>
   ) : (
@@ -62,14 +63,14 @@ export function CompareButton({ listing, className }: { listing: Listing; classN
   );
 }
 
-export function ListingCard({ listing: l, row, sizes = "(min-width: 1280px) 33vw, (min-width: 640px) 50vw, 100vw" }: { listing: Listing; row?: boolean; sizes?: string }) {
+export function ListingCard({ listing: l, row, eager, heading: Heading = "h3", sizes = "(min-width: 1280px) 33vw, (min-width: 640px) 50vw, 100vw" }: { listing: Listing; row?: boolean; eager?: boolean; heading?: "h2" | "h3"; sizes?: string }) {
   const whole = wholePrice(l);
   return (
     <article className={cn("group flex flex-col border-b border-line", row && "sm:flex-row sm:gap-7 sm:pb-6")}>
       <div className={cn("relative aspect-[4/3] shrink-0 overflow-hidden bg-beige", row && "sm:w-[42%] sm:max-w-[380px] sm:self-start")}>
         {/* The title below is the real link; this one only makes the photograph clickable */}
         <Link to={listingUrl(l)} tabIndex={-1} aria-hidden="true" className="block h-full">
-          <ListingPhoto src={l.images[0]} alt="" sizes={sizes} className="h-full w-full transition-transform duration-[900ms] ease-out group-hover:scale-[1.035]" />
+          <ListingPhoto src={l.images[0]} alt="" sizes={sizes} eager={eager} className="h-full w-full transition-transform duration-[900ms] ease-out group-hover:scale-[1.035]" />
         </Link>
         <ListingBadges listing={l} className="absolute left-3 top-3" />
         <SaveButton listing={l} className="absolute right-2 top-2 bg-ivory text-ink hover:text-burgundy" />
@@ -84,11 +85,11 @@ export function ListingCard({ listing: l, row, sizes = "(min-width: 1280px) 33vw
           {priceText(l)}
           {whole && <span className="block text-[14px] font-normal text-muted">{whole}</span>}
         </p>
-        <h3 className="mt-2 font-display text-[26px] font-medium leading-8">
+        <Heading className="mt-2 font-display text-[26px] font-medium leading-8">
           <Link to={listingUrl(l)} className={cn("transition-colors hover:text-burgundy", ring)}>
             {l.title}
           </Link>
-        </h3>
+        </Heading>
         {l.location && <p className="mt-1 text-[15px] text-muted">{l.location.name}</p>}
         <p className="mt-2 text-[15px]">{specs(l).join(", ")}</p>
         <div className="mt-auto flex items-center justify-between pb-2 pt-3 text-[14px]">

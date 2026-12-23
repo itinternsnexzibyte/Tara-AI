@@ -1,11 +1,11 @@
 import React from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Mail, MessageCircle, Phone } from "lucide-react";
-import { BUSINESS, whatsappUrl } from "@tara/shared";
+import { BUSINESS, organisationLd, PAGE_SEO, whatsappUrl } from "@tara/shared";
 import { cn } from "@tara/ui";
 import { EnquiryForm } from "../../components/EnquiryForm.js";
 import { h1, h2, ring, textLink, wrap } from "../../components/Page.js";
-import { SeoHead } from "../../components/SeoHead.js";
+import { SeoHead, siteOrigin } from "../../components/SeoHead.js";
 
 const { latitude, longitude } = BUSINESS.map;
 const MAP = `https://www.openstreetmap.org/export/embed.html?bbox=${longitude - 0.012},${latitude - 0.007},${longitude + 0.012},${latitude + 0.007}&marker=${latitude},${longitude}`;
@@ -19,7 +19,7 @@ export function ContactPage() {
   const type = params.get("type")?.slice(0, 80);
   return (
     <>
-      <SeoHead title="Contact us" description="Call, message or visit The Hyderabad Properties in Madhapur, or send an enquiry and book a site visit." />
+      <SeoHead {...PAGE_SEO["/contact"]} path="/contact" jsonLd={[organisationLd(siteOrigin())]} />
       <div className={cn(wrap, "grid gap-12 pt-10 lg:grid-cols-12 lg:pt-14")}>
         <div className="lg:col-span-5">
           <h1 className={h1}>Talk to us</h1>

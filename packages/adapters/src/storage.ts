@@ -27,9 +27,10 @@ export interface UploadResult {
 export interface StorageAdapter {
   isRemote(): boolean;
   validateFile(mimeType: string, sizeBytes: number, buffer?: Buffer): void;
-  uploadBuffer(input: { buffer: Buffer; mimeType: string; folder: StorageFolder }): Promise<UploadResult>;
+  /** With `small`, both sizes are kept side by side: "…-l.jpg" and "…-s.jpg" (see photos.ts in @tara/shared). */
+  uploadBuffer(input: { buffer: Buffer; small?: Buffer; mimeType: string; folder: StorageFolder }): Promise<UploadResult>;
   /** Files that must never have a public address. Only the key comes back; read them with `readPrivate`. */
-  uploadPrivate(input: { buffer: Buffer; mimeType: string }): Promise<string>;
+  uploadPrivate(input: { buffer: Buffer; small?: Buffer; mimeType: string }): Promise<string>;
   readPrivate(key: string): Promise<{ buffer: Buffer; mimeType: string }>;
   removePrivate(key: string): Promise<void>;
 }
@@ -109,7 +110,10 @@ export function createStorageAdapter(config: {
     }
   }
 
-  const newName = (mimeType: string) => `${Date.now()}-${crypto.randomBytes(12).toString("hex")}${ALLOWED_MIME[mimeType]!.ext}`;
+  const newName = (mimeType: string, twoSizes: boolean) => `${Date.now()}-${crypto.randomBytes(12).toString("hex")}${twoSizes ? "-l" : ""}${ALLOWED_MIME[mimeType]!.ext}`;
+  const smallKey = (key: string) => key.replace(/-l(\.\w+)$/, "-s$1");
+  /** The small copy goes first, so a photo that is on show always has one. */
+  const sizes = (key: string, buffer: Buffer, small?: Buffer): Array<[string, Buffer]> => [...(small ? [[smallKey(key), small] as [string, Buffer]] : []), [key, buffer]];
 
   async function s3(method: "PUT" | "GET" | "DELETE", bucket: string, key: string, body: Buffer = Buffer.alloc(0), contentType?: string) {
     const url = new URL(`${config.endpoint!.replace(/\/$/, "")}/${bucket}/${key}`);
@@ -132,30 +136,31 @@ export function createStorageAdapter(config: {
   return {
     isRemote: () => remote,
     validateFile,
-    async uploadBuffer({ buffer, mimeType, folder }): Promise<UploadResult> {
+    async uploadBuffer({ buffer, small, mimeType, folder }): Promise<UploadResult> {
       validateFile(mimeType, buffer.length, buffer);
-      const key = `${folder}/${newName(mimeType)}`;
+      if (small) validateFile(mimeType, small.length, small);
+      const key = `${folder}/${newName(mimeType, Boolean(small))}`;
       const result = { key, mimeType, sizeBytes: buffer.length };
 
       if (remote) {
         const base = `${config.endpoint!.replace(/\/$/, "")}/${config.bucket}`;
-        await s3("PUT", config.bucket!, key, buffer, mimeType);
+        for (const [name, body] of sizes(key, buffer, small)) await s3("PUT", config.bucket!, name, body, mimeType);
         const publicBase = config.publicUrl?.trim().replace(/\/$/, "") || base;
         return { ...result, url: `${publicBase}/${key}`, storage: "s3" };
       }
 
       fs.mkdirSync(path.join(localDir, folder), { recursive: true });
-      fs.writeFileSync(path.join(localDir, key), buffer);
+      for (const [name, body] of sizes(key, buffer, small)) fs.writeFileSync(path.join(localDir, name), body);
       return { ...result, url: `/uploads/${key}`, storage: "local-dev" };
     },
-    async uploadPrivate({ buffer, mimeType }) {
+    async uploadPrivate({ buffer, small, mimeType }) {
       validateFile(mimeType, buffer.length, buffer);
-      const key = newName(mimeType);
-      const file = privatePath(key);
-      if (privateRemote) await s3("PUT", privateRemote, key, buffer, mimeType);
-      else {
-        fs.mkdirSync(privateDir, { recursive: true });
-        fs.writeFileSync(file, buffer);
+      if (small) validateFile(mimeType, small.length, small);
+      const key = newName(mimeType, Boolean(small));
+      if (!privateRemote) fs.mkdirSync(privateDir, { recursive: true });
+      for (const [name, body] of sizes(key, buffer, small)) {
+        if (privateRemote) await s3("PUT", privateRemote, name, body, mimeType);
+        else fs.writeFileSync(privatePath(name), body);
       }
       return key;
     },
@@ -167,9 +172,11 @@ export function createStorageAdapter(config: {
       return { buffer, mimeType };
     },
     async removePrivate(key) {
-      const file = privatePath(key);
-      if (privateRemote) await s3("DELETE", privateRemote, key);
-      else await fs.promises.rm(file, { force: true });
+      for (const name of new Set([smallKey(key), key])) {
+        const file = privatePath(name);
+        if (privateRemote) await s3("DELETE", privateRemote, name);
+        else await fs.promises.rm(file, { force: true });
+      }
     },
   };
 }

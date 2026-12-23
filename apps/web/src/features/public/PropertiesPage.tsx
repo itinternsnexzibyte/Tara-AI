@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { LayoutGrid, List, Search, SlidersHorizontal, X } from "lucide-react";
-import { formatPriceInr } from "@tara/shared";
+import { formatPriceInr, listingsQuery, resultsPath, resultsSeo } from "@tara/shared";
 import { Button, cn, Dialog, ErrorState, Skeleton } from "@tara/ui";
 import { Breadcrumb } from "../../components/Breadcrumb.js";
 import { ListingCard } from "../../components/ListingCard.js";
@@ -113,7 +113,7 @@ function AtLeast({ title, name, values, filters }: { title: string; name: string
             key={v}
             type="button"
             aria-pressed={current === v}
-            aria-label={v ? `${v} or more ${title.toLowerCase()}` : `Any number of ${title.toLowerCase()}`}
+            aria-label={v ? `${v}+ ${title.toLowerCase()}` : `Any number of ${title.toLowerCase()}`}
             onClick={() => filters.set(name, v)}
             className={cn("-ml-px h-11 flex-1 border text-[14px] first:ml-0 focus-visible:relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus", current === v ? "relative border-burgundy bg-burgundy text-white" : "border-line bg-white hover:bg-beige")}
           >
@@ -261,11 +261,8 @@ export function PropertiesPage() {
   const results = useRef<HTMLDivElement>(null);
   const facets = useFacets(purpose).data;
 
-  const query = new URLSearchParams(params);
-  query.delete("view");
-  query.set("purpose", purpose);
-  const sort = params.get("sort") ?? (params.get("q") ? "relevance" : "newest");
-  query.set("sort", sort);
+  const query = listingsQuery(params);
+  const sort = query.get("sort")!;
   const { data, isLoading, isPlaceholderData, error, refetch } = useListings(query.toString());
   const listView = params.get("view") === "list";
   const active = chips(filters);
@@ -280,15 +277,16 @@ export function PropertiesPage() {
     results.current?.scrollIntoView({ block: "start", behavior: "instant" });
   }, [page]);
 
-  const what = types.length === 1 ? (TYPE_NAMES[types[0]!] ?? "Properties") : "Properties";
-  const heading = `${what} for ${purpose === "RENT" ? "rent" : "sale"} in ${areas.length === 1 ? areas[0] : "Hyderabad"}`;
+  const choice = { rent: purpose === "RENT", types, areas, page: Number(page) || 1 };
+  const seo = resultsSeo(choice);
+  const heading = seo.title;
   const count = data ? `${data.total.toLocaleString("en-IN")} ${data.total === 1 ? "property" : "properties"}` : "";
   // A shared link can carry a value that no longer exists
   const badLink = error instanceof ApiClientError && error.status === 400;
 
   return (
     <div className="mx-auto max-w-[1440px] px-4 pt-8 sm:px-8 lg:pt-12">
-      <SeoHead title={heading} description={`${heading}. Compare prices, areas and details, and book a visit with The Hyderabad Properties.`} />
+      <SeoHead {...seo} path={resultsPath(choice)} />
       <Breadcrumb trail={[{ to: "/", label: "Home" }, { label: "Properties" }]} />
       <h1 className="mt-4 text-balance font-display text-[42px] font-medium leading-[46px] tracking-[-0.015em] sm:text-[56px] sm:leading-[60px]">{heading}</h1>
 
@@ -394,8 +392,8 @@ export function PropertiesPage() {
             </div>
           ) : data?.items.length ? (
             <div className={cn("mt-8 transition-opacity", isPlaceholderData && "opacity-50", listView ? "grid gap-8" : "grid gap-x-8 gap-y-12 sm:grid-cols-2 xl:grid-cols-3")}>
-              {data.items.map((l) => (
-                <ListingCard key={l.id} listing={l} row={listView} />
+              {data.items.map((l, i) => (
+                <ListingCard key={l.id} listing={l} row={listView} eager={i === 0} heading="h2" />
               ))}
             </div>
           ) : (

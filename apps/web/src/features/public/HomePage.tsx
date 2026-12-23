@@ -1,21 +1,32 @@
-import React, { lazy, Suspense, useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Pause, Play, SlidersHorizontal } from "lucide-react";
-import { Button, cn, sampleSources } from "@tara/ui";
-import { SeoHead } from "../../components/SeoHead.js";
+import { organisationLd, PAGE_SEO } from "@tara/shared";
+import { Button, cn, photoSources } from "@tara/ui";
+import { SeoHead, siteOrigin } from "../../components/SeoHead.js";
 import { useBrowse } from "../../lib/catalogue.js";
+import { page } from "../../lib/page.js";
 import { TYPE_NAMES, useFacets } from "../../lib/listings.js";
 
-const HomeSections = lazy(() => import("./HomeSections.js"));
+export const HomeSections = page(() => import("./HomeSections.js").then((m) => m.default));
 
 const SLIDES = ["lakeview", "courtyard", "orchard"].map((n) => `/images/projects/${n}.jpg`);
 const SLIDE_MS = 8000;
+
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)");
+const onCalmChange = (tell: () => void) => {
+  const query = calm();
+  query.addEventListener("change", tell);
+  return () => query.removeEventListener("change", tell);
+};
 
 /** Three photographs that slowly change. Only the first loads with the page. */
 function HeroPhotos() {
   const [current, setCurrent] = useState(0);
   const [started, setStarted] = useState(1);
-  const [playing, setPlaying] = useState(() => !matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const wantsCalm = useSyncExternalStore(onCalmChange, () => calm().matches, () => false);
+  const [chosen, setChosen] = useState<boolean | null>(null);
+  const playing = chosen ?? !wantsCalm;
 
   useEffect(() => {
     if (!playing) return;
@@ -31,13 +42,13 @@ function HeroPhotos() {
   return (
     <>
       {SLIDES.slice(0, started).map((src, i) => {
-        const set = sampleSources(src)!;
+        const set = photoSources(src)!;
         return (
           <picture key={src} className="contents">
-            <source type="image/avif" srcSet={set("avif")} sizes="100vw" />
+            <source type="image/avif" srcSet={set.avif} sizes="100vw" />
             <img
               src={src}
-              srcSet={set("webp")}
+              srcSet={set.main}
               sizes="100vw"
               width={1344}
               height={756}
@@ -52,7 +63,7 @@ function HeroPhotos() {
       <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,rgba(42,13,21,0.7)_0%,rgba(42,13,21,0.3)_18%,rgba(42,13,21,0.62)_42%,rgba(42,13,21,0.92)_100%)] lg:bg-[linear-gradient(180deg,rgba(42,13,21,0.6)_0%,rgba(42,13,21,0)_28%,rgba(42,13,21,0)_60%,rgba(42,13,21,0.8)_100%),linear-gradient(90deg,rgba(42,13,21,0.78)_0%,rgba(42,13,21,0.45)_36%,rgba(42,13,21,0)_62%)]" />
       <button
         type="button"
-        onClick={() => setPlaying((p) => !p)}
+        onClick={() => setChosen(!playing)}
         aria-label={playing ? "Pause the changing photographs" : "Play the changing photographs"}
         className="absolute bottom-[76px] right-4 z-10 flex h-11 w-11 items-center justify-center text-white/80 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold sm:right-8 lg:bottom-auto lg:top-[92px]"
       >
@@ -191,10 +202,7 @@ export function HomePage() {
   const browse = useBrowse();
   return (
     <div>
-      <SeoHead
-        title="Luxury Homes, Villas & Plots in Hyderabad"
-        description="Discover premium apartments, villas, open plots and commercial property across Hyderabad, with personal guidance from first visit to registration."
-      />
+      <SeoHead {...PAGE_SEO["/"]} path="/" jsonLd={[organisationLd(siteOrigin())]} />
       <section className="relative flex h-[calc(100svh-150px)] max-h-[900px] min-h-[680px] items-end overflow-hidden bg-night text-white lg:min-h-[600px]">
         <HeroPhotos />
         <div className="relative mx-auto w-full max-w-[1440px] px-4 pb-28 sm:px-8">

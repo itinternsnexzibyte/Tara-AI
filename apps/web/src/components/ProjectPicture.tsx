@@ -1,17 +1,18 @@
 import React from "react";
-import { PropertyIllustration, sampleSources, type HeroTheme } from "@tara/ui";
+import { PropertyIllustration, type HeroTheme } from "@tara/ui";
 import { mediaUrl } from "../lib/api.js";
+import { photoSet } from "../lib/photos.js";
 
 /** The project's own photo, or a drawing when none was uploaded. */
-export function ProjectPicture({ name, image, theme, className = "h-full w-full", sizes = "(min-width: 768px) 50vw, 100vw" }: { name: string; image?: string; theme: HeroTheme; className?: string; sizes?: string }) {
+export function ProjectPicture({ name, image, theme, className = "h-full w-full", sizes = "(min-width: 768px) 50vw, 100vw", eager }: { name: string; image?: string; theme: HeroTheme; className?: string; sizes?: string; eager?: boolean }) {
   const [broken, setBroken] = React.useState(false);
-  if (!image || broken) return <PropertyIllustration theme={theme} className={className} sizes={sizes} />;
-  const photo = <img loading="lazy" decoding="async" src={mediaUrl(image)} alt={name} className={`${className} object-cover`} onError={() => setBroken(true)} />;
-  const small = sampleSources(image);
+  if (!image || broken) return <PropertyIllustration theme={theme} className={className} sizes={sizes} eager={eager} />;
+  const photo = <img loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined} decoding="async" src={mediaUrl(image)} alt={name} className={`${className} object-cover`} onError={() => setBroken(true)} />;
+  const small = photoSet(image);
   return small ? (
     <picture className="contents">
-      <source type="image/avif" srcSet={small("avif")} sizes={sizes} />
-      <source type="image/webp" srcSet={small("webp")} sizes={sizes} />
+      {small.avif && <source type="image/avif" srcSet={small.avif} sizes={sizes} />}
+      <source srcSet={small.main} sizes={sizes} />
       {photo}
     </picture>
   ) : (

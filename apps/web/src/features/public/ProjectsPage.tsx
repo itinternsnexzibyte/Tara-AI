@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
-import { formatPriceInr } from "@tara/shared";
+import { formatPriceInr, PAGE_SEO } from "@tara/shared";
 import {
   Badge,
   Button,
@@ -81,10 +81,7 @@ export function ProjectsPage() {
 
   return (
     <div className="mx-auto max-w-[1280px] px-4 py-10 sm:px-6 lg:px-8">
-      <SeoHead
-        title="Property Listings"
-        description="Browse residential plots, apartments, villas, and commercial spaces across Hyderabad with live pricing and availability."
-      />
+      <SeoHead {...PAGE_SEO["/projects"]} path="/projects" />
       <div className="mb-8">
         <h1 className="font-display text-[30px] leading-[38px] font-semibold text-ink">
           Projects near Hyderabad
@@ -185,10 +182,10 @@ export function ProjectsPage() {
             />
           ) : (
             <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-              {data.items.map((project) => (
+              {data.items.map((project, i) => (
                 <Card key={project.id} padding="none" className="flex flex-col overflow-hidden">
                   <div className="aspect-[16/10] overflow-hidden">
-                    <ProjectPicture name={project.name} image={project.images[0]} theme={project.heroTheme} />
+                    <ProjectPicture name={project.name} image={project.images[0]} theme={project.heroTheme} eager={i === 0} />
                   </div>
                   <div className="flex flex-1 flex-col justify-between p-4">
                     <div>

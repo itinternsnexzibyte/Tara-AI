@@ -18,7 +18,7 @@ import { formatListingPrice } from "@tara/shared";
 import { env } from "../config.js";
 import { getStorage } from "../lib/providers.js";
 import { toColumns } from "../modules/listings/service.js";
-import { findPlaceholderPins, imageUrls, mapWpProperty, noteDuplicates, type MappedListing, type WpProperty } from "../modules/listings/wordpress.js";
+import { findPlaceholderPins, imageUrls, mapWpProperty, noteDuplicates, smallImageUrls, type MappedListing, type WpProperty } from "../modules/listings/wordpress.js";
 
 const SITE = "https://thehyderabadproperties.com";
 const args = process.argv.slice(2).filter((a) => a !== "--");
@@ -53,18 +53,24 @@ async function inBatches<T>(items: T[], size: number, run: (item: T) => Promise<
   for (let i = 0; i < items.length; i += size) await Promise.all(items.slice(i, i + size).map(run));
 }
 
-async function copyImages(urls: string[], failures: string[]): Promise<string[]> {
+async function fetchImage(url: string) {
+  // Only ever fetch from the old website, whatever its data says
+  if (new URL(url).origin !== SITE) throw new Error("not hosted on the old website");
+  const res = await get(url);
+  const mimeType = (res.headers.get("content-type") ?? "").split(";")[0]!.trim();
+  if (!mimeType.startsWith("image/")) throw new Error(`not an image (${mimeType})`);
+  return { buffer: Buffer.from(await res.arrayBuffer()), mimeType };
+}
+
+async function copyImages(urls: string[], smaller: Map<string, string>, failures: string[]): Promise<string[]> {
   const storage = getStorage();
   const stored: Array<string | null> = urls.map(() => null);
   await inBatches(urls.map((url, i) => ({ url, i })), 4, async ({ url, i }) => {
     try {
-      // Only ever fetch from the old website, whatever its data says
-      if (new URL(url).origin !== SITE) throw new Error("not hosted on the old website");
-      const res = await get(url);
-      const mimeType = (res.headers.get("content-type") ?? "").split(";")[0]!.trim();
-      if (!mimeType.startsWith("image/")) throw new Error(`not an image (${mimeType})`);
-      const buffer = Buffer.from(await res.arrayBuffer());
-      stored[i] = (await storage.uploadBuffer({ buffer, mimeType, folder: "listings" })).url;
+      const { buffer, mimeType } = await fetchImage(url);
+      // The photo is worth having without its small copy
+      const small = smaller.has(url) ? await fetchImage(smaller.get(url)!).catch(() => null) : null;
+      stored[i] = (await storage.uploadBuffer({ buffer, small: small?.mimeType === mimeType ? small.buffer : undefined, mimeType, folder: "listings" })).url;
     } catch (err) {
       failures.push(`${url}: ${err instanceof Error ? err.message : String(err)}`);
     }
@@ -93,6 +99,7 @@ async function main() {
   const listings: MappedListing[] = [];
   const skipped: Array<{ id: number; title: string; reason: string }> = [];
   const images = new Map<number, string[]>();
+  const smaller = new Map<string, string>();
   for (const p of properties) {
     const mapped = mapWpProperty(p, terms, pins);
     if ("skipped" in mapped) {
@@ -101,6 +108,7 @@ async function main() {
     }
     listings.push(mapped.listing);
     images.set(p.id, imageUrls(p, featured.get(p.featured_media)));
+    for (const [full, small] of smallImageUrls(p)) smaller.set(full, small);
     if (!images.get(p.id)!.length) mapped.listing.notes.push("There are no photos.");
   }
   noteDuplicates(listings, new Map(properties.map((p) => [p.id, p.title.rendered])));
@@ -128,7 +136,7 @@ async function main() {
     const { legacyWpId, slug, referenceId, notes, ...input } = mapped;
     const existing = await prisma.listing.findUnique({ where: { legacyWpId } });
     const wantsImages = withImages && (!existing || (existing.needsReview && existing.imagesJson === "[]"));
-    const urls = wantsImages ? await copyImages(images.get(legacyWpId)!, failures) : [];
+    const urls = wantsImages ? await copyImages(images.get(legacyWpId)!, smaller, failures) : [];
     if (existing) {
       if (!urls.length) return void count.unchanged++;
       await prisma.listing.update({ where: { id: existing.id }, data: { imagesJson: JSON.stringify(urls) } });

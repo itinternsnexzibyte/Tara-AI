@@ -9,7 +9,7 @@ import { ProjectSelect } from "../../components/pickers.js";
 import { useAuth } from "../../context/AuthContext.js";
 import { apiFetch, fileToBase64, mediaUrl } from "../../lib/api.js";
 import { areaText, label, type Listing } from "../../lib/listings.js";
-import { shrinkPhoto } from "../../lib/photos.js";
+import { photoSet, shrinkPhoto } from "../../lib/photos.js";
 
 interface StaffListing extends Listing {
   status: string;
@@ -320,7 +320,7 @@ function Media({ listing: l, manage }: { listing: StaffListing; manage: boolean 
                       Open PDF
                     </a>
                   ) : (
-                    <img src={mediaUrl(url)} alt={`${l.title}, ${noun} ${i + 1}`} loading="lazy" className="h-28 w-full object-cover" />
+                    <img src={mediaUrl(url)} srcSet={photoSet(url)?.main} sizes="200px" alt={`${l.title}, ${noun} ${i + 1}`} loading="lazy" className="h-28 w-full object-cover" />
                   )}
                   {manage && (
                     <div className="flex items-center justify-between px-1 text-[13px]">

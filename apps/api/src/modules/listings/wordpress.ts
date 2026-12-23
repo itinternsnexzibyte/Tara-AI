@@ -339,3 +339,13 @@ export function imageUrls(p: WpProperty, featuredUrl?: string): string[] {
   const gallery = (p.property_meta.REAL_HOMES_property_images as Array<{ full_url?: string; url?: string }> | undefined) ?? [];
   return [...new Set([featuredUrl, ...gallery.map((i) => i.full_url ?? i.url)].filter((u): u is string => Boolean(u)))];
 }
+
+/** The copy, about 768 pixels wide, that the old website already keeps of each photo. */
+export function smallImageUrls(p: WpProperty): Map<string, string> {
+  const gallery = (p.property_meta.REAL_HOMES_property_images as Array<{ full_url?: string; url?: string; sizes?: Record<string, { url?: string }> }> | undefined) ?? [];
+  return new Map(gallery.flatMap((i) => {
+    const full = i.full_url ?? i.url;
+    const small = i.sizes?.medium_large?.url;
+    return full && small ? [[full, small] as [string, string]] : [];
+  }));
+}

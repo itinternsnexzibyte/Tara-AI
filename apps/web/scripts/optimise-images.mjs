@@ -11,8 +11,9 @@ const sharp = require("sharp");
 const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../public/images/projects");
 
 for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".jpg")))
-  for (const width of [640, 1344]) {
+  for (const width of [640, 828, 1344]) {
     const out = path.join(dir, `${path.parse(file).name}-${width}`);
+    if (fs.existsSync(`${out}.avif`)) continue; // delete a copy to make it again
     const image = sharp(path.join(dir, file)).resize({ width, withoutEnlargement: true });
     await image.clone().avif({ quality: 52 }).toFile(`${out}.avif`);
     await image.clone().webp({ quality: 74 }).toFile(`${out}.webp`);

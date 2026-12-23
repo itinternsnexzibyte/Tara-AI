@@ -109,7 +109,7 @@ function Featured() {
               type="button"
               aria-pressed={type === t.value}
               onClick={() => setType(t.value)}
-              className={cn("-mb-px h-12 shrink-0 border-b-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus", type === t.value ? "border-gold text-ink" : "border-transparent text-muted hover:text-ink")}
+              className={cn("-mb-px h-12 min-w-6 shrink-0 border-b-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus", type === t.value ? "border-gold text-ink" : "border-transparent text-muted hover:text-ink")}
             >
               {t.label}
             </button>

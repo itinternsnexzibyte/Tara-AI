@@ -32,7 +32,7 @@ export function SignupPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-ivory px-4 py-12">
+    <main className="min-h-screen flex items-center justify-center bg-ivory px-4 py-12">
       <div className="w-full max-w-md space-y-6">
         <div className="text-center flex flex-col items-center">
           <Link to="/" className="inline-flex items-center gap-2.5 font-display text-[28px] font-semibold text-ink">
@@ -95,7 +95,7 @@ export function SignupPage() {
           </p>
         </Card>
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -123,7 +123,7 @@ export function MainLoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-ivory px-4 py-12">
+    <main className="min-h-screen flex items-center justify-center bg-ivory px-4 py-12">
       <div className="w-full max-w-md space-y-6">
         <div className="text-center flex flex-col items-center">
           <Link to="/" className="inline-flex items-center gap-2.5 font-display text-[28px] font-semibold text-ink">
@@ -181,6 +181,6 @@ export function MainLoginPage() {
           </p>
         </Card>
       </div>
-    </div>
+    </main>
   );
 }

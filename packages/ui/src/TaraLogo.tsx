@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useId } from "react";
 
 /**
  * Unique Tara AI brand mark:
@@ -12,6 +12,7 @@ export function TaraLogo({
   size?: number;
   className?: string;
 }) {
+  const id = useId();
   return (
     <svg
       width={size}
@@ -24,12 +25,12 @@ export function TaraLogo({
       aria-label="Tara AI logo"
     >
       <defs>
-        <linearGradient id="taraLogoBg" x1="2" y1="2" x2="42" y2="42" gradientUnits="userSpaceOnUse">
+        <linearGradient id={`${id}-bg`} x1="2" y1="2" x2="42" y2="42" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stopColor="#5C2333" />
           <stop offset="55%" stopColor="#421522" />
           <stop offset="100%" stopColor="#2A0D15" />
         </linearGradient>
-        <linearGradient id="taraLogoBlue" x1="10" y1="6" x2="34" y2="38" gradientUnits="userSpaceOnUse">
+        <linearGradient id={`${id}-blue`} x1="10" y1="6" x2="34" y2="38" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stopColor="#EDE6DC" />
           <stop offset="55%" stopColor="#C6A36A" />
           <stop offset="100%" stopColor="#9A7536" />
@@ -37,7 +38,7 @@ export function TaraLogo({
       </defs>
 
       {/* Precision rounded badge frame */}
-      <rect x="1" y="1" width="42" height="42" rx="11" fill="url(#taraLogoBg)" stroke="#C6A36A" strokeOpacity="0.55" strokeWidth="1.2" />
+      <rect x="1" y="1" width="42" height="42" rx="11" fill={`url(#${id}-bg)`} stroke="#C6A36A" strokeOpacity="0.55" strokeWidth="1.2" />
 
       {/* Architectural chevron roofline / home arch */}
       <path
@@ -60,7 +61,7 @@ export function TaraLogo({
       {/* 4-point guiding Star ("Tara") + AI intelligence spark at the apex */}
       <path
         d="M22 14.2L23.35 18.65L27.8 20L23.35 21.35L22 25.8L20.65 21.35L16.2 20L20.65 18.65L22 14.2Z"
-        fill="url(#taraLogoBlue)"
+        fill={`url(#${id}-blue)`}
       />
       <circle cx="32.5" cy="12" r="2.1" fill="#C6A36A" />
       <circle cx="32.5" cy="12" r="0.9" fill="#FFFFFF" />

@@ -1,6 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { ChevronDown } from "lucide-react";
+import { PAGE_SEO } from "@tara/shared";
 import { cn } from "@tara/ui";
 import { h1, h2, mainButton, ring, textLink, wrap } from "../../components/Page.js";
 import { SeoHead } from "../../components/SeoHead.js";
@@ -43,16 +44,16 @@ const FAQS: Array<[group: string, items: Array<[question: string, answer: string
   ],
 ];
 
-const JSON_LD = {
+const JSON_LD = [{
   "@context": "https://schema.org",
   "@type": "FAQPage",
   mainEntity: FAQS.flatMap(([, items]) => items).map(([name, text]) => ({ "@type": "Question", name, acceptedAnswer: { "@type": "Answer", text } })),
-};
+}];
 
 export function FaqPage() {
   return (
     <div className={cn(wrap, "pt-10 lg:pt-14")}>
-      <SeoHead title="Common questions" description="Answers about buying, renting and selling property in Hyderabad with The Hyderabad Properties." jsonLd={JSON_LD} />
+      <SeoHead {...PAGE_SEO["/faqs"]} path="/faqs" jsonLd={JSON_LD} />
       <h1 className={h1}>Common questions</h1>
       {FAQS.map(([group, items]) => (
         <section key={group} className="mt-14 grid gap-6 lg:grid-cols-12 lg:pt-6" aria-labelledby={group.replaceAll(" ", "-")}>

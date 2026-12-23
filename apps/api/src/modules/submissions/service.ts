@@ -1,5 +1,5 @@
 import { prisma, type PropertySubmission } from "@tara/db";
-import { normalizePhoneE164, resolvePermissions, type createListingSchema, type Role, type submissionSchema } from "@tara/shared";
+import { normalizePhoneE164, resolvePermissions, smallPhoto, type createListingSchema, type Role, type submissionSchema } from "@tara/shared";
 import type { z } from "zod";
 import { env, logger } from "../../config.js";
 import { getStorage } from "../../lib/providers.js";
@@ -39,10 +39,11 @@ export async function submitProperty(input: z.infer<typeof submissionSchema>, us
     throw new AppError(400, "INVALID_PHONE", "Please enter a valid 10-digit mobile number.", { phone: "Enter a valid 10-digit mobile number" });
   }
   const storage = getStorage();
-  const files = photos.map((p) => ({ mimeType: p.mimeType, buffer: Buffer.from(p.base64Data, "base64") }));
+  const files = photos.map((p) => ({ mimeType: p.mimeType, buffer: Buffer.from(p.base64Data, "base64"), small: p.smallBase64 ? Buffer.from(p.smallBase64, "base64") : undefined }));
   files.forEach((f, i) => {
     try {
       storage.validateFile(f.mimeType, f.buffer.length, f.buffer);
+      if (f.small) storage.validateFile(f.mimeType, f.small.length, f.small);
     } catch (err) {
       throw new AppError(400, "INVALID_UPLOAD", `Photo ${i + 1} was not accepted.`, { photos: `Photo ${i + 1}: ${(err as Error).message}` });
     }
@@ -126,7 +127,9 @@ export async function approveSubmission(id: string, userId: string, note: string
     let lost = 0;
     for (const key of parseList(s.imagesJson)) {
       const file = await storage.readPrivate(key).catch(() => null);
-      if (file) images.push((await storage.uploadBuffer({ ...file, folder: "listings" })).url);
+      const smallKey = smallPhoto(key);
+      const small = smallKey ? await storage.readPrivate(smallKey).catch(() => null) : null;
+      if (file) images.push((await storage.uploadBuffer({ ...file, small: small?.buffer, folder: "listings" })).url);
       else lost++;
     }
     const known = await prisma.location.findFirst({ where: { name: { equals: s.locationName, ...insensitive } }, select: { name: true } });

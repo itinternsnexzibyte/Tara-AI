@@ -3,6 +3,7 @@ import { Trash2 } from "lucide-react";
 import { Button, Card, Input, Select } from "@tara/ui";
 import { errorText, Notice, useAction } from "../../components/CrmKit.js";
 import { fileToBase64, mediaUrl } from "../../lib/api.js";
+import { photoSet, shrinkPhoto } from "../../lib/photos.js";
 import type { Project } from "./PropertyDialogs.js";
 
 /** Photos, floor plans and the brochure of one project. */
@@ -16,11 +17,11 @@ export function ProjectMedia({ project, manage }: { project: Project; manage: bo
     const form = e.currentTarget;
     if (!file) return;
     try {
-      const base64Data = await fileToBase64(file);
+      const photo = file.type === "application/pdf" ? { mimeType: file.type, base64Data: await fileToBase64(file) } : await shrinkPhoto(file);
       run({
         method: "POST",
         path: `/api/projects/${project.id}/media`,
-        body: { folder, mimeType: file.type, base64Data },
+        body: { folder, ...photo },
         done: "File uploaded.",
         then: () => {
           form.reset();
@@ -53,7 +54,7 @@ export function ProjectMedia({ project, manage }: { project: Project; manage: bo
                       Open PDF
                     </a>
                   ) : (
-                    <img src={mediaUrl(url)} alt={`${project.name}, ${key === "images" ? "photo" : "floor plan"} ${i + 1}`} loading="lazy" className="h-28 w-full object-cover" />
+                    <img src={mediaUrl(url)} srcSet={photoSet(url)?.main} sizes="200px" alt={`${project.name}, ${key === "images" ? "photo" : "floor plan"} ${i + 1}`} loading="lazy" className="h-28 w-full object-cover" />
                   )}
                   {manage && (
                     <button type="button" aria-label="Remove file" onClick={() => remove(key, url)} className="absolute right-1 top-1 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-danger">

@@ -1,5 +1,5 @@
 import React from "react";
-import { BUSINESS } from "@tara/shared";
+import { BUSINESS, PAGE_SEO } from "@tara/shared";
 import { h1, textLink } from "../../components/Page.js";
 import { SeoHead } from "../../components/SeoHead.js";
 
@@ -53,10 +53,11 @@ const TERMS: Section[] = [
   ["Law", "Indian law applies, and the courts of Hyderabad, Telangana, are responsible."],
 ];
 
-function Legal({ title, description, sections }: { title: string; description: string; sections: Section[] }) {
+function Legal({ path, sections }: { path: "/privacy" | "/terms"; sections: Section[] }) {
+  const { title } = PAGE_SEO[path];
   return (
     <div className="mx-auto max-w-[800px] px-4 pt-10 sm:px-8 lg:pt-14">
-      <SeoHead title={title} description={description} />
+      <SeoHead {...PAGE_SEO[path]} path={path} />
       <h1 className={h1}>{title}</h1>
       <p className="mt-4 text-[15px] text-muted">Last updated {UPDATED}</p>
       {sections.map(([heading, ...paragraphs]) => (
@@ -92,5 +93,5 @@ function Legal({ title, description, sections }: { title: string; description: s
   );
 }
 
-export const PrivacyPolicyPage = () => <Legal title="Privacy policy" description="What The Hyderabad Properties does with your details, and your rights." sections={PRIVACY} />;
-export const TermsPage = () => <Legal title="Terms and conditions" description="The terms for using The Hyderabad Properties website." sections={TERMS} />;
+export const PrivacyPolicyPage = () => <Legal path="/privacy" sections={PRIVACY} />;
+export const TermsPage = () => <Legal path="/terms" sections={TERMS} />;

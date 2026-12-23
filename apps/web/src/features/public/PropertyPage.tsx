@@ -2,7 +2,7 @@ import React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import { MessageCircle } from "lucide-react";
-import { BUSINESS, whatsappUrl } from "@tara/shared";
+import { BUSINESS, listingLd, listingSeo, placeText, whatsappUrl } from "@tara/shared";
 import { cn, ErrorState, Skeleton } from "@tara/ui";
 import { Breadcrumb } from "../../components/Breadcrumb.js";
 import { Dock } from "../../components/Dock.js";
@@ -10,7 +10,7 @@ import { Gallery } from "../../components/Gallery.js";
 import { CompareButton, ListingBadges, ListingCard, SaveButton } from "../../components/ListingCard.js";
 import { ListingEnquiry } from "../../components/ListingEnquiry.js";
 import { ProjectVideo } from "../../components/ProjectPicture.js";
-import { SeoHead } from "../../components/SeoHead.js";
+import { SeoHead, siteOrigin } from "../../components/SeoHead.js";
 import { useSaved } from "../../context/SavedContext.js";
 import { ApiClientError, apiFetch, mediaUrl } from "../../lib/api.js";
 import { areaText, label, priceText, TYPE_NAMES, useListings, wholePrice, type Listing } from "../../lib/listings.js";
@@ -109,16 +109,13 @@ export function PropertyPage() {
 
   const l = data.listing;
   const whole = wholePrice(l);
-  const place = [l.address, l.location?.name, l.location?.city].filter((p, i, all) => p && all.indexOf(p) === i).join(", ");
-  const whatsapp = whatsappUrl(`Hello, I am interested in ${l.title} (${l.referenceId}). ${window.location.origin}/properties/${l.slug}`);
+  const place = placeText(l);
+  const whatsapp = whatsappUrl(`Hello, I am interested in ${l.title} (${l.referenceId}). ${siteOrigin()}/properties/${l.slug}`);
   const located = l.latitude !== null && l.longitude !== null;
 
   return (
     <article>
-      <SeoHead
-        title={l.location ? `${l.title}, ${l.location.name}` : l.title}
-        description={`${[priceText(l), areaText(l), place].filter(Boolean).join(". ")}. Reference ${l.referenceId}.`}
-      />
+      <SeoHead {...listingSeo(l)} path={`/properties/${l.slug}`} image={l.images[0]} jsonLd={listingLd(siteOrigin(), l)} />
       <div className={cn(wrap, "pt-6 lg:pt-8")}>
         <Breadcrumb trail={[{ to: "/", label: "Home" }, { to: "/properties", label: "Properties" }, { to: `/properties?propertyType=${l.propertyType}`, label: TYPE_NAMES[l.propertyType] ?? "Properties of this type" }, { label: l.referenceId }]} />
         <div className="mt-5 grid gap-6 pb-8 lg:grid-cols-[1fr_auto] lg:items-end">

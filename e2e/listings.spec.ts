@@ -123,7 +123,8 @@ test("a property shows its photographs, details and map, and an enquiry reaches 
 
   const chat = await page.getByRole("complementary", { name: "Enquire" }).getByRole("link", { name: "WhatsApp" }).getAttribute("href");
   expect(chat).toMatch(/^https:\/\/wa\.me\/919248028888\?text=/);
-  expect(decodeURIComponent(chat!)).toContain(`${listing.referenceId}). http://localhost:4000/properties/${listing.slug}`);
+  // The link uses the website's public address, whatever name the visitor used
+  expect(decodeURIComponent(chat!)).toMatch(new RegExp(`${listing.referenceId}\\)\\. https?://[^/]+/properties/${listing.slug}`));
 
   await page.getByRole("button", { name: "Request Property Details" }).click();
   await expect(page.getByText("Enter a valid 10-digit mobile number.")).toBeVisible();
@@ -197,6 +198,13 @@ test("until a property is published, the site leads to projects instead", async 
     const real = await (await r.fetch()).json();
     const empty = Object.fromEntries(Object.entries(real).map(([k, v]) => [k, Array.isArray(v) ? [] : v]));
     await r.fulfill({ json: { ...empty, total: 0 } });
+  });
+  // Pages arrive with their lists inside, so take those out and let the browser ask for them
+  await page.route((url) => /^\/(properties|projects)?$/.test(url.pathname), async (r) => {
+    if (r.request().resourceType() !== "document") return r.fallback();
+    const response = await r.fetch();
+    const html = (await response.text()).replace(/<script type="application\/json" id="tara-data">.*?<\/script>/s, "").replace(/<div id="root">.*<\/div>/s, '<div id="root"></div>');
+    await r.fulfill({ response, body: html });
   });
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));

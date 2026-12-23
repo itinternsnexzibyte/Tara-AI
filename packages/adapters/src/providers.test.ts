@@ -95,6 +95,12 @@ describe("provider adapters", () => {
     const requests = seen.length;
     const local = await mixed.uploadPrivate({ buffer: png, mimeType: "image/png" });
     expect((await mixed.readPrivate(local)).buffer.equals(png)).toBe(true);
+    // Both sizes of a photo are kept, and removed, together
+    const pair = await mixed.uploadPrivate({ buffer: png, small: png, mimeType: "image/png" });
+    expect(pair).toMatch(/-l\.png$/);
+    expect(fs.readdirSync(localPrivateDir)).toContain(pair.replace("-l.", "-s."));
+    await mixed.removePrivate(pair);
+    expect(fs.readdirSync(localPrivateDir)).toEqual([local]);
     await mixed.removePrivate(local);
     await expect(mixed.readPrivate(local)).rejects.toThrow();
     await expect(mixed.readPrivate("../package.json")).rejects.toThrow(/Unknown file/);

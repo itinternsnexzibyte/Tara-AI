@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { prisma } from "@tara/db";
-import { ARTICLE_STATUSES, articleSchema, PHOTO_TYPES, updateArticleSchema } from "@tara/shared";
+import { ARTICLE_STATUSES, articleSchema, PHOTO_TYPES, smallBase64, updateArticleSchema } from "@tara/shared";
 import { z } from "zod";
 import { storeUpload } from "../../lib/providers.js";
 import { requireAuth } from "../../middleware/auth.js";
@@ -25,14 +25,17 @@ async function freeSlug(title: string) {
   }
 }
 
-articlesRouter.get("/articles", asyncHandler(async (req, res) => {
-  const { page } = paging.parse(req.query);
+export async function listArticles(page: number) {
   const where = { status: "PUBLISHED" };
   const [items, total] = await Promise.all([
     prisma.article.findMany({ where, select: summary, orderBy: [{ publishedAt: "desc" }, { id: "asc" }], skip: (page - 1) * LIMIT, take: LIMIT }),
     prisma.article.count({ where }),
   ]);
-  res.json({ items, total, page, totalPages: Math.ceil(total / LIMIT) });
+  return { items, total, page, totalPages: Math.ceil(total / LIMIT) };
+}
+
+articlesRouter.get("/articles", asyncHandler(async (req, res) => {
+  res.json(await listArticles(paging.parse(req.query).page));
 }));
 
 articlesRouter.get("/articles/:slug", asyncHandler(async (req, res) => {
@@ -90,7 +93,7 @@ articlesRouter.patch("/manage/articles/:id", ...manage, asyncHandler(async (req,
 
 articlesRouter.post("/manage/articles/:id/media", ...manage, asyncHandler(async (req, res) => {
   const id = String(req.params.id);
-  const input = z.object({ mimeType: z.enum(PHOTO_TYPES), base64Data: z.string().min(1).max(7_000_000) }).parse(req.body);
+  const input = z.object({ mimeType: z.enum(PHOTO_TYPES), base64Data: z.string().min(1).max(7_000_000), smallBase64 }).parse(req.body);
   if (!(await prisma.article.count({ where: { id } }))) throw notFound();
   const file = await storeUpload(input, "articles");
   const article = await prisma.article.update({ where: { id }, data: { coverImageUrl: file.url } });

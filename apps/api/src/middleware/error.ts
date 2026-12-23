@@ -42,6 +42,13 @@ export function errorHandler(
     return;
   }
 
+  // Express refuses some requests itself, such as an address it cannot decode or a body that is too large
+  const status = (err as { status?: unknown } | null)?.status;
+  if (typeof status === "number" && status >= 400 && status < 500) {
+    res.status(status).json({ code: "BAD_REQUEST", message: "This request could not be understood." });
+    return;
+  }
+
   logger.error({ err }, "Unhandled API error");
   res.status(500).json({
     code: "INTERNAL_ERROR",

@@ -2,8 +2,8 @@ import argon2 from "argon2";
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "@tara/db";
-import { getTemperatureThresholds, ROLES, type Role } from "@tara/shared";
-import { getStorage, publicWebUrl } from "../../lib/providers.js";
+import { getTemperatureThresholds, ROLES, smallBase64, type Role } from "@tara/shared";
+import { getStorage } from "../../lib/providers.js";
 import { requireAuth, type AuthUser } from "../../middleware/auth.js";
 import { AppError, asyncHandler } from "../../middleware/error.js";
 import { requirePermission } from "../access/permissions.js";
@@ -55,6 +55,7 @@ async function assertMayManage(actor: AuthUser, current: string | null, next?: R
 const uploadMediaSchema = z.object({
   mimeType: z.string().min(3),
   base64Data: z.string().min(10),
+  smallBase64,
   folder: z.enum(["projects", "brochures", "floorPlans"]).default("brochures"),
 });
 
@@ -272,6 +273,7 @@ usersAndMediaRouter.post(
     try {
       uploaded = await getStorage().uploadBuffer({
         buffer,
+        small: input.smallBase64 && input.folder !== "brochures" ? Buffer.from(input.smallBase64, "base64") : undefined,
         mimeType: input.mimeType,
         folder: input.folder === "brochures" ? "brochures" : "projects",
       });
@@ -301,30 +303,5 @@ usersAndMediaRouter.post(
     });
 
     res.status(201).json({ media: uploaded });
-  })
-);
-
-// Dynamic XML Sitemap for SEO
-usersAndMediaRouter.get(
-  "/sitemap.xml",
-  asyncHandler(async (_req, res) => {
-    const baseUrl = publicWebUrl();
-    const projects = await prisma.project.findMany({
-      where: { status: { not: "ARCHIVED" } },
-      select: { slug: true, updatedAt: true },
-    });
-
-    const staticUrls = ["/", "/projects", "/about", "/contact"];
-    const urls = [
-      ...staticUrls.map((p) => `<url><loc>${baseUrl}${p}</loc></url>`),
-      ...projects.map(
-        (p) =>
-          `<url><loc>${baseUrl}/projects/${p.slug}</loc><lastmod>${p.updatedAt.toISOString()}</lastmod></url>`
-      ),
-    ];
-
-    res.type("application/xml").send(
-      `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>`
-    );
   })
 );

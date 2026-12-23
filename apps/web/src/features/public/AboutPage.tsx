@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { BUSINESS, whatsappUrl } from "@tara/shared";
+import { BUSINESS, PAGE_SEO, whatsappUrl } from "@tara/shared";
 import { cn } from "@tara/ui";
 import { h1, h2, lineButton, mainButton, wrap } from "../../components/Page.js";
 import { ProjectPicture } from "../../components/ProjectPicture.js";
@@ -24,7 +24,7 @@ const REASONS: Array<[string, string]> = [
 export function AboutPage() {
   return (
     <>
-      <SeoHead title="About us" description="The Hyderabad Properties is a real estate advisory in Madhapur that helps people buy, sell and rent property across Hyderabad." />
+      <SeoHead {...PAGE_SEO["/about"]} path="/about" />
       <div className={cn(wrap, "grid gap-8 pt-10 lg:grid-cols-12 lg:items-end lg:pt-14")}>
         <h1 className={cn(h1, "lg:col-span-7")}>We help people find their place in Hyderabad.</h1>
         <p className="max-w-lg text-[17px] leading-7 text-muted lg:col-span-4 lg:col-start-9">
@@ -54,11 +54,9 @@ export function AboutPage() {
           <h2 id="approach" className={cn(h2, "lg:col-span-4")}>How we advise</h2>
           <ol className="lg:col-span-7 lg:col-start-6">
             {APPROACH.map(([title, text]) => (
-              <Reveal key={title}>
-                <li className="border-t border-night-line py-7">
-                  <h3 className="font-display text-[26px] font-medium leading-8 text-gold">{title}</h3>
-                  <p className="mt-2 max-w-xl text-[16px] leading-7 text-beige/85">{text}</p>
-                </li>
+              <Reveal key={title} as="li" className="border-t border-night-line py-7">
+                <h3 className="font-display text-[26px] font-medium leading-8 text-gold">{title}</h3>
+                <p className="mt-2 max-w-xl text-[16px] leading-7 text-beige/85">{text}</p>
               </Reveal>
             ))}
           </ol>

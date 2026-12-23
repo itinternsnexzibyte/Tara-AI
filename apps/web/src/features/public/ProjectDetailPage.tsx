@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, CheckCircle2, Download, MapPin, Share2, ShieldCheck } from "lucide-react";
-import { calculateEmiInr, formatPriceInr } from "@tara/shared";
+import { calculateEmiInr, formatPriceInr, projectLd, projectSeo } from "@tara/shared";
 import {
   Badge,
   Button,
@@ -15,9 +15,11 @@ import {
   type HeroTheme,
 } from "@tara/ui";
 import { EnquiryForm } from "../../components/EnquiryForm.js";
-import { SeoHead } from "../../components/SeoHead.js";
+import { SeoHead, siteOrigin } from "../../components/SeoHead.js";
 import { ProjectPicture, ProjectVideo } from "../../components/ProjectPicture.js";
-import { apiFetch, mediaUrl } from "../../lib/api.js";
+import { ApiClientError, apiFetch, mediaUrl } from "../../lib/api.js";
+import { NotFoundPage } from "./NotFoundPage.js";
+import { photoSet } from "../../lib/photos.js";
 
 interface ProjectDetail {
   id: string;
@@ -159,12 +161,13 @@ export function ProjectDetailPage() {
     );
   }
 
+  if (error instanceof ApiClientError && error.status === 404) return <NotFoundPage />;
   if (error || !data?.project) {
     return (
       <div className="mx-auto max-w-[1280px] px-4 py-12 sm:px-6 lg:px-8">
         <ErrorState
-          title="Project not found"
-          message="We couldn't load this project right now."
+          title="This project could not be loaded"
+          message="Check your connection and try again."
           onRetry={() => refetch()}
         />
       </div>
@@ -175,26 +178,10 @@ export function ProjectDetailPage() {
 
   return (
     <div className="mx-auto max-w-[1280px] px-4 py-8 sm:px-6 lg:px-8">
-      <SeoHead
-        title={`${project.name} — ${project.location.name}`}
-        description={`${project.name} in ${project.location.name}: ${project.configurations}, ${project.minAreaSqft}–${project.maxAreaSqft} sq ft. Live unit availability and verified documentation status.`}
-        jsonLd={{
-          "@context": "https://schema.org",
-          "@type": "Residence",
-          name: project.name,
-          description: project.description,
-          address: {
-            "@type": "PostalAddress",
-            streetAddress: project.address,
-            addressLocality: project.location.name,
-            addressRegion: "Telangana",
-            addressCountry: "IN",
-          },
-        }}
-      />
+      <SeoHead {...projectSeo(project)} path={`/projects/${project.slug}`} image={project.images[0]} jsonLd={projectLd(siteOrigin(), project)} />
       <Link
         to="/projects"
-        className="inline-flex items-center gap-1.5 text-[14px] font-medium text-burgundy hover:text-ink mb-6"
+        className="mb-3 inline-flex min-h-11 items-center gap-1.5 text-[14px] font-medium text-burgundy hover:text-ink"
       >
         <ArrowLeft className="h-4 w-4" /> Back to all projects
       </Link>
@@ -203,7 +190,7 @@ export function ProjectDetailPage() {
       <div className="grid gap-8 lg:grid-cols-12 items-start">
         <div className="min-w-0 lg:col-span-8 space-y-6">
           <div className="overflow-hidden rounded-card border border-line aspect-[16/10]">
-            <ProjectPicture name={project.name} image={project.images[photo]} theme={project.heroTheme} />
+            <ProjectPicture name={project.name} image={project.images[photo]} theme={project.heroTheme} eager />
           </div>
 
           {project.images.length > 1 && (
@@ -217,7 +204,7 @@ export function ProjectDetailPage() {
                   onClick={() => setPhoto(i)}
                   className={`h-16 w-24 shrink-0 overflow-hidden rounded-control border-2 ${i === photo ? "border-burgundy" : "border-transparent"}`}
                 >
-                  <img src={mediaUrl(url)} alt="" loading="lazy" className="h-full w-full object-cover" />
+                  <img src={mediaUrl(url)} srcSet={photoSet(url)?.main} sizes="96px" alt="" loading="lazy" className="h-full w-full object-cover" />
                 </button>
               ))}
             </div>

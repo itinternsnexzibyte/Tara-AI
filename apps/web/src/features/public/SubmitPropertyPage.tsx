@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { X } from "lucide-react";
-import { AREA_UNITS, BUSINESS, formatListingPrice, MAX_SUBMISSION_PHOTOS, PROPERTY_TYPES, whatsappUrl, type PriceUnit } from "@tara/shared";
+import { AREA_UNITS, BUSINESS, formatListingPrice, MAX_SUBMISSION_PHOTOS, PAGE_SEO, PROPERTY_TYPES, whatsappUrl, type PriceUnit } from "@tara/shared";
 import { Button, Input, Select, Textarea } from "@tara/ui";
 import { Consent, Failure, FormPage, FormSection, usePublicForm } from "../../components/PublicForm.js";
 import { SeoHead } from "../../components/SeoHead.js";
@@ -89,7 +89,7 @@ export function SubmitPropertyPage() {
             bathrooms: number("bathrooms"),
             description: text("description"),
             specifications: text("specifications"),
-            photos: photos.map(({ mimeType, base64Data }) => ({ mimeType, base64Data })),
+            photos: photos.map(({ mimeType, base64Data, smallBase64 }) => ({ mimeType, base64Data, smallBase64 })),
             consentGranted: true,
           }),
         });
@@ -137,7 +137,7 @@ export function SubmitPropertyPage() {
         </p>
       }
     >
-      <SeoHead title="Submit your property" description="Sell or rent out your property in Hyderabad. Send the details and photos, and our team checks them with you before publishing." />
+      <SeoHead {...PAGE_SEO["/submit-your-property"]} path="/submit-your-property" />
       <form onSubmit={(e) => void submit(e)} onChange={form.onChange} noValidate className="space-y-10">
         <FormSection title="The property">
           <div className={wide}>

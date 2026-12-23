@@ -87,7 +87,7 @@ export function SiteFooter() {
           <ul className="flex flex-wrap gap-x-5">
             {BUSINESS.social.map((s) => (
               <li key={s.name}>
-                <a href={s.url} target="_blank" rel="noopener noreferrer" className={link}>
+                <a href={s.url} target="_blank" rel="noopener noreferrer" className={`${link} min-w-6`}>
                   {s.name}
                 </a>
               </li>

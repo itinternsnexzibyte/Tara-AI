@@ -27,9 +27,9 @@ aiDepartmentRouter.get(
     });
 
     const lines = [
-      "# Hyderabad Properties — Powered by TARA AI",
+      "# The Hyderabad Properties",
       "",
-      "> Verified residential plots, apartments, and villas across Hyderabad growth corridors, with live unit availability and bilingual (English & Telugu) AI assistance.",
+      "> Homes, plots and commercial property across Hyderabad, with an AI assistant that answers in English and Telugu.",
       "",
       "## Live Projects",
       ...projects.map((p) => {
@@ -38,7 +38,7 @@ aiDepartmentRouter.get(
       }),
       "",
       "## Official Endpoints",
-      "- Sitemap: /api/sitemap.xml",
+      "- Sitemap: /sitemap.xml",
       "- Live Inventory Stats: /api/public/live-stats",
     ];
 
@@ -132,7 +132,7 @@ aiDepartmentRouter.get(
           configured: true,
           metricLabel: "Indexed Projects",
           metricValue: projectsCount,
-          requiredKey: "Built-in (sitemap.xml, llms.txt, JSON-LD, prerender; LLM optional)",
+          requiredKey: "Built-in (sitemap.xml, llms.txt, JSON-LD, page previews; LLM optional)",
         },
         {
           id: "meta-ads",
@@ -320,7 +320,7 @@ aiDepartmentRouter.post(
     res.json({
       brief,
       llmsTxtUrl: "/api/llms.txt",
-      sitemapUrl: "/api/sitemap.xml",
+      sitemapUrl: "/sitemap.xml",
       faqSchema,
     });
   })
