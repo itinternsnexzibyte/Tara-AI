@@ -11,6 +11,8 @@ import { getRolePermissions } from "../access/permissions.js";
 
 const ACCESS_TTL = "15m";
 const REFRESH_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+/** Two tabs, or a page left before it finished loading, send a token that was swapped a moment ago. */
+const ROTATION_GRACE_MS = 20_000;
 
 function hashToken(raw: string): string {
   return crypto.createHash("sha256").update(raw).digest("hex");
@@ -41,9 +43,15 @@ export async function describeSession(user: { id: string; email: string; name: s
   };
 }
 
+/** After a sign-out or password change, a token that was swapped seconds ago must not work either. */
+async function endRotationGrace(userId: string): Promise<void> {
+  await prisma.refreshToken.updateMany({ where: { userId, rotatedAt: { not: null } }, data: { rotatedAt: null } });
+}
+
 /** Signs a user out everywhere. Used after password, role or active-flag changes. */
 export async function revokeAllSessions(userId: string): Promise<void> {
   await prisma.refreshToken.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } });
+  await endRotationGrace(userId);
   forgetSession(userId);
 }
 
@@ -88,10 +96,20 @@ export async function rotateRefreshToken(rawRefresh: string) {
     where: { tokenHash: hashToken(rawRefresh) },
     include: { user: true },
   });
-  if (!existing || existing.revokedAt || existing.expiresAt < new Date() || !existing.user.active) {
-    throw new AppError(401, "REFRESH_INVALID", "Session expired. Please sign in again.");
+  const invalid = () => new AppError(401, "REFRESH_INVALID", "Session expired. Please sign in again.");
+  if (!existing || existing.expiresAt < new Date() || !existing.user.active) throw invalid();
+  const now = new Date();
+  const swapped = await prisma.refreshToken.updateMany({
+    where: { id: existing.id, revokedAt: null },
+    data: { revokedAt: now, rotatedAt: now },
+  });
+  if (swapped.count === 0) {
+    // Already used. Accept it only if a page load swapped it moments ago; ask the database, as it may have just changed
+    const recent = await prisma.refreshToken.count({
+      where: { id: existing.id, rotatedAt: { gt: new Date(now.getTime() - ROTATION_GRACE_MS) } },
+    });
+    if (recent === 0) throw invalid();
   }
-  await prisma.refreshToken.update({ where: { id: existing.id }, data: { revokedAt: new Date() } });
   return openSession(existing.user);
 }
 
@@ -157,10 +175,10 @@ export async function resetPassword(raw: string, password: string): Promise<void
 
 export async function revokeRefreshToken(rawRefresh: string | undefined) {
   if (!rawRefresh) return;
-  await prisma.refreshToken.updateMany({
-    where: { tokenHash: hashToken(rawRefresh), revokedAt: null },
-    data: { revokedAt: new Date() },
-  });
+  const token = await prisma.refreshToken.findUnique({ where: { tokenHash: hashToken(rawRefresh) } });
+  if (!token) return;
+  await prisma.refreshToken.updateMany({ where: { id: token.id, revokedAt: null }, data: { revokedAt: new Date() } });
+  await endRotationGrace(token.userId);
 }
 
 export async function listTeamUsers() {

@@ -36,4 +36,4 @@ Source of truth: `packages/db/prisma/schema.prisma` (PostgreSQL 16 + `pgvector`)
 | `PasswordResetToken`, `Notification` | Password resets and in-app alerts | Only a hash of the token is stored |
 
 ## Applying changes
-Render runs `pnpm --filter @tara/db push`, which stops instead of losing data. A PostgreSQL baseline migration is in `packages/db/prisma/migrations/0_init`, followed by `1_listings`; see the [deployment guide](deployment.md) to switch to migrations. SQLite is for local work only and uses `db push`.
+Render runs `pnpm --filter @tara/db push`, which stops instead of losing data. A PostgreSQL baseline migration is in `packages/db/prisma/migrations/0_init`, followed by `1_listings` and `2_refresh_rotation`; see the [deployment guide](deployment.md) to switch to migrations. SQLite is for local work only and uses `db push`.
