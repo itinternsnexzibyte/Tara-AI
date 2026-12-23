@@ -60,6 +60,7 @@ aiDepartmentRouter.get(
       smtpPort: env.SMTP_PORT,
       smtpUser: env.SMTP_USER,
       smtpPass: env.SMTP_PASS,
+      brevoApiKey: env.BREVO_API_KEY,
       from: env.SMTP_FROM || env.EMAIL_FROM,
     });
     const voice = createVoiceAdapter({ apiKey: env.VOICE_API_KEY });
@@ -498,6 +499,7 @@ aiDepartmentRouter.post(
       smtpPort: env.SMTP_PORT,
       smtpUser: env.SMTP_USER,
       smtpPass: env.SMTP_PASS,
+      brevoApiKey: env.BREVO_API_KEY,
       from: env.SMTP_FROM || env.EMAIL_FROM,
     });
 

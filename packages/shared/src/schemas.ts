@@ -259,6 +259,7 @@ export const envSchema = z.object({
   SMTP_USER: z.string().optional().default(""),
   SMTP_PASS: z.string().optional().default(""),
   SMTP_FROM: z.string().optional().default(""),
+  BREVO_API_KEY: z.string().optional().default(""),
   EMAIL_FROM: z.string().optional().default(""),
   APOLLO_API_KEY: z.string().optional().default(""),
   S3_ENDPOINT: z.string().optional().default(""),
