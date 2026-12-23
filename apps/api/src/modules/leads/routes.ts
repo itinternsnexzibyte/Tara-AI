@@ -8,6 +8,7 @@ import { writeCsv, writeXlsx } from "../../lib/office.js";
 import { requireAuth } from "../../middleware/auth.js";
 import { AppError, asyncHandler } from "../../middleware/error.js";
 import { requirePermission } from "../access/permissions.js";
+import { getSetting } from "../settings/service.js";
 import { mergeLeads } from "./capture.js";
 import {
   createManualLead,
@@ -48,6 +49,11 @@ leadsRouter.post(
     res.status(result.merged ? 200 : 201).json(result);
   })
 );
+
+/** What the opening form says, and whether it is on. */
+leadsRouter.get("/public/welcome", asyncHandler(async (_req, res) => {
+  res.json(await getSetting("welcome"));
+}));
 
 leadsRouter.get(
   "/leads",

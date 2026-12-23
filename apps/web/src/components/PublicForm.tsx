@@ -33,7 +33,8 @@ export function usePublicForm() {
     const text = (name: string) => String(data.get(name) ?? "").trim();
     const found = check(text);
     if (text(nameField).length < 2) found[nameField] = "Please enter your full name.";
-    if (text("phone").replace(/\D/g, "").length < 10) found.phone = "Enter a valid 10-digit mobile number.";
+    // A form with a separate country code counts its digits too
+    if ((text("country") + text("phone")).replace(/\D/g, "").length < 10) found.phone ??= "Enter a valid 10-digit mobile number.";
     if (!data.get("consent")) found.consentGranted = "Please tick this so that we may contact you.";
     setFailure(null);
     showErrors(form, found);

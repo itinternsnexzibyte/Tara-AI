@@ -29,6 +29,7 @@ import { AppError, asyncHandler } from "./middleware/error.js";
 import { llmsText } from "./modules/ai-department/routes.js";
 import { listArticles } from "./modules/articles/routes.js";
 import { getFacets, getPublished, listPublished } from "./modules/listings/service.js";
+import { getSetting } from "./modules/settings/service.js";
 import { getProjectBySlugOrId, listProjects } from "./modules/projects/service.js";
 
 const gzip = promisify(zlib.gzip);
@@ -88,10 +89,10 @@ const orMissing = async (load: () => Promise<Page>): Promise<Page> => {
 };
 const list = (value: unknown): string[] => [value].flat().filter((v): v is string => typeof v === "string" && v !== "");
 
-/** The menu, footer and search on every page need these two. */
+/** The menu, footer, search and opening form on every page need these. */
 async function commonData(purpose = "SALE"): Promise<PageData> {
-  const [catalogue, sale, chosen] = await Promise.all([listProjects({}), getFacets("SALE"), purpose === "SALE" ? null : getFacets(purpose)]);
-  return [[["catalogue"], catalogue], [["listing-facets", "SALE"], sale], ...(chosen ? [[["listing-facets", purpose], chosen] as PageData[number]] : [])];
+  const [catalogue, sale, welcome, chosen] = await Promise.all([listProjects({}), getFacets("SALE"), getSetting("welcome"), purpose === "SALE" ? null : getFacets(purpose)]);
+  return [[["catalogue"], catalogue], [["listing-facets", "SALE"], sale], [["welcome"], welcome], ...(chosen ? [[["listing-facets", purpose], chosen] as PageData[number]] : [])];
 }
 
 /** One answer of GET /api/listings, or nothing when the address holds a value the API would refuse. */

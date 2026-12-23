@@ -4,7 +4,8 @@ import { cn } from "./utils.js";
 
 export interface DialogProps {
   open: boolean;
-  onClose: () => void;
+  /** Leave out for a dialog that must be completed: it then has no close button. */
+  onClose?: () => void;
   title: string;
   description?: string;
   children: React.ReactNode;
@@ -31,7 +32,7 @@ export function Dialog({
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") onClose?.();
       if (e.key !== "Tab" || !panel.current) return;
       const items = [...panel.current.querySelectorAll<HTMLElement>("a[href],button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled)")];
       const [first, last] = [items[0], items.at(-1)];
@@ -56,7 +57,7 @@ export function Dialog({
       aria-modal="true"
       aria-labelledby="tara-dialog-title"
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) onClose?.();
       }}
     >
       <div
@@ -80,14 +81,16 @@ export function Dialog({
               <p className="mt-1 text-[14px] text-muted">{description}</p>
             )}
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close dialog"
-            className="flex h-11 w-11 items-center justify-center rounded-control text-muted hover:bg-ivory hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-          >
-            <X className="h-5 w-5" />
-          </button>
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close dialog"
+              className="flex h-11 w-11 items-center justify-center rounded-control text-muted hover:bg-ivory hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          )}
         </div>
         <div className="mt-5">{children}</div>
       </div>

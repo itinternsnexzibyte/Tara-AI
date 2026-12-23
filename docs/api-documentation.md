@@ -13,7 +13,8 @@ The TDS names some groups differently: `/properties` is `/projects`, `/property-
 | GET | `/health` | API and database status |
 | GET | `/projects`, `/projects/:slugOrId`, `/public/live-stats` | Catalogue and live units |
 | GET | `/listings`, `/listings/facets`, `/listings/:slug` | Published individual properties; filters, sorting and pages are in `listingQuerySchema` |
-| POST | `/public/enquiries` | Enquiry with consent, source, UTM and landing page; can name a listing and a visit date |
+| POST | `/public/enquiries` | Enquiry with consent, source, UTM and landing page; can name a listing and a visit date. `callback: true` plans a call and answers with `callBy` |
+| GET | `/public/welcome` | Text of the opening form and whether it is on |
 | GET | `/articles`, `/articles/:slug` | Published news and insights |
 | POST | `/public/submissions` | A property sent in by its owner, with photos; stored privately for review |
 | GET, POST, DELETE | `/favourites`, `/favourites/:listingId` | Saved properties; needs an account |

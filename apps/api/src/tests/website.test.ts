@@ -119,7 +119,7 @@ describe("pages as search engines and link previews see them", () => {
 
   it("sends finished pages, and still answers when one cannot be drawn", async () => {
     const page = await request(site).get(`/properties/${villa.slug}`);
-    expect(page.text).toContain(`<div id="root"><p>drawn catalogue listing-facets:SALE listing:${villa.slug} listings:`);
+    expect(page.text).toContain(`<div id="root"><p>drawn catalogue listing-facets:SALE welcome listing:${villa.slug} listings:`);
     const failed = await request(site).get("/terms");
     expect(failed.status).toBe(200);
     expect(failed.text).toContain('<div id="root"></div>');

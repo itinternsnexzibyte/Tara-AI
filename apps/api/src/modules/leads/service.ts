@@ -25,6 +25,7 @@ import {
 import { hasPermission } from "../access/permissions.js";
 import { stopSequence } from "../automation/sequence.js";
 import { notify } from "../messaging/notify.js";
+import { scheduleCallback } from "../automation/callback.js";
 import { captureLead, optOutLead } from "./capture.js";
 import { scoreLead } from "./scoring.js";
 import { PLACE } from "../operations/place.js";
@@ -53,16 +54,17 @@ async function enquiryAbout(listingId: string, input: { message?: string; prefer
 }
 
 /** Website and landing-page enquiry. Only the id is returned, so nobody can look people up by phone number. */
-export async function ingestPublicEnquiry({ listingId, ...input }: z.infer<typeof publicEnquirySchema>) {
+export async function ingestPublicEnquiry({ listingId, callback, ...input }: z.infer<typeof publicEnquirySchema>) {
   const about = listingId ? await enquiryAbout(listingId, input) : {};
   const { lead, merged } = await captureLead({
     ...input,
     ...about,
     consentChannels: ["ALL"],
-    consentSource: input.landingPageId ? `Landing page form (${input.landingPageId})` : "Website enquiry form",
+    consentSource: callback ? "Website opening form" : input.landingPageId ? `Landing page form (${input.landingPageId})` : "Website enquiry form",
     actor: "Public Website",
   });
-  return { lead: { id: lead.id, name: input.name, stage: lead.stage }, merged };
+  const callBy = callback ? await scheduleCallback(lead, input.message) : undefined;
+  return { lead: { id: lead.id, name: input.name, stage: lead.stage }, merged, callBy };
 }
 
 export interface LeadFilters {

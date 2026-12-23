@@ -58,6 +58,8 @@ export const publicEnquirySchema = z.object({
   utmCampaign: z.string().trim().max(100).optional(),
   landingPageId: z.string().trim().max(100).optional(),
   platformLeadId: z.string().trim().max(120).optional(),
+  /** Asks for a call within five minutes, or when calling hours next begin. */
+  callback: z.boolean().optional(),
   consentGranted: z.literal(true, {
     errorMap: () => ({ message: "Please confirm communication consent to continue" }),
   }),

@@ -9,6 +9,14 @@
 
 These accounts have published passwords. Switch them off in **Team & Roles** before real customers use the site.
 
+## Opening form
+Visitors fill in a short form (name, mobile, email, message) before they can use the website. Each entry becomes a lead with an urgent "Call back" follow-up due within 5 minutes, or 5 minutes after calling hours next begin.
+
+- With calling connected (`VOICE_*`), Tara dials Indian mobiles by herself. If a call fails, the lead's executive is told at once.
+- Without it, or for a foreign number, the executive gets the task and a notification, and has to make the call.
+- It is asked once per browser. Signed-in people, the privacy and terms pages, ad landing pages and private links are not asked.
+- **Settings → Opening form on the website** changes its text or switches it off.
+
 ## Staff logins
 Each group has its own login page: `/crm/login/admin`, `/crm/login/manager` and `/crm/login/executive`. `/crm/login` lets people choose. An account used at the wrong login is refused and pointed to the right one.
 

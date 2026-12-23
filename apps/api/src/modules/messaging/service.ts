@@ -32,12 +32,12 @@ export async function contactBlock(
   return null;
 }
 
-export async function callingWindow(now = new Date()): Promise<{ open: boolean; label: string }> {
+export async function callingWindow(now = new Date()): Promise<{ open: boolean; start: string; label: string }> {
   const config = await prisma.aiAgentConfig.findUnique({ where: { id: "default" } });
   const start = config?.callingWindowStart || "09:30";
   const end = config?.callingWindowEnd || "19:30";
   const hhmm = new Date(now.getTime() + 5.5 * 3_600_000).toISOString().slice(11, 16);
-  return { open: hhmm >= start && hhmm <= end, label: `${start}–${end} IST (currently ${hhmm} IST)` };
+  return { open: hhmm >= start && hhmm <= end, start, label: `${start}–${end} IST (currently ${hhmm} IST)` };
 }
 
 export async function getOrCreateConversation(lead: Pick<Lead, "id" | "projectId">, channel: string) {

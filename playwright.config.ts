@@ -9,5 +9,7 @@ export default defineConfig({
     baseURL: "http://localhost:4000",
     headless: true,
     channel: "msedge",
+    // A visitor who already filled in the opening form; e2e/welcome.spec.ts tests the form itself
+    storageState: { cookies: [], origins: [{ origin: "http://localhost:4000", localStorage: [{ name: "thp.welcomed", value: "yes" }] }] },
   },
 });

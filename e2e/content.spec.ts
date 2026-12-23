@@ -56,7 +56,8 @@ test("the contact page has a map, WhatsApp and a form that assumes nothing", asy
   await shoot(page, "contact");
   await main.getByLabel(/Full name/).fill("Contact Page Visitor");
   await main.getByLabel(/Mobile number/).fill(`9${String(Date.now()).slice(-9)}`);
-  await main.getByRole("checkbox").check();
+  await main.getByRole("checkbox").click();
+  await expect(main.getByRole("checkbox")).toBeChecked();
   const sent = page.waitForRequest("**/api/public/enquiries");
   await main.getByRole("button", { name: "Send enquiry" }).click();
   const body = (await sent).postDataJSON() as Record<string, unknown>;
