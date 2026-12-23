@@ -63,6 +63,8 @@ export function SiteFooter() {
             <Column title="Company">
               <li><Link to="/about" className={link}>About us</Link></li>
               <li><Link to="/contact" className={link}>Contact</Link></li>
+              <li><Link to="/submit-your-property" className={link}>List your property</Link></li>
+              <li><Link to="/post-your-requirement" className={link}>Post your requirement</Link></li>
               <li><Link to="/favourites" className={link}>Favourites</Link></li>
               <li><Link to="/tara-ai" className={link}>Tara AI</Link></li>
               <li><Link to="/crm" className={link}>Staff sign in</Link></li>

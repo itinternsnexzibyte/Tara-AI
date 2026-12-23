@@ -40,7 +40,7 @@ function PassCard({ pass }: { pass: Pass }) {
       <div>
         <h1 className="font-display text-[28px] font-semibold text-ink">{pass.project.name}</h1>
         <p className="mt-1 flex items-start gap-1.5 text-[14px] text-muted">
-          <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-burgundy" /> {pass.project.address}
+          <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-burgundy" /> {pass.project.address || "We will agree the place with you."}
         </p>
       </div>
       <div className="flex items-center gap-3 rounded-card bg-ivory p-4">
@@ -62,9 +62,11 @@ function PassCard({ pass }: { pass: Pass }) {
             I will be there
           </Button>
         )}
-        <a href={maps} target="_blank" rel="noreferrer" className="inline-flex h-11 items-center gap-2 rounded-control border border-line bg-white px-5 text-[14px] font-bold hover:bg-beige">
-          <MapPin className="h-4 w-4" /> Directions
-        </a>
+        {pass.project.address && (
+          <a href={maps} target="_blank" rel="noreferrer" className="inline-flex h-11 items-center gap-2 rounded-control border border-line bg-white px-5 text-[14px] font-bold hover:bg-beige">
+            <MapPin className="h-4 w-4" /> Directions
+          </a>
+        )}
         {open && (
           <>
             <Button variant="secondary" aria-expanded={mode === "move"} onClick={() => setMode(mode === "move" ? null : "move")}>

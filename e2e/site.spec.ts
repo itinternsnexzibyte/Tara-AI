@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const PAGES = ["/", "/properties", "/properties/sample-90001", "/favourites", "/compare", "/projects", "/about", "/contact", "/tara-ai", "/login", "/signup", "/no-such-page"];
+const PAGES = ["/", "/properties", "/properties/sample-90001", "/favourites", "/compare", "/projects", "/submit-your-property", "/post-your-requirement", "/about", "/contact", "/tara-ai", "/login", "/signup", "/no-such-page"];
 
 for (const width of [1440, 360]) {
   test(`guests can open every public page at ${width}px without errors`, async ({ page }) => {
@@ -96,7 +96,7 @@ test("homepage areas open results, or the enquiry form when nothing is listed", 
   await expect(areas.getByRole("link", { name: "Tellapur" })).toContainText(/1 (project|property)/);
   await page.goto("/");
   await areas.getByRole("link", { name: /Banjara Hills.*Post your requirement/ }).click();
-  await expect(page.getByLabel("Preferred location")).toHaveValue("Banjara Hills");
+  await expect(page.getByLabel("Preferred areas")).toHaveValue("Banjara Hills");
 });
 
 test("the homepage shows everything with reduced motion, and the photographs can be paused", async ({ browser }) => {

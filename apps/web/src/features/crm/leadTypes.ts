@@ -38,7 +38,7 @@ export interface LeadDetail {
   consents: Array<{ id: string; channel: string; granted: boolean; source: string; createdAt: string }>;
   activities: Array<{ id: string; type: string; actor: string; payloadJson: string; createdAt: string }>;
   followUps: Array<{ id: string; title: string; channel: string; dueAt: string; status: string; automated: boolean; outcome: string | null }>;
-  siteVisits: Array<{ id: string; slotAt: string; status: string; project: { name: string } }>;
+  siteVisits: Array<{ id: string; slotAt: string; status: string; project: { name: string } | null; listing: { title: string } | null }>;
   calls: Array<{ id: string; status: string; outcome: string | null; summary: string | null; durationSec: number | null; createdAt: string }>;
   conversations: Array<{ id: string; channel: string; status: string; updatedAt: string; messages: Array<{ id: string; sender: string; content: string }> }>;
 }

@@ -42,3 +42,13 @@ export function apiRateLimit(limits: ApiLimits = LIMITS) {
     message: { code: "RATE_LIMITED", message: "Too many requests. Please wait a few minutes and try again." },
   });
 }
+
+/** Sending in a property carries photos, so one address may do it only a few times an hour. */
+export const submissionLimit = (limit = env.NODE_ENV === "test" ? 5000 : 10) =>
+  rateLimit({
+    windowMs: 60 * 60 * 1000,
+    limit,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { code: "RATE_LIMITED", message: "You have sent several properties already. Please call us, or try again in an hour." },
+  });

@@ -98,6 +98,18 @@ export async function downloadFile(path: string, filename: string): Promise<void
 /** Uploaded files are served by the API, which may be on another address than the website. */
 export const mediaUrl = (url: string) => (url.startsWith("/") ? `${API_BASE}${url}` : url);
 
+/** An image that only signed-in staff may load, as an address for an <img>. Revoke it when finished. */
+export async function privateImage(path: string): Promise<string> {
+  const load = () => fetch(`${API_BASE}${path}`, { headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {}, credentials: "include" });
+  let res = await load();
+  if (res.status === 401) {
+    await apiFetch("/api/auth/me"); // renews the session when it can
+    res = await load();
+  }
+  if (!res.ok) throw new Error("This photo could not be loaded.");
+  return URL.createObjectURL(await res.blob());
+}
+
 export function fileToBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();

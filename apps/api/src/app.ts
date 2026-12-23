@@ -8,8 +8,9 @@ import helmet from "helmet";
 import { prisma } from "@tara/db";
 import { env } from "./config.js";
 import { errorHandler } from "./middleware/error.js";
-import { apiRateLimit } from "./middleware/rateLimit.js";
+import { apiRateLimit, submissionLimit } from "./middleware/rateLimit.js";
 import { adminRouter } from "./modules/admin/routes.js";
+import { articlesRouter } from "./modules/articles/routes.js";
 import { aiAgentRouter } from "./modules/ai-agent/routes.js";
 import { aiDepartmentRouter } from "./modules/ai-department/routes.js";
 import { authRouter } from "./modules/auth/routes.js";
@@ -26,12 +27,16 @@ import { operationsRouter } from "./modules/operations/routes.js";
 import { projectsRouter } from "./modules/projects/routes.js";
 import { reportsRouter } from "./modules/reports/routes.js";
 import { salesRouter } from "./modules/sales/routes.js";
+import { submissionsRouter } from "./modules/submissions/routes.js";
 import { tdsRouter } from "./modules/tds/routes.js";
 import { usersAndMediaRouter } from "./modules/users/routes.js";
 import { webhooksRouter } from "./modules/webhooks/routes.js";
 
 /** Routes that receive files as base64. Everything else keeps the small body limit. */
-const UPLOAD_PATHS = /^\/api\/(projects\/[^/]+\/media|marketing\/assets|knowledge-documents|leads\/import(\/parse)?)$/;
+const UPLOAD_PATHS = /^\/api\/((projects|manage\/listings|manage\/articles)\/[^/]+\/media|marketing\/assets|knowledge-documents|leads\/import(\/parse)?)$/;
+
+/** Owners send photos without an account, so this one path accepts a large body from anyone. */
+const SUBMISSION_PATH = "/api/public/submissions";
 
 export function createApp() {
   const app = express();
@@ -49,10 +54,12 @@ export function createApp() {
   const keepRaw = (req: unknown, _res: unknown, buf: Buffer) => {
     (req as { rawBody?: string }).rawBody = buf.toString("utf8");
   };
+  // Checked before the body is read, so nobody can make the server read large files without limit
+  app.use(SUBMISSION_PATH, submissionLimit());
   const smallJson = express.json({ limit: "2mb", verify: keepRaw });
   const uploadJson = express.json({ limit: "15mb" });
   app.use((req, res, next) =>
-    (UPLOAD_PATHS.test(req.path) && req.headers.authorization ? uploadJson : smallJson)(req, res, next)
+    ((UPLOAD_PATHS.test(req.path) && req.headers.authorization) || req.path === SUBMISSION_PATH ? uploadJson : smallJson)(req, res, next)
   );
   app.use(
     express.urlencoded({
@@ -79,6 +86,8 @@ export function createApp() {
   app.use("/api", projectsRouter);
   app.use("/api", listingsRouter);
   app.use("/api", favouritesRouter);
+  app.use("/api", submissionsRouter);
+  app.use("/api", articlesRouter);
   app.use("/api", leadsRouter);
   app.use("/api", chatRouter);
   app.use("/api", conversationsRouter);

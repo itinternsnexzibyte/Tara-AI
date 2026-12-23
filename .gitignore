@@ -12,3 +12,4 @@ test-results/
 packages/db/prisma/dev.db
 packages/db/prisma/dev.db-journal
 apps/api/uploads/
+apps/api/private-uploads/

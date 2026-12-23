@@ -24,6 +24,42 @@ export function ProjectSelect({ blank = "No project", ...props }: SelectProps & 
   );
 }
 
+/** Names a visit's place the way the API does. */
+export const placeName = (v: { project: { name: string } | null; listing: { title: string } | null }) => v.listing?.title ?? v.project?.name ?? "Place to be agreed";
+
+/** Sends `projectId` or `listingId` with the form, whichever kind of place is chosen. */
+export function PlacePicker({ projectId, error }: { projectId?: string | null; error?: string }) {
+  const [kind, setKind] = useState<"project" | "listing">("project");
+  const [search, setSearch] = useState("");
+  const { data, isFetching } = useApi<{ items: Array<{ id: string; title: string; referenceId: string }> }>(
+    `/api/listings?limit=30&sort=relevance&q=${encodeURIComponent(search.trim())}`,
+    kind === "listing"
+  );
+  return (
+    <div className="space-y-4">
+      <Select label="Visit to" value={kind} onChange={(e) => setKind(e.target.value as "project" | "listing")}>
+        <option value="project">A project</option>
+        <option value="listing">An individual property</option>
+      </Select>
+      {kind === "project" ? (
+        <ProjectSelect name="projectId" required blank="Choose a project" defaultValue={projectId ?? ""} error={error} />
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Input label="Find property" placeholder="Area, title or reference" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <Select label={isFetching ? "Property (searching…)" : "Property"} id="listing-picker" name="listingId" required defaultValue="" error={error}>
+            <option value="">Choose a property</option>
+            {data?.items.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.referenceId}, {l.title}
+              </option>
+            ))}
+          </Select>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function OwnerSelect({ blank = "Unassigned", ...props }: SelectProps & { blank?: string }) {
   const { data } = useApi<{ items: Array<Named & { role: string }> }>("/api/auth/users");
   return (

@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { Badge, Button, Dialog, EmptyState, Input, Select, Textarea } from "@tara/ui";
 import { DataTable, dateTime, FormButtons, formValues, label, localInput, Notice, PageHeader, QueryView, useAction, useApi } from "../../components/CrmKit.js";
-import { OwnerSelect } from "../../components/pickers.js";
+import { OwnerSelect, PlacePicker, placeName } from "../../components/pickers.js";
 import { useAuth } from "../../context/AuthContext.js";
 
 interface Visit {
@@ -15,12 +15,13 @@ interface Visit {
   customerRating: number | null;
   ownerId: string | null;
   lead: { id: string; name: string; phone: string };
-  project: { name: string };
+  project: { name: string } | null;
+  listing: { title: string; referenceId: string } | null;
   owner: { name: string } | null;
 }
 const OPEN = ["REQUESTED", "SCHEDULED", "CONFIRMED", "RESCHEDULED"];
-type Kind = "complete" | "reschedule" | "cancel" | "assign";
-const TITLES: Record<Kind, string> = { complete: "Complete visit", reschedule: "Move visit", cancel: "Cancel visit", assign: "Assign executive" };
+type Kind = "complete" | "reschedule" | "cancel" | "assign" | "place";
+const TITLES: Record<Kind, string> = { complete: "Complete visit", reschedule: "Move visit", cancel: "Cancel visit", assign: "Assign executive", place: "Choose the place" };
 
 export function SiteVisitsPage() {
   const query = useApi<{ items: Visit[] }>("/api/site-visits");
@@ -41,6 +42,7 @@ export function SiteVisitsPage() {
       patch(visit.id, { status: "COMPLETED", outcome: v.outcome, feedback: v.feedback, executiveRemarks: v.executiveRemarks, ...(v.customerRating ? { customerRating: Number(v.customerRating) } : {}) }, "Visit completed. A follow-up was added for tomorrow.");
     } else if (kind === "reschedule") patch(visit.id, { status: "RESCHEDULED", slotAt: new Date(v.slotAt!).toISOString() }, "Visit moved.");
     else if (kind === "cancel") patch(visit.id, { status: "CANCELLED", cancelReason: v.cancelReason }, "Visit cancelled.");
+    else if (kind === "place") patch(visit.id, { projectId: v.projectId, listingId: v.listingId }, "Place saved.");
     else patch(visit.id, { ownerId: v.ownerId }, "Executive assigned.");
   }
 
@@ -59,7 +61,7 @@ export function SiteVisitsPage() {
           return shown.length === 0 ? (
             <EmptyState title={view === "open" ? "No open visits" : "No closed visits"} description="Schedule a visit from any lead's page." />
           ) : (
-            <DataTable head={["Lead", "Project", "Time", "Executive", "Status", "Action"]}>
+            <DataTable head={["Lead", "Place", "Time", "Executive", "Status", "Action"]}>
               {shown.map((v) => (
                 <tr key={v.id}>
                   <td>
@@ -68,7 +70,10 @@ export function SiteVisitsPage() {
                     </Link>
                     <p className="text-[12px] text-muted">{v.lead.phone}</p>
                   </td>
-                  <td>{v.project.name}</td>
+                  <td>
+                    {placeName(v)}
+                    {v.listing && <p className="text-[12px] text-muted">{v.listing.referenceId}</p>}
+                  </td>
                   <td className="whitespace-nowrap text-[13px]">
                     {dateTime(v.slotAt)}
                     {view === "open" && new Date(v.slotAt) < new Date() && <span className="block font-bold text-danger">Record the outcome</span>}
@@ -82,7 +87,11 @@ export function SiteVisitsPage() {
                   <td>
                     {view === "open" && (
                       <div className="flex flex-wrap gap-2">
-                        {v.status !== "CONFIRMED" && (
+                        {!v.project && !v.listing ? (
+                          <Button size="sm" onClick={() => ask("place", v)}>
+                            Choose place
+                          </Button>
+                        ) : v.status !== "CONFIRMED" && (
                           <Button size="sm" disabled={pending} onClick={() => patch(v.id, { status: "CONFIRMED" }, "Visit confirmed.")}>
                             Confirm
                           </Button>
@@ -124,7 +133,7 @@ export function SiteVisitsPage() {
         }}
       </QueryView>
       {dialog && (
-        <Dialog open onClose={() => setDialog(null)} title={TITLES[dialog.kind]} description={`${dialog.visit.lead.name}, ${dialog.visit.project.name}`}>
+        <Dialog open onClose={() => setDialog(null)} title={TITLES[dialog.kind]} description={`${dialog.visit.lead.name}, ${placeName(dialog.visit)}`}>
           <form className="space-y-4" onSubmit={submit}>
             <Notice value={notice} />
             {dialog.kind === "complete" && (
@@ -146,6 +155,7 @@ export function SiteVisitsPage() {
               <Input label="New date and time" name="slotAt" type="datetime-local" required defaultValue={localInput(new Date(Date.now() + 86_400_000))} error={fields.slotAt} />
             )}
             {dialog.kind === "cancel" && <Input label="Why is it cancelled?" name="cancelReason" required maxLength={300} error={fields.cancelReason} />}
+            {dialog.kind === "place" && <PlacePicker error={fields.projectId ?? fields.listingId} />}
             {dialog.kind === "assign" && <OwnerSelect label="Executive" name="ownerId" required blank="Choose" defaultValue={dialog.visit.ownerId ?? ""} />}
             <FormButtons onCancel={() => setDialog(null)} pending={pending} />
           </form>

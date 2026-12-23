@@ -5,6 +5,7 @@ import { getLlm, getVoice, getWhatsApp } from "../../lib/providers.js";
 import type { AuthUser } from "../../middleware/auth.js";
 import { AppError } from "../../middleware/error.js";
 import { buildLeadAccessWhere, getManagerTeamIds, isAdminRole, isExecutiveRole } from "../access/scope.js";
+import { PLACE, placeName } from "../operations/place.js";
 
 const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
 
@@ -505,7 +506,7 @@ export async function getExecutiveDashboard(user: AuthUser, filters: DashboardFi
         },
         include: {
           lead: { select: { id: true, name: true, phone: true } },
-          project: { select: { id: true, name: true } },
+          ...PLACE,
         },
         orderBy: { slotAt: "asc" },
       }),
@@ -517,7 +518,7 @@ export async function getExecutiveDashboard(user: AuthUser, filters: DashboardFi
         },
         include: {
           lead: { select: { id: true, name: true, phone: true } },
-          project: { select: { id: true, name: true } },
+          ...PLACE,
         },
         orderBy: { slotAt: "asc" },
       }),
@@ -558,7 +559,7 @@ export async function getExecutiveDashboard(user: AuthUser, filters: DashboardFi
     ...overdueVisits.map((v) => ({
       id: v.id,
       kind: "SITE_VISIT" as const,
-      title: `Overdue visit — ${v.project.name}`,
+      title: `Overdue visit — ${placeName(v)}`,
       dueAt: v.slotAt,
       leadId: v.lead.id,
       leadName: v.lead.name,
@@ -629,7 +630,7 @@ export async function getExecutiveDashboard(user: AuthUser, filters: DashboardFi
         id: v.id,
         leadId: v.lead.id,
         leadName: v.lead.name,
-        projectName: v.project.name,
+        projectName: placeName(v),
         slotAt: v.slotAt,
         status: v.status,
       })),

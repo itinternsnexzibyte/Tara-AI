@@ -20,7 +20,7 @@ function ProjectList({ onOpen }: { onOpen: (id: string) => void }) {
   const [adding, setAdding] = useState(false);
   return (
     <div className="space-y-6">
-      <PageHeader title="Properties" description="Projects, units, prices and media. The website and Tara read the same records.">
+      <PageHeader title="Projects" description="Projects, units, prices and media. The website and Tara read the same records.">
         {can("projects.manage") && (
           <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>
             Add project

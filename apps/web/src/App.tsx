@@ -23,6 +23,8 @@ const ResetPasswordPage = lazy(() => import("./features/public/PasswordPages.js"
 const ProjectDetailPage = lazy(() => import("./features/public/ProjectDetailPage.js").then((m) => ({ default: m.ProjectDetailPage })));
 const PropertiesPage = lazy(() => import("./features/public/PropertiesPage.js").then((m) => ({ default: m.PropertiesPage })));
 const PropertyPage = lazy(() => import("./features/public/PropertyPage.js").then((m) => ({ default: m.PropertyPage })));
+const SubmitPropertyPage = lazy(() => import("./features/public/SubmitPropertyPage.js").then((m) => ({ default: m.SubmitPropertyPage })));
+const RequirementPage = lazy(() => import("./features/public/RequirementPage.js").then((m) => ({ default: m.RequirementPage })));
 const FavouritesPage = lazy(() => import("./features/public/SavedPages.js").then((m) => ({ default: m.FavouritesPage })));
 const ComparePage = lazy(() => import("./features/public/SavedPages.js").then((m) => ({ default: m.ComparePage })));
 const ProjectsPage = lazy(() => import("./features/public/ProjectsPage.js").then((m) => ({ default: m.ProjectsPage })));
@@ -44,6 +46,9 @@ const FollowUpsPage = lazy(() => import("./features/crm/FollowUpsPage.js").then(
 const SiteVisitsPage = lazy(() => import("./features/crm/SiteVisitsPage.js").then((m) => ({ default: m.SiteVisitsPage })));
 const SalesPage = lazy(() => import("./features/crm/SalesPage.js").then((m) => ({ default: m.SalesPage })));
 const HoldsConsolePage = lazy(() => import("./features/crm/HoldsConsolePage.js").then((m) => ({ default: m.HoldsConsolePage })));
+const ListingsPage = lazy(() => import("./features/crm/ListingsPage.js").then((m) => ({ default: m.ListingsPage })));
+const SubmissionsPage = lazy(() => import("./features/crm/SubmissionsPage.js").then((m) => ({ default: m.SubmissionsPage })));
+const ArticlesPage = lazy(() => import("./features/crm/ArticlesPage.js").then((m) => ({ default: m.ArticlesPage })));
 const PropertiesAdminPage = lazy(() => import("./features/crm/PropertiesAdminPage.js").then((m) => ({ default: m.PropertiesAdminPage })));
 const MarketingPage = lazy(() => import("./features/crm/MarketingPage.js").then((m) => ({ default: m.MarketingPage })));
 const LandingPagesConsolePage = lazy(() => import("./features/crm/LandingPagesConsolePage.js").then((m) => ({ default: m.LandingPagesConsolePage })));
@@ -72,6 +77,9 @@ const CRM_PAGES: Array<[path: string, any: Permission[], Page: React.ComponentTy
   ["sales", ["sales.view"], SalesPage],
   ["holds", ["holds.view"], HoldsConsolePage],
   ["properties", ["projects.view"], PropertiesAdminPage],
+  ["listings", ["listings.view"], ListingsPage],
+  ["submissions", ["submissions.review"], SubmissionsPage],
+  ["articles", ["articles.manage"], ArticlesPage],
   ["marketing", ["campaigns.view"], MarketingPage],
   ["landing-pages", ["campaigns.view"], LandingPagesConsolePage],
   ["templates", ["templates.manage"], TemplatesPage],
@@ -124,6 +132,8 @@ export function App() {
         <Route path="/properties" element={<PropertiesPage />} />
         <Route path="/properties/:slug" element={<PropertyPage />} />
         <Route path="/favourites" element={<FavouritesPage />} />
+        <Route path="/submit-your-property" element={<SubmitPropertyPage />} />
+        <Route path="/post-your-requirement" element={<RequirementPage />} />
         <Route path="/compare" element={<ComparePage />} />
         <Route path="/projects" element={<ProjectsPage />} />
         <Route path="/projects/:slug" element={<ProjectDetailPage />} />

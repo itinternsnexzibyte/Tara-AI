@@ -93,6 +93,66 @@ export const createListingSchema = listingFields
 /** `reviewed: true` records that a person has checked an imported or submitted listing. */
 export const updateListingSchema = listingFields.omit({ slug: true }).partial().extend({ reviewed: z.literal(true).optional() }).strict();
 
+export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+export const MAX_SUBMISSION_PHOTOS = 10;
+const base64File = z.string().min(1).max(7_000_000, "Each photo can be up to 5 MB");
+
+export const listingMediaSchema = z.object({
+  kind: z.enum(["images", "floorPlans"]),
+  mimeType: z.enum([...PHOTO_TYPES, "application/pdf"]),
+  base64Data: z.string().min(1).max(14_000_000),
+});
+
+/** An owner's property. It waits for staff and is never public by itself. */
+export const submissionSchema = z
+  .object({
+    ownerName: z.string().trim().min(2, "Please enter your name").max(120),
+    phone: z.string().trim().min(10, "Enter a valid mobile number").max(20),
+    email: z.string().trim().email("Enter a valid email").max(200).optional().or(z.literal("")),
+    title: z.string().trim().min(5, "Give the property a short title").max(160),
+    purpose: z.enum(LISTING_PURPOSES).default("SALE"),
+    propertyType: z.enum(PROPERTY_TYPES, { errorMap: () => ({ message: "Choose the kind of property" }) }),
+    locationName: z.string().trim().min(2, "Enter the area").max(120),
+    address: z.string().trim().max(300).optional(),
+    pricePaise: z.number().int().positive("Enter a price above zero").max(1e14).optional(),
+    priceUnit: z.enum(PRICE_UNITS).default("TOTAL"),
+    areaValue: z.number().positive("Enter a size above zero").max(1_000_000).optional(),
+    areaUnit: z.enum(AREA_UNITS).default("SQFT"),
+    bedrooms: z.number().int().min(0).max(50).optional(),
+    bathrooms: z.number().int().min(0).max(50).optional(),
+    description: z.string().trim().min(20, "Write at least a sentence about the property").max(4000),
+    specifications: z.string().trim().max(2000).default(""),
+    amenities: z.array(z.string().trim().min(1).max(80).regex(/^[^"\\]+$/)).max(40).default([]),
+    photos: z.array(z.object({ mimeType: z.enum(PHOTO_TYPES), base64Data: base64File })).max(MAX_SUBMISSION_PHOTOS).default([]),
+    consentGranted: z.literal(true, { errorMap: () => ({ message: "Please tick this so that we may contact you" }) }),
+  })
+  .strict()
+  .refine((s) => (s.purpose === "RENT") === (s.priceUnit === "PER_MONTH"), { message: "Rent is per month, a sale price is not", path: ["priceUnit"] });
+
+export const SUBMISSION_STATUSES = ["PENDING", "APPROVED", "REJECTED"] as const;
+export const ARTICLE_CATEGORIES = ["NEWS", "MARKET_INSIGHT", "GUIDE"] as const;
+export const ARTICLE_STATUSES = ["DRAFT", "PUBLISHED", "ARCHIVED"] as const;
+export const articleSchema = z
+  .object({
+    title: z.string().trim().min(5).max(160),
+    excerpt: z.string().trim().max(300).default(""),
+    body: z.string().trim().max(40_000).default(""),
+    category: z.enum(ARTICLE_CATEGORIES).default("NEWS"),
+    coverImageUrl: webUrl.nullable().default(null),
+  })
+  .strict();
+export const updateArticleSchema = z
+  .object({
+    title: articleSchema.shape.title,
+    excerpt: z.string().trim().max(300),
+    body: z.string().trim().max(40_000),
+    category: z.enum(ARTICLE_CATEGORIES),
+    coverImageUrl: webUrl.nullable(),
+    status: z.enum(ARTICLE_STATUSES),
+  })
+  .partial()
+  .strict();
+
 /** "VILLA,PLOT" or a repeated parameter becomes a list. */
 const list = <T extends z.ZodTypeAny>(item: T, max = 30) =>
   z.preprocess(

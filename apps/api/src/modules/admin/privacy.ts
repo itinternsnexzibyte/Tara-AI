@@ -1,5 +1,6 @@
 import { prisma } from "@tara/db";
 import { AppError } from "../../middleware/error.js";
+import { deleteSubmission } from "../submissions/service.js";
 
 export async function exportLeadData(leadId: string) {
   const lead = await prisma.lead.findUnique({
@@ -15,11 +16,12 @@ export async function exportLeadData(leadId: string) {
     },
   });
   if (!lead) throw new AppError(404, "LEAD_NOT_FOUND", "Lead not found.");
-  const [sales, holds] = await Promise.all([
+  const [sales, holds, submissions] = await Promise.all([
     prisma.sale.findMany({ where: { leadId } }),
     prisma.holdRequest.findMany({ where: { OR: [{ leadId }, { requesterPhone: lead.phone }] } }),
+    prisma.propertySubmission.findMany({ where: { phone: lead.phone } }),
   ]);
-  return { exportedAt: new Date().toISOString(), lead, sales, holds };
+  return { exportedAt: new Date().toISOString(), lead, sales, holds, submissions };
 }
 
 /**
@@ -29,6 +31,7 @@ export async function exportLeadData(leadId: string) {
 export async function eraseLead(leadId: string, userId: string): Promise<{ erased: true; keptForSale: boolean }> {
   const lead = await prisma.lead.findUnique({ where: { id: leadId } });
   if (!lead) throw new AppError(404, "LEAD_NOT_FOUND", "Lead not found.");
+  const submissions = await prisma.propertySubmission.findMany({ where: { phone: lead.phone }, select: { id: true } });
   const keptForSale = (await prisma.sale.count({ where: { leadId } })) > 0;
   await prisma.$transaction(async (tx) => {
     const byLead = { where: { leadId } };
@@ -61,5 +64,7 @@ export async function eraseLead(leadId: string, userId: string): Promise<{ erase
       data: { userId, action: "CUSTOMER_DATA_ERASED", entityType: "LEAD", entityId: leadId, detailJson: JSON.stringify({ keptForSale }) },
     });
   }, { timeout: 30_000 });
+  // The properties they sent in hold their name, number and private photos too
+  for (const { id } of submissions) await deleteSubmission(id, userId);
   return { erased: true, keptForSale };
 }

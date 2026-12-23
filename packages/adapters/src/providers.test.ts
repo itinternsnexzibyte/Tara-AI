@@ -1,4 +1,7 @@
+import fs from "node:fs";
 import http from "node:http";
+import os from "node:os";
+import path from "node:path";
 import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createStorageAdapter } from "./storage.js";
@@ -81,6 +84,22 @@ describe("provider adapters", () => {
     expect(ok.url).toMatch(/^https:\/\/cdn\.example\.com\/brochures\//);
     expect(seen[0]).toMatchObject({ url: `/b/${ok.key}`, size: buffer.length });
     expect(seen[0]!.auth).toMatch(/^AWS4-HMAC-SHA256 Credential=AK\/\d{8}\/auto\/s3\/aws4_request/);
+    // Private files go to their own bucket, or stay on this server; never into the public one
+    const png = Buffer.concat([Buffer.from([0x89]), Buffer.from("PNG test")]);
+    const locked = createStorageAdapter({ endpoint: `http://127.0.0.1:${port}`, bucket: "b", privateBucket: "secret", accessKey: "AK", secretKey: "SK" });
+    const key = await locked.uploadPrivate({ buffer: png, mimeType: "image/png" });
+    expect(seen.at(-1)!.url).toBe(`/secret/${key}`);
+    expect((await locked.readPrivate(key)).mimeType).toBe("image/png");
+    const localPrivateDir = fs.mkdtempSync(path.join(os.tmpdir(), "tara-private-"));
+    const mixed = createStorageAdapter({ endpoint: `http://127.0.0.1:${port}`, bucket: "b", accessKey: "AK", secretKey: "SK", localPrivateDir });
+    const requests = seen.length;
+    const local = await mixed.uploadPrivate({ buffer: png, mimeType: "image/png" });
+    expect((await mixed.readPrivate(local)).buffer.equals(png)).toBe(true);
+    await mixed.removePrivate(local);
+    await expect(mixed.readPrivate(local)).rejects.toThrow();
+    await expect(mixed.readPrivate("../package.json")).rejects.toThrow(/Unknown file/);
+    expect(seen).toHaveLength(requests);
+    fs.rmSync(localPrivateDir, { recursive: true });
     status = 403;
     await expect(s3.uploadBuffer({ buffer, mimeType: "application/pdf", folder: "brochures" })).rejects.toThrow(/403/);
     await expect(

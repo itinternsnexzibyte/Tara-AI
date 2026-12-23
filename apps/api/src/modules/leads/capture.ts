@@ -13,6 +13,8 @@ export interface CaptureInput {
   email?: string | null;
   source: LeadSource;
   projectId?: string | null;
+  /** The individual property the customer asked about. */
+  listing?: { id: string; referenceId: string; slug: string } | null;
   campaignId?: string | null;
   campaign?: string | null;
   landingPageId?: string | null;
@@ -142,8 +144,10 @@ export async function captureLead(input: CaptureInput): Promise<{ lead: Lead; me
     timeline: input.timeline || existing?.timeline || null,
   };
   const score = await scoreLead({ ...facts, projectId, visitRequested: Boolean(input.preferredVisitDate) });
-  const visitAt = input.preferredVisitDate ? new Date(input.preferredVisitDate) : null;
-  const validVisit = visitAt && !Number.isNaN(visitAt.getTime()) ? visitAt : null;
+  // A day without a time means India's late morning; staff agree the exact time
+  const asked = input.preferredVisitDate;
+  const visitAt = asked ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(asked) ? `${asked}T11:00:00+05:30` : asked) : null;
+  const validVisit = visitAt && visitAt.getTime() > Date.now() ? visitAt : null;
 
   let lead: Lead;
   if (existing) {
@@ -214,6 +218,8 @@ export async function captureLead(input: CaptureInput): Promise<{ lead: Lead; me
         campaign: campaign?.name,
         landingPage: page?.slug,
         project: project?.name,
+        property: input.listing?.referenceId,
+        link: input.listing && `/properties/${input.listing.slug}`,
         message: input.message,
         preferredVisitDate: input.preferredVisitDate,
         ...(existing?.optedOut ? { warning: "Customer opted out earlier. Confirm before contacting." } : {}),
@@ -221,15 +227,16 @@ export async function captureLead(input: CaptureInput): Promise<{ lead: Lead; me
     },
   });
 
-  if (validVisit && projectId) {
+  if (validVisit) {
+    const place = { projectId, listingId: input.listing?.id ?? null };
     const open = await prisma.siteVisit.findFirst({
-      where: { leadId: lead.id, projectId, status: { in: ["REQUESTED", "SCHEDULED", "CONFIRMED", "RESCHEDULED"] } },
+      where: { leadId: lead.id, ...place, status: { in: ["REQUESTED", "SCHEDULED", "CONFIRMED", "RESCHEDULED"] } },
     });
     if (!open) {
       await prisma.siteVisit.create({
         data: {
           leadId: lead.id,
-          projectId,
+          ...place,
           ownerId: lead.ownerId,
           slotAt: validVisit,
           status: "REQUESTED",

@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   createListingSchema,
   LISTING_PURPOSES,
+  listingMediaSchema,
   listingQuerySchema,
   manageListingQuerySchema,
   updateListingSchema,
@@ -11,6 +12,7 @@ import { requireAuth } from "../../middleware/auth.js";
 import { asyncHandler } from "../../middleware/error.js";
 import { requirePermission } from "../access/permissions.js";
 import {
+  addListingMedia,
   createListing,
   getFacets,
   getForStaff,
@@ -47,6 +49,10 @@ listingsRouter.get("/manage/listings/:id", requireAuth, requirePermission("listi
 
 listingsRouter.post("/manage/listings", requireAuth, requirePermission("listings.manage"), asyncHandler(async (req, res) => {
   res.status(201).json({ listing: await createListing(createListingSchema.parse(req.body), req.user!.id) });
+}));
+
+listingsRouter.post("/manage/listings/:id/media", requireAuth, requirePermission("listings.manage"), asyncHandler(async (req, res) => {
+  res.status(201).json({ listing: await addListingMedia(String(req.params.id), listingMediaSchema.parse(req.body), req.user!.id) });
 }));
 
 listingsRouter.patch("/manage/listings/:id", requireAuth, requirePermission("listings.manage"), asyncHandler(async (req, res) => {

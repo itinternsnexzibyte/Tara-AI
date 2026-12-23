@@ -15,7 +15,10 @@ const PAGES: Array<[path: string, heading: string]> = [
   ["/crm/site-visits", "Site visits"],
   ["/crm/sales", "Sales"],
   ["/crm/holds", "Unit holds"],
-  ["/crm/properties", "Properties"],
+  ["/crm/properties", "Projects"],
+  ["/crm/listings", "Listings"],
+  ["/crm/submissions", "Owner submissions"],
+  ["/crm/articles", "Articles"],
   ["/crm/marketing", "Marketing"],
   ["/crm/landing-pages", "Landing pages"],
   ["/crm/templates", "Message templates"],
@@ -41,7 +44,7 @@ async function login(page: Page, who: { email: string; password: string }) {
 }
 
 test.describe.configure({ mode: "parallel" });
-const HALVES = [PAGES.slice(0, 13), PAGES.slice(13)];
+const HALVES = [PAGES.slice(0, 14), PAGES.slice(14)];
 for (const [width, half] of [1440, 360].flatMap((w) => [0, 1].map((h) => [w, h] as const))) {
   test(`CRM screens, part ${half + 1}, open at ${width}px without errors or sideways scrolling`, async ({ page }) => {
     test.setTimeout(150_000);

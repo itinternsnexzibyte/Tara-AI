@@ -1,7 +1,6 @@
 import React, { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Pause, Play, SlidersHorizontal } from "lucide-react";
-import { whatsappUrl } from "@tara/shared";
 import { Button, cn, sampleSources } from "@tara/ui";
 import { SeoHead } from "../../components/SeoHead.js";
 import { useBrowse } from "../../lib/catalogue.js";
@@ -211,14 +210,12 @@ export function HomePage() {
               <Link to={browse.hasListings ? "/properties" : "/projects"} className="inline-flex h-[52px] items-center bg-gold px-6 text-[15px] font-semibold text-ink transition-colors hover:bg-beige focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
                 Explore Properties
               </Link>
-              <a
-                href={whatsappUrl("Hello, I would like to list my property with The Hyderabad Properties.")}
-                target="_blank"
-                rel="noopener noreferrer"
+              <Link
+                to="/submit-your-property"
                 className="inline-flex h-[52px] items-center border border-white/70 px-6 text-[15px] font-semibold transition-colors hover:bg-white hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
               >
                 List Your Property
-              </a>
+              </Link>
               <span aria-hidden="true" className="ml-4 hidden h-14 w-px overflow-hidden bg-white/25 lg:block">
                 <span className="scroll-cue block h-full w-px bg-gold" />
               </span>

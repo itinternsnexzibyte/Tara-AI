@@ -70,6 +70,17 @@ export function requireSession(req: Request, _res: Response, next: NextFunction)
     .catch(next);
 }
 
+/** Adds the user when someone is signed in, and lets everyone else through as a guest. */
+export function optionalSession(req: Request, _res: Response, next: NextFunction): void {
+  if (!req.headers.authorization) return next();
+  authenticate(req)
+    .then((user) => {
+      req.user = user;
+      next();
+    })
+    .catch(() => next());
+}
+
 /** Adds the user for signed-in staff and lets everyone else through as a visitor. */
 export function optionalStaff(req: Request, _res: Response, next: NextFunction): void {
   if (!req.headers.authorization) return next();

@@ -6,12 +6,14 @@ import {
   comparablePricePaise,
   type AreaUnit,
   type createListingSchema,
+  type listingMediaSchema,
   type ListingQuery,
   type manageListingQuerySchema,
   type PriceUnit,
   type updateListingSchema,
 } from "@tara/shared";
 import { env } from "../../config.js";
+import { storeUpload } from "../../lib/providers.js";
 import { AppError } from "../../middleware/error.js";
 
 /** Postgres matches case exactly unless told otherwise; SQLite already ignores case. */
@@ -20,7 +22,7 @@ const insensitive = env.DATABASE_URL.startsWith("postgres") ? { mode: "insensiti
 type Row = Listing & { location: Location | null };
 const include = { location: true } as const;
 
-function parseList(raw: string): string[] {
+export function parseList(raw: string): string[] {
   try {
     const parsed: unknown = JSON.parse(raw || "[]");
     return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === "string") : [];
@@ -187,7 +189,8 @@ export async function getPublished(slug: string) {
 export async function getForStaff(id: string) {
   const row = await prisma.listing.findUnique({ where: { id }, include });
   if (!row) throw new AppError(404, "LISTING_NOT_FOUND", "Property not found.");
-  return toStaff(row);
+  const submission = await prisma.propertySubmission.findFirst({ where: { listingId: id }, select: { id: true } });
+  return { ...toStaff(row), submissionId: submission?.id ?? null };
 }
 
 /**
@@ -290,10 +293,29 @@ export const newReference = () => `THP-${crypto.randomInt(10_000, 100_000)}`;
 const slugify = (text: string) =>
   text.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 120);
 
+/** Adds one photo or floor plan to the end of a listing. */
+export async function addListingMedia(id: string, input: z.infer<typeof listingMediaSchema>, actorUserId: string) {
+  const row = await prisma.listing.findUnique({ where: { id }, select: { id: true } });
+  if (!row) throw new AppError(404, "LISTING_NOT_FOUND", "Property not found.");
+  if (input.kind === "images" && input.mimeType === "application/pdf") throw new AppError(400, "INVALID_UPLOAD", "Choose a JPEG, PNG or WebP photo.");
+  const file = await storeUpload(input, "listings");
+  const column = input.kind === "images" ? "imagesJson" : "floorPlansJson";
+  // Read again inside the transaction, because the upload took a while
+  const updated = await prisma.$transaction(async (tx) => {
+    const now = parseList((await tx.listing.findUniqueOrThrow({ where: { id } }))[column]);
+    if (now.length >= (input.kind === "images" ? 60 : 20)) throw new AppError(400, "TOO_MANY_FILES", "This listing already has the most files it can hold.");
+    return tx.listing.update({ where: { id }, data: { [column]: JSON.stringify([...now, file.url]) }, include });
+  });
+  await audit(actorUserId, "MEDIA_UPLOADED", id, { key: file.key, mimeType: file.mimeType });
+  return toStaff(updated);
+}
+
 const audit = (userId: string, action: string, id: string, detail: object) =>
   prisma.auditLog.create({ data: { userId, action, entityType: "LISTING", entityId: id, detailJson: JSON.stringify(detail) } });
 
-export async function createListing(input: z.infer<typeof createListingSchema>, actorUserId: string) {
+type Origin = { source: "SUBMISSION"; needsReview: true; reviewNotesJson: string };
+
+export async function createListing(input: z.infer<typeof createListingSchema>, actorUserId: string, origin?: Origin) {
   let referenceId = newReference();
   while (await prisma.listing.findUnique({ where: { referenceId }, select: { id: true } })) referenceId = newReference();
   const slug = input.slug ?? `${slugify(input.title)}-${referenceId.slice(4)}`.replace(/^-/, "");
@@ -303,6 +325,7 @@ export async function createListing(input: z.infer<typeof createListingSchema>, 
   const columns = await toColumns(input);
   const data = {
     ...columns,
+    ...origin,
     title: input.title,
     propertyType: input.propertyType,
     slug,

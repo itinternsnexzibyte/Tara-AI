@@ -22,6 +22,7 @@ import {
 import { istDateAt, refreshNextFollowUp } from "../automation/sequence.js";
 import { rescoreLead } from "../leads/service.js";
 import { notify, notifyOwner } from "../messaging/notify.js";
+import { PLACE, placeName } from "./place.js";
 import { placeCall } from "../messaging/service.js";
 
 async function getLead(user: AuthUser, id: string) {
@@ -114,7 +115,7 @@ export async function listSiteVisits(user: AuthUser) {
     where: { AND: [await ownerScope(user), { lead: { archivedAt: null } }] },
     include: {
       lead: { select: { id: true, name: true, phone: true, configuration: true, budgetText: true } },
-      project: { select: { id: true, name: true, slug: true } },
+      ...PLACE,
       owner: { select: { id: true, name: true } },
     },
     orderBy: { slotAt: "asc" },
@@ -138,6 +139,15 @@ async function assertSlotFree(ownerId: string | null, slotAt: Date, exceptId?: s
   }
 }
 
+async function assertPlace({ projectId, listingId }: { projectId?: string; listingId?: string }) {
+  if (projectId && !(await prisma.project.findUnique({ where: { id: projectId }, select: { id: true } }))) {
+    throw new AppError(400, "PROJECT_NOT_FOUND", "Project not found.", { projectId: "Project not found" });
+  }
+  if (listingId && !(await prisma.listing.findUnique({ where: { id: listingId }, select: { id: true } }))) {
+    throw new AppError(400, "LISTING_NOT_FOUND", "Property not found.", { listingId: "Property not found" });
+  }
+}
+
 export async function createSiteVisit(user: AuthUser, input: z.infer<typeof createSiteVisitSchema>) {
   const lead = await getLead(user, input.leadId);
   if (input.ownerId && input.ownerId !== user.id) await assertCanAssignOwner(user, input.ownerId);
@@ -145,15 +155,16 @@ export async function createSiteVisit(user: AuthUser, input: z.infer<typeof crea
   const slotAt = new Date(input.slotAt);
   if (slotAt < new Date()) throw new AppError(400, "SLOT_IN_PAST", "Choose a future date and time.", { slotAt: "In the past" });
   await assertSlotFree(ownerId, slotAt);
+  await assertPlace(input);
 
   const visit = await prisma.siteVisit.create({
-    data: { leadId: lead.id, projectId: input.projectId, ownerId, slotAt, status: "SCHEDULED", notes: input.notes },
-    include: { project: { select: { id: true, name: true } }, lead: { select: { id: true, name: true } } },
+    data: { leadId: lead.id, projectId: input.projectId, listingId: input.listingId, ownerId, slotAt, status: "SCHEDULED", notes: input.notes },
+    include: { ...PLACE, lead: { select: { id: true, name: true } } },
   });
   await prisma.lead.update({ where: { id: lead.id }, data: { stage: advanceStage(lead.stage, "VISIT_SCHEDULED") } });
-  await log(lead.id, "VISIT", user.name, { project: visit.project.name, slotAt: input.slotAt });
+  await log(lead.id, "VISIT", user.name, { place: placeName(visit), slotAt: input.slotAt });
   await rescoreLead(lead.id);
-  if (ownerId !== user.id) await notify([ownerId], `Site visit assigned: ${lead.name}`, visit.project.name, "/crm/site-visits");
+  if (ownerId !== user.id) await notify([ownerId], `Site visit assigned: ${lead.name}`, placeName(visit), "/crm/site-visits");
   return visit;
 }
 
@@ -172,6 +183,13 @@ export async function updateSiteVisit(user: AuthUser, id: string, input: z.infer
   if (status !== existing.status && !ACTIVE_VISIT.includes(existing.status) && ACTIVE_VISIT.includes(status) && !newSlot) {
     throw new AppError(400, "VISIT_CLOSED", "This visit is closed. Schedule a new one.");
   }
+  await assertPlace(input);
+  // Choosing a new place replaces the old one, so a visit never points at two
+  const place = input.projectId || input.listingId ? { projectId: input.projectId ?? null, listingId: input.listingId ?? null } : {};
+  const hasPlace = Object.keys(place).length > 0 || existing.projectId || existing.listingId;
+  if (!hasPlace && status !== existing.status && ["SCHEDULED", "CONFIRMED", "RESCHEDULED"].includes(status)) {
+    throw new AppError(400, "PLACE_REQUIRED", "Choose what the customer will visit first.", { projectId: "Required" });
+  }
   if (status === "COMPLETED" && !(input.outcome ?? existing.outcome)?.trim()) {
     throw new AppError(400, "OUTCOME_REQUIRED", "Write what happened on the visit.", { outcome: "Required" });
   }
@@ -187,6 +205,7 @@ export async function updateSiteVisit(user: AuthUser, id: string, input: z.infer
     where: { id },
     data: {
       status,
+      ...place,
       outcome: input.outcome,
       feedback: input.feedback,
       ownerId: input.ownerId,

@@ -155,6 +155,7 @@ model Listing {
   project     Project?             @relation(fields: [projectId], references: [id], onDelete: SetNull)
   favourites  Favourite[]
   submissions PropertySubmission[]
+  siteVisits  SiteVisit[]
 
   @@index([status, purpose, propertyType])
   @@index([status, comparablePricePaise])
@@ -178,32 +179,34 @@ model Favourite {
 
 // Sent by a property owner. Staff approve it before it becomes a draft listing.
 model PropertySubmission {
-  id            String    @id @default(cuid())
-  userId        String?
-  ownerName     String
-  phone         String
-  email         String?
-  purpose       String    @default("SALE")
-  propertyType  String
-  locationName  String
-  address       String?
-  pricePaise    Float?
-  priceUnit     String    @default("TOTAL")
-  areaValue     Float?
-  areaUnit      String    @default("SQFT")
-  bedrooms      Int?
-  bathrooms     Int?
-  description   String    @default("")
-  amenitiesJson String    @default("[]")
-  imagesJson    String    @default("[]")
-  status        String    @default("PENDING") // PENDING | APPROVED | REJECTED
-  consentAt     DateTime
-  reviewNote    String?
-  reviewedById  String?
-  reviewedAt    DateTime?
-  listingId     String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  id             String    @id @default(cuid())
+  userId         String?
+  ownerName      String
+  phone          String
+  email          String?
+  title          String    @default("")
+  purpose        String    @default("SALE")
+  propertyType   String
+  locationName   String
+  address        String?
+  pricePaise     Float?
+  priceUnit      String    @default("TOTAL")
+  areaValue      Float?
+  areaUnit       String    @default("SQFT")
+  bedrooms       Int?
+  bathrooms      Int?
+  description    String    @default("")
+  specifications String    @default("")
+  amenitiesJson  String    @default("[]")
+  imagesJson     String    @default("[]") // Keys in private storage, never public addresses
+  status         String    @default("PENDING") // PENDING | APPROVED | REJECTED
+  consentAt      DateTime
+  reviewNote     String?
+  reviewedById   String?
+  reviewedAt     DateTime?
+  listingId      String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
   user       User?    @relation("SubmissionOwner", fields: [userId], references: [id], onDelete: SetNull)
   reviewedBy User?    @relation("SubmissionReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
@@ -454,7 +457,8 @@ model FollowUp {
 model SiteVisit {
   id        String   @id @default(cuid())
   leadId    String
-  projectId String
+  projectId String? // Neither set means the place is still to be agreed
+  listingId String?
   ownerId   String?
   slotAt    DateTime
   status    String   @default("SCHEDULED") // REQUESTED | SCHEDULED | CONFIRMED | COMPLETED | RESCHEDULED | CANCELLED | NO_SHOW
@@ -465,7 +469,8 @@ model SiteVisit {
   updatedAt DateTime @updatedAt
 
   lead             Lead      @relation(fields: [leadId], references: [id], onDelete: Cascade)
-  project          Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project          Project?  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  listing          Listing?  @relation(fields: [listingId], references: [id], onDelete: SetNull)
   owner            User?     @relation("SiteVisitOwner", fields: [ownerId], references: [id], onDelete: SetNull)
   confirmedAt      DateTime?
   previousSlotAt   DateTime?

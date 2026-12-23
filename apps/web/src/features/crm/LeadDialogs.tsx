@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { LEAD_PRIORITIES, LOST_REASON_LABELS, LOST_REASONS, PROPERTY_TYPES } from "@tara/shared";
 import { Dialog, Input, Select, Textarea } from "@tara/ui";
 import { FormButtons, formValues, label, localInput, Notice, useAction, useApi } from "../../components/CrmKit.js";
-import { OwnerSelect, ProjectSelect } from "../../components/pickers.js";
+import { OwnerSelect, PlacePicker, ProjectSelect } from "../../components/pickers.js";
 import { useAuth } from "../../context/AuthContext.js";
 import type { LeadDetail } from "./leadTypes.js";
 
@@ -240,7 +240,7 @@ export function VisitDialog({ lead, onClose }: Props) {
         }}
       >
         <Notice value={notice} />
-        <ProjectSelect name="projectId" required blank="Choose a project" defaultValue={lead.projectId ?? ""} />
+        <PlacePicker projectId={lead.projectId} error={fields.projectId ?? fields.listingId} />
         <Input label="Date and time" name="slotAt" type="datetime-local" required defaultValue={inDays(2)} min={inDays(0)} error={fields.slotAt} />
         {can("leads.assign") && <OwnerSelect label="Executive" name="ownerId" blank="Lead's owner" />}
         <Textarea label="Notes" name="notes" maxLength={500} />

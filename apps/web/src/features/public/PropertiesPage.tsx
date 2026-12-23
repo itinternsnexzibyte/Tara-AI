@@ -406,7 +406,7 @@ export function PropertiesPage() {
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
                 {active.length > 0 && <Button size="lg" variant="secondary" onClick={filters.reset}>Clear all filters</Button>}
-                <Link to={`/contact${areas.length ? `?area=${encodeURIComponent(areas.join(", "))}` : ""}`} className="inline-flex h-[52px] items-center bg-burgundy px-6 text-[15px] font-semibold text-white hover:bg-burgundy-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2">
+                <Link to={`/post-your-requirement${areas.length ? `?area=${encodeURIComponent(areas.join(", "))}` : ""}`} className="inline-flex h-[52px] items-center bg-burgundy px-6 text-[15px] font-semibold text-white hover:bg-burgundy-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2">
                   Post your requirement
                 </Link>
               </div>

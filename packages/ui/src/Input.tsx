@@ -66,6 +66,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
         {label && (
           <label htmlFor={selectId} className="block text-[14px] font-medium leading-5 text-ink">
             {label}
+            {props.required && <span className="ml-0.5 text-danger" aria-hidden="true">*</span>}
           </label>
         )}
         <select
@@ -105,6 +106,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
         {label && (
           <label htmlFor={taId} className="block text-[14px] font-medium leading-5 text-ink">
             {label}
+            {props.required && <span className="ml-0.5 text-danger" aria-hidden="true">*</span>}
           </label>
         )}
         <textarea

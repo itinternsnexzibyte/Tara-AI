@@ -5,7 +5,9 @@ import {
   createVoiceAdapter,
   createWhatsAppAdapter,
 } from "@tara/adapters";
+import type { StorageFolder } from "@tara/adapters";
 import { env } from "../config.js";
+import { AppError } from "../middleware/error.js";
 
 const publicApi = env.PUBLIC_API_URL.replace(/\/$/, "");
 export const publicWebUrl = () =>
@@ -52,4 +54,14 @@ export const getStorage = () =>
     secretKey: env.S3_SECRET_KEY,
     region: env.S3_REGION,
     publicUrl: env.S3_PUBLIC_URL,
+    privateBucket: env.S3_PRIVATE_BUCKET,
   });
+
+/** Checks and stores an uploaded file, and turns a refusal into a message for the person uploading. */
+export async function storeUpload(input: { mimeType: string; base64Data: string }, folder: StorageFolder) {
+  try {
+    return await getStorage().uploadBuffer({ buffer: Buffer.from(input.base64Data, "base64"), mimeType: input.mimeType, folder });
+  } catch (err) {
+    throw new AppError(400, "INVALID_UPLOAD", err instanceof Error ? err.message : "The upload failed.");
+  }
+}

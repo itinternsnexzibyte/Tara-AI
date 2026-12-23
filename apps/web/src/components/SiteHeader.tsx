@@ -8,7 +8,6 @@ import { useSaved } from "../context/SavedContext.js";
 import { PROPERTY_TYPES, useBrowse } from "../lib/catalogue.js";
 import { BrandMark } from "./BrandMark.js";
 
-const LIST_PROPERTY = whatsappUrl("Hello, I would like to list my property with The Hyderabad Properties.");
 const ASK = whatsappUrl("Hello, I am looking for a property in Hyderabad.");
 const focusRing = "rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus";
 
@@ -157,14 +156,12 @@ export function SiteHeader() {
               Log in
             </Link>
           )}
-          <a
-            href={LIST_PROPERTY}
-            target="_blank"
-            rel="noopener noreferrer"
+          <Link
+            to="/submit-your-property"
             className={cn("ml-2 h-11 items-center px-5 transition-colors", focusRing, user && isStaffRole(user.role) ? "hidden 2xl:inline-flex" : "inline-flex", overPhoto ? "border border-white/60 hover:bg-white hover:text-ink" : "bg-burgundy text-white hover:bg-burgundy-soft")}
           >
             List your property
-          </a>
+          </Link>
         </div>
 
         <Link to="/favourites" aria-label={savedLabel} className={cn(iconLink, "ml-auto w-10 min-[1360px]:hidden")}>
@@ -243,9 +240,12 @@ export function SiteHeader() {
             <a href={ASK} target="_blank" rel="noopener noreferrer" className={cn("flex h-[52px] items-center justify-center gap-2 bg-burgundy text-white", focusRing)}>
               <MessageCircle className="h-5 w-5" aria-hidden="true" /> Chat on WhatsApp
             </a>
-            <a href={LIST_PROPERTY} target="_blank" rel="noopener noreferrer" className={cn("flex h-[52px] items-center justify-center border border-burgundy text-burgundy", focusRing)}>
+            <Link to="/submit-your-property" onClick={() => setMenuOpen(false)} className={cn("flex h-[52px] items-center justify-center border border-burgundy text-burgundy", focusRing)}>
               List your property
-            </a>
+            </Link>
+            <Link to="/post-your-requirement" onClick={() => setMenuOpen(false)} className={cn("flex h-[52px] items-center justify-center border border-line sm:col-span-2", focusRing)}>
+              Post your requirement
+            </Link>
           </div>
           <div className="mt-6 flex flex-wrap items-center gap-x-6 text-[15px] font-medium">
             <a href={`tel:${BUSINESS.phoneE164}`} className={cn("py-3", focusRing)}>

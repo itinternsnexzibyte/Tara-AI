@@ -9,6 +9,7 @@ import { AppError, asyncHandler } from "../../middleware/error.js";
 import { requirePermission } from "../access/permissions.js";
 import { buildLeadAccessWhere, buildOwnerAccessWhere } from "../access/scope.js";
 import { revokeAllSessions, setPassword } from "../auth/service.js";
+import { PLACE, placeName } from "../operations/place.js";
 
 const profileFields = {
   managerId: z.string().nullable().optional(),
@@ -208,7 +209,7 @@ usersAndMediaRouter.get(
             { status: { in: ["REQUESTED", "SCHEDULED", "CONFIRMED", "RESCHEDULED"] }, slotAt: { gte: new Date() } },
           ],
         },
-        include: { lead: { select: { name: true } }, project: { select: { name: true } } },
+        include: { lead: { select: { name: true } }, ...PLACE },
         orderBy: { slotAt: "asc" },
         take: 5,
       }),
@@ -220,7 +221,7 @@ usersAndMediaRouter.get(
         ...visits.map((v) => ({
           id: `sv-${v.id}`,
           type: "SITE_VISIT",
-          title: `Site visit: ${v.lead.name} — ${v.project.name}`,
+          title: `Site visit: ${v.lead.name} — ${placeName(v)}`,
           subtitle: v.slotAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }),
           href: "/crm/site-visits",
           createdAt: v.slotAt,

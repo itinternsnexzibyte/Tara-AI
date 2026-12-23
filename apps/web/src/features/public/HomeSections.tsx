@@ -172,7 +172,7 @@ function Locations() {
               const { to, count: n, noun } = browse.area(area);
               return (
                 <li key={area} className="border-b border-line lg:first:border-t lg:[&:nth-child(2)]:border-t">
-                  <Link to={n ? to : `/contact?area=${encodeURIComponent(area)}`} className={cn("group flex min-h-[64px] items-center justify-between gap-4", ring)}>
+                  <Link to={n ? to : `/post-your-requirement?area=${encodeURIComponent(area)}`} className={cn("group flex min-h-[64px] items-center justify-between gap-4", ring)}>
                     <span className="whitespace-nowrap font-display text-[24px] font-medium leading-8 transition-transform duration-300 sm:text-[26px] group-hover:translate-x-2 group-hover:text-burgundy">{area}</span>
                     <span className={cn("text-right text-[14px]", n ? "font-semibold text-ink" : "text-balance text-muted")}>{!browse.ready ? "" : n ? `${n} ${noun}` : "Post your requirement"}</span>
                   </Link>
@@ -278,15 +278,15 @@ const COMMERCIAL = ["Office Spaces", "Retail Spaces"];
 /** Results when there are some, otherwise the enquiry form. */
 function useTypeLink() {
   const browse = useBrowse();
-  return (type: string, label: string) => {
+  return (type: string) => {
     const { to, count } = browse.type(type);
     const has = !browse.ready || count > 0;
-    return { to: has ? to : `/contact?type=${encodeURIComponent(label)}`, note: has ? "" : "Post your requirement" };
+    return { to: has ? to : `/post-your-requirement?type=${type}`, note: has ? "" : "Post your requirement" };
   };
 }
 
 function CategoryTile({ tile, className }: { tile: Tile; className?: string }) {
-  const { to, note } = useTypeLink()(tile.type, tile.label);
+  const { to, note } = useTypeLink()(tile.type);
   return (
     <Link to={to} className={cn("group relative block h-[260px] overflow-hidden bg-night text-white lg:h-[380px]", ring, className)}>
       <ProjectPicture name="" image={`/images/projects/${tile.image}.jpg`} theme="lakeview" sizes="(min-width: 1024px) 50vw, 100vw" className="h-full w-full transition-transform duration-[900ms] ease-out group-hover:scale-[1.04]" />
@@ -318,7 +318,7 @@ function Categories() {
       <h3 className="mt-12 text-[17px] font-semibold">Commercial</h3>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         {COMMERCIAL.map((label) => {
-          const { to, note } = typeLink("COMMERCIAL", label);
+          const { to, note } = typeLink("COMMERCIAL");
           return (
             <Link key={label} to={to} className={cn("group flex min-h-[150px] items-end justify-between gap-4 bg-burgundy p-5 text-white transition-colors hover:bg-burgundy-soft", ring)}>
               <span>

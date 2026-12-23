@@ -6,6 +6,7 @@ import { notifyOwner } from "../messaging/notify.js";
 import { callingWindow, contactBlock, placeCall, sendToLead, type OutboundChannel } from "../messaging/service.js";
 import { getSetting } from "../settings/service.js";
 import { refreshNextFollowUp, stopSequence } from "./sequence.js";
+import { PLACE, placeName } from "../operations/place.js";
 
 export async function expireOverdueHolds(now = new Date()): Promise<number> {
   const overdue = await prisma.holdRequest.findMany({ where: { status: "APPROVED", expiresAt: { lte: now } } });
@@ -154,7 +155,7 @@ async function remindVisits(now: Date) {
       reminderSentAt: null,
       slotAt: { gte: now, lte: new Date(now.getTime() + cfg.reminderHours * 3_600_000) },
     },
-    include: { lead: true, project: { select: { name: true } } },
+    include: { lead: true, ...PLACE },
     take: 100,
   });
   let customers = 0;
@@ -162,7 +163,7 @@ async function remindVisits(now: Date) {
     const claimed = await prisma.siteVisit.updateMany({ where: { id: v.id, reminderSentAt: null }, data: { reminderSentAt: now } });
     if (claimed.count === 0) continue;
     const when = v.slotAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" });
-    await notifyOwner(v.ownerId, `Site visit coming up: ${v.lead.name}`, `${v.project.name}, ${when}`, "/crm/site-visits");
+    await notifyOwner(v.ownerId, `Site visit coming up: ${v.lead.name}`, `${placeName(v)}, ${when}`, "/crm/site-visits");
     if (!cfg.sendCustomerReminders || !getWhatsApp().isConfigured()) continue;
     const tpl = await prisma.messageTemplate.findFirst({
       where: { channel: "WHATSAPP", purpose: "VISIT_REMINDER", status: "APPROVED" },

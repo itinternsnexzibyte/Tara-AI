@@ -27,6 +27,7 @@ import { stopSequence } from "../automation/sequence.js";
 import { notify } from "../messaging/notify.js";
 import { captureLead, optOutLead } from "./capture.js";
 import { scoreLead } from "./scoring.js";
+import { PLACE } from "../operations/place.js";
 
 /** What a listing enquiry adds to the lead, so staff see which property it is about. */
 async function enquiryAbout(listingId: string, input: { message?: string; preferredVisitDate?: string }) {
@@ -37,6 +38,7 @@ async function enquiryAbout(listingId: string, input: { message?: string; prefer
   });
   if (!listing) throw new AppError(400, "LISTING_NOT_FOUND", "This property is no longer listed.");
   return {
+    listing,
     projectId: listing.projectId,
     propertyType: listing.propertyType,
     preferredLocation: listing.location?.name,
@@ -158,7 +160,7 @@ export async function getLeadById(user: AuthUser, leadId: string) {
       consents: { orderBy: { createdAt: "desc" } },
       activities: { orderBy: { createdAt: "desc" }, take: 50 },
       followUps: { orderBy: { dueAt: "asc" } },
-      siteVisits: { include: { project: { select: { id: true, name: true } } }, orderBy: { slotAt: "desc" } },
+      siteVisits: { include: PLACE, orderBy: { slotAt: "desc" } },
       calls: { orderBy: { createdAt: "desc" } },
       conversations: { include: { messages: { orderBy: { createdAt: "asc" } } }, orderBy: { updatedAt: "desc" } },
     },

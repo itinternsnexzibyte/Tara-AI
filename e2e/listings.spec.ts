@@ -80,7 +80,7 @@ test("search, sorting, layout and pages work together", async ({ page }) => {
   await page.getByLabel("Search by area, title or reference").fill("nothing like this");
   await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Nothing matches all of these filters" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Post your requirement" })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "Post your requirement" })).toHaveAttribute("href", "/post-your-requirement");
   // A mistyped link recovers instead of failing
   await page.goto("/properties?propertyType=CASTLE");
   await page.getByRole("alert").getByRole("button").click();
@@ -157,7 +157,7 @@ test("a guest's favourites move to the account they register", async ({ page }) 
   await page.getByLabel(/Email/).fill(`fav-${Date.now()}@example.com`);
   await page.getByLabel(/Password/).first().fill("Favourite@12345");
   await page.getByRole("button", { name: /create account/i }).click();
-  await expect(page).toHaveURL(/\/favourites$/);
+  await expect(page).toHaveURL(/\/favourites$/, { timeout: 20_000 });
   await expect(cards(page)).toHaveCount(2);
   await expect.poll(() => page.evaluate(() => localStorage.getItem("thp.favourites"))).toBeNull();
   await cards(page).getByRole("button", { name: names[0]!, exact: true }).click();

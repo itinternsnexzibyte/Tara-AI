@@ -4,7 +4,7 @@ import { ArrowLeft, CalendarCheck, Clock, MessageCircle, Pencil, PhoneCall } fro
 import { getLeadTemperature, LEAD_PRIORITIES, LEAD_STAGE_LABELS, LEAD_STAGES, LOST_REASON_LABELS, LOST_REASONS } from "@tara/shared";
 import { Badge, Button, Card, Select, Textarea } from "@tara/ui";
 import { dateTime, label, Notice, QueryView, useAction, useApi } from "../../components/CrmKit.js";
-import { OwnerSelect } from "../../components/pickers.js";
+import { OwnerSelect, placeName } from "../../components/pickers.js";
 import { useAuth } from "../../context/AuthContext.js";
 import { ConsentCard } from "./ConsentCard.js";
 import { CallDialog, EditLeadDialog, FollowUpDialog, LostDialog, SendMessageDialog, VisitDialog } from "./LeadDialogs.js";
@@ -258,7 +258,7 @@ function Schedule({ lead }: { lead: LeadDetail }) {
         {lead.siteVisits.map((v) => (
           <li key={v.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
             <span>
-              Visit: {v.project.name}, {dateTime(v.slotAt)}
+              Visit: {placeName(v)}, {dateTime(v.slotAt)}
             </span>
             <Badge tone={v.status === "COMPLETED" ? "teal" : "warm"}>{label(v.status)}</Badge>
           </li>

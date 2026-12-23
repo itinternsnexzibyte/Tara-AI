@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { Router } from "express";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
-import { prisma } from "@tara/db";
+import { prisma, type Listing, type Location, type Project } from "@tara/db";
 import {
   createHoldRequestSchema,
   createSavedViewSchema,
@@ -336,6 +336,19 @@ extensionsRouter.patch(
   })
 );
 
+/** Where the customer is going, in one shape for a property, a project or a place still to be agreed. */
+function visitedPlace({ listing: l, project: p }: { listing: (Listing & { location: Location | null }) | null; project: (Project & { location: Location }) | null }) {
+  if (l) {
+    return {
+      name: l.title, slug: l.slug, address: l.address || [l.location?.name, l.location?.city].filter(Boolean).join(", "), location: l.location?.name ?? "",
+      mapUrl: l.latitude !== null && l.longitude !== null ? `https://www.google.com/maps/search/?api=1&query=${l.latitude},${l.longitude}` : null,
+      latitude: l.latitude, longitude: l.longitude,
+    };
+  }
+  if (p) return { name: p.name, slug: p.slug, address: p.address, location: p.location.name, mapUrl: p.mapUrl, latitude: p.latitude, longitude: p.longitude };
+  return { name: "Your site visit", slug: null, address: "", location: "", mapUrl: null, latitude: null, longitude: null };
+}
+
 /* ================= PUBLIC VISIT PASS (NO SENSITIVE PII) ================= */
 extensionsRouter.get(
   "/public/visit-pass/:visitId",
@@ -344,6 +357,7 @@ extensionsRouter.get(
       where: { id: String(req.params.visitId) },
       include: {
         project: { include: { location: true } },
+        listing: { include: { location: true } },
         owner: { select: { name: true, phone: true } },
       },
     });
@@ -352,15 +366,7 @@ extensionsRouter.get(
       id: visit.id,
       status: visit.status,
       slotAt: visit.slotAt,
-      project: {
-        name: visit.project.name,
-        slug: visit.project.slug,
-        address: visit.project.address,
-        location: visit.project.location.name,
-        mapUrl: visit.project.mapUrl,
-        latitude: visit.project.latitude,
-        longitude: visit.project.longitude,
-      },
+      project: visitedPlace(visit),
       coordinator: visit.owner ? { name: visit.owner.name } : null,
     });
   })

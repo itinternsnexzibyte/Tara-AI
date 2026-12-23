@@ -221,14 +221,18 @@ export const updateFollowUpSchema = z.object({
 
 export const createSiteVisitSchema = z.object({
   leadId: z.string().min(1),
-  projectId: z.string().min(1),
+  /** A project, an individual property, or both. */
+  projectId: z.string().min(1).optional(),
+  listingId: z.string().min(1).optional(),
   slotAt: z.string().datetime(),
   notes: z.string().trim().max(500).optional(),
   ownerId: z.string().optional(),
-});
+}).refine((v) => v.projectId || v.listingId, { message: "Choose a project or a property", path: ["projectId"] });
 
 export const updateSiteVisitSchema = z.object({
   status: z.enum(SITE_VISIT_STATUSES).optional(),
+  projectId: z.string().min(1).optional(),
+  listingId: z.string().min(1).optional(),
   slotAt: z.string().datetime().optional(),
   outcome: z.string().trim().max(500).optional(),
   feedback: z.string().trim().max(500).optional(),
@@ -311,6 +315,7 @@ export const envSchema = z.object({
   S3_SECRET_KEY: z.string().optional().default(""),
   S3_REGION: z.string().optional().default("auto"),
   S3_PUBLIC_URL: z.string().optional().default(""),
+  S3_PRIVATE_BUCKET: z.string().optional().default(""),
   /** Public origin of this API, used to check Twilio signatures. */
   PUBLIC_API_URL: z.string().optional().default(""),
   /** Public origin of the website, used in links sent to customers. */

@@ -33,6 +33,18 @@ const routes = [
       "Browse residential plots, apartments, villas, and commercial spaces across Hyderabad with live inventory and pricing.",
   },
   {
+    path: "/submit-your-property",
+    title: "Submit your property | The Hyderabad Properties",
+    description:
+      "Sell or rent out your property in Hyderabad. Send the details and photos, and our team checks them with you before publishing.",
+  },
+  {
+    path: "/post-your-requirement",
+    title: "Post your requirement | The Hyderabad Properties",
+    description:
+      "Tell us the kind of property, area and budget you have in mind, and an advisor will look for it in Hyderabad.",
+  },
+  {
     path: "/about",
     title: "About The Hyderabad Properties | TARA AI",
     description:
