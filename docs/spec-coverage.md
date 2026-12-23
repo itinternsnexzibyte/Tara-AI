@@ -9,7 +9,8 @@ Checked on 22 December 2026 against the TRD ("TRD", 20-day version) and the Tech
 | Area | Spec | Status | Notes |
 |:--|:--|:--|:--|
 | Projects, units, media, archive, change history | TRD 3, TDS 4.9 | Done | Permanent photo storage needs S3 |
-| Public website | TDS 4.2 | Partial | All pages exist, but visitors must sign in beyond the landing page |
+| Public website | TDS 4.2 | Done | Open to everyone since the redesign; staff pages still need an account |
+| Property marketplace (listings, favourites, comparison, submissions, news) | Redesign brief | Done | Added after the TRD |
 | Campaigns, landing pages, QR codes, tracked links | TRD 4.2, 4.4 | Done | |
 | Ad copy, videos and assets | TRD 4.3 | Done | AI video generation is out of scope in the TRD |
 | Publishing ads to platforms | TRD 4.3 | Not done | The TRD allows it only where platform APIs permit |
@@ -36,11 +37,27 @@ Checked on 22 December 2026 against the TRD ("TRD", 20-day version) and the Tech
 | Customer UAT and training | TRD 19, 20 | Not done | Needs your team; notes are in `training-notes.md` |
 
 ## Test evidence
+Results of the redesign, 23 December 2026:
+
 | Check | Result |
 |:--|:--|
-| API tests | 48 of 48 passed on PostgreSQL and on SQLite |
-| Provider message and website unit tests | 17 of 17 passed |
-| Browser tests on a production build with PostgreSQL | 14 of 14 passed |
-| Upgrade of a filled copy of the old database | All rows kept, no data-loss flag needed |
+| API tests, on SQLite | 108 of 108 passed |
+| Unit tests | 30 of 30 passed |
+| Browser tests on a production build, on SQLite | 49 of 49 passed |
+| Every public page and link opened at 1440 and 360 pixels | 69 addresses: no console errors, broken images, dead links or sideways scrolling |
+| Upgrade of a filled copy of the older database | 228 rows in 36 tables unchanged; 4 tables added |
+| PostgreSQL migrations compared with the schema | 40 tables, no differences. They were compared, not run: no PostgreSQL server was available |
+
+Lighthouse 13.9, mobile, production build on a local computer, one run per page:
+
+| Page | Performance | Accessibility | Best practices | SEO | Main content | Layout shift |
+|:--|:--|:--|:--|:--|:--|:--|
+| Homepage | 93 | 100 | 100 | 100 | 1.8 s | 0 |
+| Properties | 94 | 100 | 100 | 100 | 1.8 s | 0 |
+| A property | 89 | 100 | 100 | 100 | 1.6 s | 0 |
+| A project | 85 | 100 | 100 | 100 | 1.7 s | 0 |
+| Contact | 92 | 100 | 100 | 100 | 0.9 s | 0 |
+
+Performance moved between 79 and 96 from run to run, depending on how fast the computer was running at the time. The live server will give other numbers.
 
 The browser tests open every CRM screen at 1440 and 360 pixels, and cover: ad visit to CRM lead, lead to completed visit, moving a visit, adding a project with a photo, template and knowledge approval, live chat takeover, and blocked access for executives.

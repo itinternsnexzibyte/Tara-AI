@@ -89,7 +89,11 @@ authRouter.post(
   verifyCsrfOrigin,
   asyncHandler(async (req, res) => {
     const raw = req.cookies?.[COOKIE_NAME] as string | undefined;
-    if (!raw) throw new AppError(401, "REFRESH_MISSING", "No active session.");
+    if (!raw) {
+      // The website asks on every first visit, where having no session is normal and not an error
+      if (req.query.optional === "1") return void res.status(204).end();
+      throw new AppError(401, "REFRESH_MISSING", "No active session.");
+    }
     const result = await rotateRefreshToken(raw);
     res.cookie(COOKIE_NAME, result.refreshToken, cookieOptions());
     res.json(publicSession(result));

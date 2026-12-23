@@ -64,3 +64,66 @@ test("nothing keeps moving for people who ask for less motion", async ({ browser
   await expect.poll(() => page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length)).toBe(0);
   await context.close();
 });
+
+test("taps and typing before the script arrives are carried out, and stay out of the address", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  await page.route(/\/assets\/index-.*\.js$/, async (r) => {
+    await held;
+    await r.continue();
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/properties", { waitUntil: "commit" });
+  const filters = page.getByRole("complementary", { name: "Filters" });
+  for (const name of ["Apartments", "Open Plots"]) await filters.getByText(name, { exact: true }).click();
+  await expect(page).toHaveURL(/\/properties$/);
+  release();
+  await expect(page).toHaveURL(/propertyType=APARTMENT(,|%2C)PLOT/);
+  await expect(filters.getByLabel("Apartments")).toBeChecked();
+  await expect(filters.getByLabel("Open Plots")).toBeChecked();
+
+  let releaseContact = () => {};
+  const heldAgain = new Promise<void>((done) => (releaseContact = done));
+  await page.unroute(/\/assets\/index-.*\.js$/);
+  await page.route(/\/assets\/index-.*\.js$/, async (r) => {
+    await heldAgain;
+    await r.continue();
+  });
+  await page.goto("/contact", { waitUntil: "commit" });
+  const main = page.getByRole("main");
+  await main.getByLabel(/Full name/).fill("Early Visitor");
+  await main.getByLabel(/Mobile number/).fill("9000000001");
+  await main.getByLabel("Budget", { exact: true }).selectOption({ index: 1 });
+  const budget = await main.getByLabel("Budget", { exact: true }).inputValue();
+  await main.getByRole("button", { name: "Send enquiry" }).click();
+  await expect(page).toHaveURL(/\/contact$/);
+  releaseContact();
+  // Consent was not given, so the form answers that instead of sending
+  await expect(main.getByText("Please confirm communication consent")).toBeVisible();
+  await expect(main.getByLabel(/Full name/)).toHaveValue("Early Visitor");
+  await expect(main.getByLabel(/Mobile number/)).toHaveValue("9000000001");
+  await expect(main.getByLabel("Budget", { exact: true })).toHaveValue(budget);
+  const sent = page.waitForRequest("**/api/public/enquiries");
+  await main.getByRole("checkbox").check();
+  await main.getByRole("button", { name: "Send enquiry" }).click();
+  expect((await sent).postDataJSON()).toMatchObject({ name: "Early Visitor" });
+});
+
+test("the Escape key keeps its place among taps made before the script arrives", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  await page.route(/\/assets\/index-.*\.js$/, async (r) => {
+    await held;
+    await r.continue();
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/properties", { waitUntil: "commit" });
+  const buy = page.getByRole("banner").getByRole("button", { name: "Buy" });
+  await buy.click();
+  await page.keyboard.press("Escape");
+  await buy.click();
+  release();
+  await expect(page.locator("#buy-menu")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#buy-menu")).toHaveCount(0);
+});

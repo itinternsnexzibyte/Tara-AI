@@ -51,7 +51,8 @@ test("quick choices on a slow device are all kept", async ({ page }) => {
     const boxes = [...el.querySelectorAll<HTMLInputElement>("input[type=checkbox]")];
     for (const name of ["Apartments", "Open Plots"]) boxes.find((b) => b.closest("label")?.textContent === name)!.click();
   });
-  await expect(page).toHaveURL(/propertyType=APARTMENT(,|%2C)PLOT/);
+  // Six times slower than this computer, which may itself be saving battery
+  await expect(page).toHaveURL(/propertyType=APARTMENT(,|%2C)PLOT/, { timeout: 20_000 });
   await expect(filters.getByLabel("Apartments")).toBeChecked();
   await expect(filters.getByLabel("Open Plots")).toBeChecked();
   await expect(cards(page)).toHaveCount(4);

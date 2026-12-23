@@ -53,7 +53,7 @@ export function ListingEnquiry({ listing }: { listing: Listing }) {
     );
   }
   return (
-    <form onSubmit={(e) => void submit(e)} onChange={form.onChange} noValidate className="space-y-4">
+    <form method="post" onSubmit={(e) => void submit(e)} onChange={form.onChange} noValidate className="space-y-4">
       <h2 className="font-display text-[30px] font-medium leading-9">Ask about this property</h2>
       <Failure text={form.failure} />
       <Input label="Full name" name="name" required autoComplete="name" defaultValue={user?.name} error={errors.name} />

@@ -85,7 +85,7 @@ export function RequirementPage() {
   return (
     <FormPage title="Post your requirement" intro="Tell us what you are looking for. We will check what we have, ask around, and contact you when something fits.">
       <SeoHead {...PAGE_SEO["/post-your-requirement"]} path="/post-your-requirement" />
-      <form onSubmit={(e) => void submit(e)} onChange={form.onChange} noValidate className="space-y-10">
+      <form method="post" onSubmit={(e) => void submit(e)} onChange={form.onChange} noValidate className="space-y-10">
         <FormSection title="What you need">
           <Select label="I want to" value={purpose} onChange={(e) => setPurpose(e.target.value as "SALE" | "RENT")}>
             <option value="SALE">Buy</option>

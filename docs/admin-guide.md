@@ -15,7 +15,7 @@ These accounts have published passwords. Switch them off in **Team & Roles** bef
 - **Assigned Only:** `EXECUTIVE`, `INSIDE_SALES_EXECUTIVE`, `FIELD_SALES_EXECUTIVE`
 
 ## Key Admin Workflows
-1. **Verified Project Approvals:** Open **Properties**, choose the project and press **Mark as verified** only after inspecting official HMDA/GHMC/TS RERA documents. Public pages and Tara AI will only quote approvals marked verified. Until then, sentences about approvals in Tara's knowledge are left out of her answers.
+1. **Verified Project Approvals:** Open **Projects**, choose the project and press **Mark as verified** only after inspecting official HMDA/GHMC/TS RERA documents. Public pages and Tara AI will only quote approvals marked verified. Until then, sentences about approvals in Tara's knowledge are left out of her answers.
 2. **Knowledge Approval:** Add project FAQs/pricing notes in `/crm/knowledge`. Tara AI only retrieves chunks with `approved = true`.
 3. **Unit Holds & Inventory Concurrency:** Customers can request a unit hold from `/projects/:slug`. Managers/Admins approve or reject holds via `/api/holds/:id`; approving sets the unit to `RESERVED` and sets an expiry timestamp (`holdHours`). Overdue holds expire automatically and restore `AVAILABLE`.
 4. **Tara AI Configuration:** Prompt, tone, languages (`en`, `te`), calling window (`Asia/Kolkata`), and scoring thresholds persist in the `AiAgentConfig` database table with an auto-incremented `promptVersion`.
@@ -27,3 +27,11 @@ These accounts have published passwords. Switch them off in **Team & Roles** bef
 10. **Tara's answers:** After changing her settings or knowledge, press **Run check** in **Tara Settings**. You can restore an earlier version there.
 11. **Failed provider messages:** **Integrations** lists them with **Try again**.
 12. **Customer data requests:** **Customer Data** downloads or erases one person's records. Erasing cannot be undone.
+
+## The property website
+1. **Listings:** open **Listings** and press **Add listing**. A draft can be published once nothing is listed as missing. Tick **Verified** only after checking the property's documents yourself.
+2. **Imported listings:** they arrive as drafts with notes on what to check. Confirm the price, unit and availability, mark the draft as reviewed, then publish.
+3. **Owner submissions:** open **Owner submissions**, look at the details and photos, then approve or decline. Approving creates a draft listing; it does not publish it. Call the owner yourself, because they get no automatic message.
+4. **Articles:** write in **Articles** and publish when ready. Use only figures you can source.
+5. **Rent:** the menu shows it once a rental is published.
+6. **Requirements and property enquiries** arrive in **Leads**, with the property's reference on the timeline.

@@ -43,7 +43,8 @@ function useStoredIds(key: string, max: number) {
   // The server cannot know what this browser keeps, so read it just before the first paint
   const [ids, setIds] = useState<string[]>([]);
   useLayoutEffect(() => {
-    setIds(read(key, max));
+    const kept = read(key, max);
+    if (kept.length) setIds(kept);
     const onStorage = (e: StorageEvent) => (e.key === key || e.key === null) && setIds(read(key, max));
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);

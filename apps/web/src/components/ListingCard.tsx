@@ -17,7 +17,7 @@ export function ListingPhoto({ src, alt, sizes, className, eager }: { src?: stri
   }
   const small = photoSet(src);
   const photo = (
-    <img loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined} decoding="async" src={mediaUrl(src)} alt={alt} onError={() => setBroken(true)} className={cn("object-cover", className)} />
+    <img loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined} decoding="async" width={1200} height={900} src={mediaUrl(src)} alt={alt} onError={() => setBroken(true)} className={cn("object-cover", className)} />
   );
   return small ? (
     <picture className="contents">

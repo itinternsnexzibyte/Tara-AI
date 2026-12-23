@@ -39,7 +39,7 @@ export async function apiFetch<T>(
     credentials: "include",
   });
 
-  if (res.status === 401 && path !== "/api/auth/refresh" && path !== "/api/auth/login") {
+  if (res.status === 401 && !path.startsWith("/api/auth/refresh") && path !== "/api/auth/login") {
     // Attempt silent refresh once
     const refreshRes = await fetch(`${API_BASE}/api/auth/refresh`, {
       method: "POST",

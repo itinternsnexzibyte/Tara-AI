@@ -1,9 +1,9 @@
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "@tara/db";
-import { formatPriceInr } from "@tara/shared";
+import { formatPriceInr, listingSeo } from "@tara/shared";
 import { env } from "../../config.js";
-import { getEmail, getLlm, getVoice } from "../../lib/providers.js";
+import { getEmail, getLlm, getVoice, publicWebUrl } from "../../lib/providers.js";
 import { requireAuth } from "../../middleware/auth.js";
 import { AppError, asyncHandler } from "../../middleware/error.js";
 import { requirePermission } from "../access/permissions.js";
@@ -14,38 +14,47 @@ import { sendToLead } from "../messaging/service.js";
 export const aiDepartmentRouter = Router();
 
 /* ================= 1. DYNAMIC LLMS.TXT FOR AEO / GEO (ChatGPT, Perplexity, AI Search) ================= */
-aiDepartmentRouter.get(
-  "/llms.txt",
-  asyncHandler(async (_req, res) => {
-    const projects = await prisma.project.findMany({
+/** A short guide to the website for AI assistants: what is published, with links. */
+export async function llmsText(): Promise<string> {
+  const origin = publicWebUrl();
+  const [projects, listings] = await Promise.all([
+    prisma.project.findMany({
       where: { status: { not: "ARCHIVED" } },
-      include: {
-        location: true,
-        units: { where: { status: "AVAILABLE" }, select: { id: true } },
-      },
+      include: { location: true, units: { where: { status: "AVAILABLE" }, select: { id: true } } },
       orderBy: { createdAt: "asc" },
-    });
+    }),
+    prisma.listing.findMany({ where: { status: "PUBLISHED" }, include: { location: true }, orderBy: { publishedAt: "desc" }, take: 200 }),
+  ]);
+  // A title could otherwise end its link early
+  const text = (t: string) => t.replace(/[[\]\r\n]+/g, " ");
+  return [
+    "# The Hyderabad Properties",
+    "",
+    "> Homes, plots and commercial property across Hyderabad, with an AI assistant that answers in English and Telugu.",
+    "",
+    "## Projects",
+    ...projects.map((p) => {
+      const approvals = p.approvalVerified && p.approvals ? `, approvals: ${p.approvals}` : "";
+      return `- [${text(p.name)}](${origin}/projects/${p.slug}): ${p.location.name}, ${p.configurations}, ${formatPriceInr(p.minPricePaise)} to ${formatPriceInr(p.maxPricePaise)}, ${p.units.length} units available${approvals}`;
+    }),
+    "",
+    "## Properties",
+    ...listings.map((l) => {
+      const { title, description } = listingSeo({ ...l, pricePaise: l.pricePaise === null ? null : Number(l.pricePaise), images: [] });
+      return `- [${text(title)}](${origin}/properties/${l.slug}): ${text(description)}`;
+    }),
+    "",
+    "## More",
+    `- [Contact](${origin}/contact)`,
+    `- [Common questions](${origin}/faqs)`,
+    `- [Every page](${origin}/sitemap.xml)`,
+    "",
+  ].join("\n");
+}
 
-    const lines = [
-      "# The Hyderabad Properties",
-      "",
-      "> Homes, plots and commercial property across Hyderabad, with an AI assistant that answers in English and Telugu.",
-      "",
-      "## Live Projects",
-      ...projects.map((p) => {
-        const approvalText = p.approvalVerified && p.approvals ? ` | Approvals: ${p.approvals}` : "";
-        return `- **${p.name}** (${p.location.name}, Hyderabad): ${p.configurations} | ${formatPriceInr(p.minPricePaise)} – ${formatPriceInr(p.maxPricePaise)} | ${p.units.length} units available${approvalText} | URL: /projects/${p.slug}`;
-      }),
-      "",
-      "## Official Endpoints",
-      "- Sitemap: /sitemap.xml",
-      "- Live Inventory Stats: /api/public/live-stats",
-    ];
-
-    res.setHeader("Content-Type", "text/plain; charset=utf-8");
-    res.send(lines.join("\n"));
-  })
-);
+aiDepartmentRouter.get("/llms.txt", asyncHandler(async (_req, res) => {
+  res.type("text/plain").send(await llmsText());
+}));
 
 /* ================= 2. UNIFIED AI SALES DEPARTMENT OVERVIEW ================= */
 aiDepartmentRouter.get(

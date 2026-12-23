@@ -26,6 +26,7 @@ import {
 import { logger } from "./config.js";
 import { publicWebUrl } from "./lib/providers.js";
 import { AppError, asyncHandler } from "./middleware/error.js";
+import { llmsText } from "./modules/ai-department/routes.js";
 import { listArticles } from "./modules/articles/routes.js";
 import { getFacets, getPublished, listPublished } from "./modules/listings/service.js";
 import { getProjectBySlugOrId, listProjects } from "./modules/projects/service.js";
@@ -203,6 +204,45 @@ async function describe(pathname: string, query: Request["query"], address: URLS
   return notFound;
 }
 
+/**
+ * Runs in a drawn page until its script has taken over. Taps, typing and form sends in that moment are kept and
+ * carried out afterwards. Without this they would be lost, or a form could put a visitor's details in the address.
+ */
+const EARLY = `<script>(() => {
+  const kept = [], events = [];
+  const on = (type, run) => { addEventListener(type, run, true); events.push([type, run]); };
+  const hold = (e, later) => { e.preventDefault(); e.stopImmediatePropagation(); kept.push(later); };
+  on("click", (e) => {
+    const el = e.target.closest && e.target.closest("button, input[type=checkbox], input[type=radio], input[type=submit]");
+    if (el) hold(e, () => el.click());
+  });
+  on("keydown", (e) => {
+    // Closes what an earlier tap will open, so it has to keep its place among the taps
+    if (e.key === "Escape" && kept.length) hold(e, () => (document.activeElement || document.body).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })));
+  });
+  on("submit", (e) => hold(e, () => e.target.requestSubmit()));
+  on("change", (e) => {
+    const el = e.target;
+    if (el.type === "file") kept.push(() => el.dispatchEvent(new Event("change", { bubbles: true })));
+  });
+  on("input", (e) => {
+    const el = e.target, value = el.value;
+    if (/^(checkbox|radio|file)$/.test(el.type) || value === undefined) return;
+    kept.push(() => {
+      el.value = "";
+      Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), "value").set.call(el, value);
+      for (const type of ["input", "change"]) el.dispatchEvent(new Event(type, { bubbles: true }));
+    });
+  });
+  window.taraReady = () => {
+    delete window.taraReady;
+    for (const [type, run] of events) removeEventListener(type, run, true);
+    // One at a time, so the page can take in each before the next
+    const next = () => { const later = kept.shift(); if (later) { later(); setTimeout(next); } };
+    setTimeout(next);
+  };
+})()</script>`;
+
 const escape = (text: string) => text.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 /** JSON inside a script tag must not be able to close it. */
 const inScript = (value: unknown) => JSON.stringify(value).replaceAll("<", "\\u003c").replaceAll("\u2028", "\\u2028").replaceAll("\u2029", "\\u2029");
@@ -247,6 +287,7 @@ function render(template: string, manifest: Manifest, page: Page, body: string):
   const image = page.image && escape(page.image.startsWith("/") ? `${origin}${page.image}` : page.image);
   const url = page.canonical && escape(`${origin}${page.canonical}`);
   const head = [
+    body && EARLY,
     page.hero && heroPreload(page.hero),
     preloads(manifest, page.source),
     url ? `<link rel="canonical" href="${url}" />` : `<meta name="robots" content="noindex" />`,
@@ -315,7 +356,9 @@ searchFiles.get("/robots.txt", (_req, res) => {
   const open = ["listings", "projects", "articles", "public/ai-agent"].map((p) => `Allow: /api/${p}`);
   res.type("text/plain").send(["User-agent: *", ...open, "Disallow: /api/", "", `Sitemap: ${publicWebUrl()}/sitemap.xml`, ""].join("\n"));
 });
-searchFiles.get("/llms.txt", (_req, res) => res.redirect(302, "/api/llms.txt"));
+searchFiles.get("/llms.txt", asyncHandler(async (_req, res) => {
+  res.type("text/plain").send(await llmsText());
+}));
 
 /** The website's own program for drawing pages (apps/web/src/server.tsx), when it has been built. */
 function pageRenderer(dist: string): Promise<Draw> | null {

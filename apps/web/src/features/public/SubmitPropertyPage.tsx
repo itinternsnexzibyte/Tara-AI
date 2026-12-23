@@ -138,7 +138,7 @@ export function SubmitPropertyPage() {
       }
     >
       <SeoHead {...PAGE_SEO["/submit-your-property"]} path="/submit-your-property" />
-      <form onSubmit={(e) => void submit(e)} onChange={form.onChange} noValidate className="space-y-10">
+      <form method="post" onSubmit={(e) => void submit(e)} onChange={form.onChange} noValidate className="space-y-10">
         <FormSection title="The property">
           <div className={wide}>
             <Input label="Title" name="title" required maxLength={160} placeholder="3 bedroom flat near the metro" error={errors.title} />

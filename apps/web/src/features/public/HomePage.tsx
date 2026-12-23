@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Pause, Play, SlidersHorizontal } from "lucide-react";
 import { organisationLd, PAGE_SEO } from "@tara/shared";
 import { Button, cn, photoSources } from "@tara/ui";
+import { Ready } from "../../components/Ready.js";
 import { SeoHead, siteOrigin } from "../../components/SeoHead.js";
 import { useBrowse } from "../../lib/catalogue.js";
 import { page } from "../../lib/page.js";
@@ -235,6 +236,7 @@ export function HomePage() {
       {/* Holds the space, so the footer does not jump when the rest arrives */}
       <Suspense fallback={<div className="min-h-[3000px]" />}>
         <HomeSections />
+        <Ready />
       </Suspense>
     </div>
   );

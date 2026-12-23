@@ -11,7 +11,7 @@ Copy `.env.example` to your secret manager (never commit `.env` to Git) and conf
 - `DATABASE_URL` (PostgreSQL SSL connection string)
 - `REDIS_URL`
 - `JWT_ACCESS_SECRET` & `JWT_REFRESH_SECRET` (random 64-char hex strings)
-- `CORS_ORIGIN` (e.g. `https://tarahomes.in`)
+- `CORS_ORIGIN` and `PUBLIC_WEB_URL` (the website's address, such as `https://thehyderabadproperties.com`). Search results, link previews and the sitemap use `PUBLIC_WEB_URL`
 - Provider keys as approved: `LLM_API_KEY`, `WHATSAPP_*`, `VOICE_*`, `META_APP_SECRET`, `S3_*`
 
 Every variable is listed in `.env.example`. A production server also needs `PUBLIC_API_URL` and `PUBLIC_WEB_URL` for links and Twilio signatures, and refuses webhooks from any provider whose secret is not set.
@@ -33,7 +33,7 @@ npx prisma migrate deploy --schema=prisma/schema.prisma
 
 **First administrator.** Set `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` (10 characters or more), start the API once, sign in, change the password and remove both variables. Sample data is not loaded in production unless `SEED_DEMO_DATA=true`.
 
-**Uploads.** Without `S3_*`, files are kept on the server's disk. Render clears that disk on every deploy, so set up S3-compatible storage before uploading real photos.
+**Uploads.** Without `S3_*`, files are kept on the server's disk. Render clears that disk on every deploy, so set up S3-compatible storage before uploading real photos. Use two buckets: `S3_BUCKET` is public, and `S3_PRIVATE_BUCKET` must have no public access, because it holds photos owners send in.
 
 ## 4. Build & Deploy Containers
 ```bash

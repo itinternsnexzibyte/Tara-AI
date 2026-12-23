@@ -67,6 +67,8 @@ export function PropertyIllustration({
         <img
           loading={eager ? "eager" : "lazy"}
           fetchPriority={eager ? "high" : undefined}
+          width={1200}
+          height={900}
           src={src}
           alt={photoAltMap[safeTheme]}
           onError={() => setImgFailed(true)}

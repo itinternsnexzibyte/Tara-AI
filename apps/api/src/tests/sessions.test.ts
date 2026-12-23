@@ -26,6 +26,14 @@ describe("staying signed in", () => {
     expect((await refresh(cookie)).status).toBe(200);
   });
 
+  it("tells the website quietly that a guest has no session, and other callers as before", async () => {
+    const guest = await request(app).post("/api/auth/refresh?optional=1");
+    expect(guest.status).toBe(204);
+    expect(guest.headers["set-cookie"]).toBeUndefined();
+    expect((await request(app).post("/api/auth/refresh")).status).toBe(401);
+    expect((await request(app).post("/api/auth/refresh?optional=1").set("Cookie", "tara_refresh=wrong")).status).toBe(401);
+  });
+
   it("refuses a swapped cookie once the few seconds are over", async () => {
     await refresh(cookie);
     const past = new Date(Date.now() - 25_000);

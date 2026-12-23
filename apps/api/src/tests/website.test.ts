@@ -143,6 +143,12 @@ describe("files for search engines", () => {
     expect(text).not.toContain(draft.slug);
     expect(text).not.toMatch(/\/(crm|login|share|visit-pass|lp|favourites)/);
   });
+  it("gives AI assistants links to what is published", async () => {
+    const { text } = await request(site).get("/llms.txt");
+    expect(text).toMatch(new RegExp(`\\]\\(https?://[^/]+/properties/${villa.slug}\\)`));
+    expect(text).not.toContain(draft.slug);
+    expect(text).not.toContain("7777777");
+  });
   it("lets search engines load what public pages need", async () => {
     const { text } = await request(site).get("/robots.txt");
     expect(text).toMatch(/Allow: \/api\/listings\n/);

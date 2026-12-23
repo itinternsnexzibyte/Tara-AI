@@ -3,6 +3,7 @@ import { Outlet, useLocation } from "react-router-dom";
 import { SavedProvider } from "../context/SavedContext.js";
 import { CompareDock } from "./Dock.js";
 import { FloatingTaraBot } from "./FloatingTaraBot.js";
+import { Ready } from "./Ready.js";
 import { SiteFooter } from "./SiteFooter.js";
 import { SiteHeader } from "./SiteHeader.js";
 
@@ -22,6 +23,8 @@ export function PublicLayout() {
         {/* Keeps the header and footer in place while a page loads */}
         <Suspense fallback={<div className="min-h-screen" />}>
           <Outlet />
+          {/* The homepage says so itself, because its lower half arrives separately */}
+          {pathname !== "/" && <Ready />}
         </Suspense>
       </main>
       <SiteFooter />

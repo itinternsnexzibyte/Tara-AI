@@ -97,7 +97,7 @@ export function SiteHeader() {
         "fixed inset-x-0 top-0 border-b transition-colors duration-300",
         // The open menu covers the page, including the chat button
         menuOpen ? "z-[60]" : "z-40",
-        overPhoto ? "border-white/20 bg-transparent text-white" : "border-line bg-ivory text-ink"
+        overPhoto ? "border-white/20 bg-transparent bg-linear-to-b from-night/40 to-night/0 text-white" : "border-line bg-ivory text-ink"
       )}
       onBlur={(e) => {
         if (buyOpen && e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setBuyOpen(false);

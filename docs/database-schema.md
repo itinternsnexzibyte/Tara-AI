@@ -5,7 +5,7 @@ Source of truth: `packages/db/prisma/schema.prisma` (PostgreSQL 16 + `pgvector`)
 ## Core Entities
 | Table | Purpose | Key Constraints |
 |---|---|---|
-| `User` | Staff accounts (Admin, Manager, Executive) | `email` unique, Argon2 `passwordHash` |
+| `User` | Staff and website customer accounts | `email` unique, Argon2 `passwordHash` |
 | `RefreshToken` | Rotating session refresh tokens | `tokenHash` unique, `revokedAt` |
 | `Location` | Hyderabad growth corridors | `name` unique |
 | `Project` | Real estate projects & approvals | `slug` unique, prices in integer paise |
@@ -36,4 +36,4 @@ Source of truth: `packages/db/prisma/schema.prisma` (PostgreSQL 16 + `pgvector`)
 | `PasswordResetToken`, `Notification` | Password resets and in-app alerts | Only a hash of the token is stored |
 
 ## Applying changes
-Render runs `pnpm --filter @tara/db push`, which stops instead of losing data. A PostgreSQL baseline migration is in `packages/db/prisma/migrations/0_init`, followed by `1_listings` and `2_refresh_rotation`; see the [deployment guide](deployment.md) to switch to migrations. SQLite is for local work only and uses `db push`.
+Render runs `pnpm --filter @tara/db push`, which stops instead of losing data. A PostgreSQL baseline migration is in `packages/db/prisma/migrations/0_init`, followed by `1_listings`, `2_refresh_rotation` and `3_submissions_and_visits`; see the [deployment guide](deployment.md) to switch to migrations. SQLite is for local work only and uses `db push`.

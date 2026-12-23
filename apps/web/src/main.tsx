@@ -1,4 +1,4 @@
-import React from "react";
+import React, { startTransition } from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { loadPage } from "./App.js";
@@ -25,7 +25,8 @@ if (root.hasChildNodes()) {
   // The server drew this page (see server.tsx), so take it over instead of drawing it again
   loadPage(window.location.pathname)
     .catch(() => {})
-    .finally(() => hydrateRoot(root, app));
+    // In small steps, so the page keeps answering meanwhile
+    .finally(() => startTransition(() => void hydrateRoot(root, app)));
 } else {
   createRoot(root).render(app);
 }

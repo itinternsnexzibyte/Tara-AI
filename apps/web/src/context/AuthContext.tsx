@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useRef, useState } from "react";
+import React, { createContext, startTransition, useContext, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { setTemperatureThresholds, type Permission, type Role } from "@tara/shared";
 import { apiFetch, setAccessToken } from "../lib/api.js";
@@ -51,10 +51,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   useEffect(() => {
-    apiFetch<Session>("/api/auth/refresh", { method: "POST" })
-      .then((next) => !signedIn.current && adopt(next))
-      .catch(() => !signedIn.current && adopt(null))
-      .finally(() => setLoading(false));
+    // A guest gets an empty answer
+    const settle = (next: Session | null) =>
+      // Lower priority, so the page answers a tap before it redraws for the session
+      startTransition(() => {
+        if (!signedIn.current) adopt(next);
+        setLoading(false);
+      });
+    apiFetch<Partial<Session>>("/api/auth/refresh?optional=1", { method: "POST" })
+      .then((next) => settle(next.accessToken ? (next as Session) : null))
+      .catch(() => settle(null));
   }, []);
 
   return (

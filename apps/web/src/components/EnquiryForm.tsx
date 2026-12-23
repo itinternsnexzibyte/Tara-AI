@@ -117,7 +117,7 @@ export function EnquiryForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-4">
+    <form method="post" onSubmit={handleSubmit} noValidate className="space-y-4">
       {projectName && (
         <div className="rounded-control bg-beige/60 px-3.5 py-2.5 text-[14px] font-medium text-ink">
           Enquiring about: <span className="font-bold">{projectName}</span>

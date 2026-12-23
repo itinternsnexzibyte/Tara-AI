@@ -39,9 +39,9 @@ export function LoginPage() {
             <TaraLogo size={38} />
             <span>Tara CRM</span>
           </Link>
-          <p className="mt-1.5 text-[14px] text-muted">
+          <h1 className="mt-1.5 text-[14px] text-muted">
             Sign in with your Tara AI staff account
-          </p>
+          </h1>
         </div>
 
         <Card>

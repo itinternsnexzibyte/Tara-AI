@@ -7,7 +7,7 @@ import { photoSet } from "../lib/photos.js";
 export function ProjectPicture({ name, image, theme, className = "h-full w-full", sizes = "(min-width: 768px) 50vw, 100vw", eager }: { name: string; image?: string; theme: HeroTheme; className?: string; sizes?: string; eager?: boolean }) {
   const [broken, setBroken] = React.useState(false);
   if (!image || broken) return <PropertyIllustration theme={theme} className={className} sizes={sizes} eager={eager} />;
-  const photo = <img loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined} decoding="async" src={mediaUrl(image)} alt={name} className={`${className} object-cover`} onError={() => setBroken(true)} />;
+  const photo = <img loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined} decoding="async" width={1200} height={900} src={mediaUrl(image)} alt={name} className={`${className} object-cover`} onError={() => setBroken(true)} />;
   const small = photoSet(image);
   return small ? (
     <picture className="contents">

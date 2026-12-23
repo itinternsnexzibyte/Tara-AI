@@ -522,7 +522,7 @@ export function ProjectDetailPage() {
         title={`Request hold — Unit ${holdUnit?.number ?? ""}`}
         description="Staff approval is required to reserve this unit. Holds expire automatically."
       >
-        <form className="space-y-4" onSubmit={(e) => submitHold(e, project.id)}>
+        <form method="post" className="space-y-4" onSubmit={(e) => submitHold(e, project.id)}>
           <Input
             label="Full name"
             required
