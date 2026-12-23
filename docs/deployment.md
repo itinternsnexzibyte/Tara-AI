@@ -52,3 +52,10 @@ docker build -f Dockerfile.web -t tara-web:v1.0.0 .
 1. Redeploy the previous container image tag (`tara-api:vX.Y.Z`, `tara-web:vX.Y.Z`).
 2. Keep database migrations backward-compatible (additive columns first; drop unused columns only in a follow-up release).
 3. Monitor `GET /api/health` and Pino error logs until green.
+
+## Importing the old WordPress listings
+`pnpm --filter @tara/api import:wordpress` reads the public API of the old website and prints a report. It changes nothing.
+
+Add `--apply` to create the listings as unpublished drafts and copy their photos into the configured storage. Every draft lists what a person must check, and it cannot be published until someone marks it as reviewed. Running it again leaves existing listings alone.
+
+The command refuses a database on another computer unless you add `--allow-remote`. Set up S3-compatible storage first, or the photos stay on the computer that ran the command.

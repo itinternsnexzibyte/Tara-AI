@@ -14,7 +14,7 @@ const ALLOWED_MIME: Record<string, { ext: string; maxBytes: number; magic?: (b: 
   "text/markdown": { ext: ".md", maxBytes: MB },
 };
 
-export type StorageFolder = "projects" | "brochures" | "marketing" | "knowledge";
+export type StorageFolder = "projects" | "listings" | "brochures" | "marketing" | "knowledge";
 
 export interface UploadResult {
   key: string;

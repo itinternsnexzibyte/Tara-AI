@@ -10,6 +10,10 @@ Source of truth: `packages/db/prisma/schema.prisma` (PostgreSQL 16 + `pgvector`)
 | `Location` | Hyderabad growth corridors | `name` unique |
 | `Project` | Real estate projects & approvals | `slug` unique, prices in integer paise |
 | `Unit` | Individual flats / plots / villas | `unique(projectId, number)`, integer `pricePaise` |
+| `Listing` | One home, plot or commercial space for sale or rent | `slug`, `referenceId`, `legacyWpId` unique; `comparablePricePaise` and `areaSqft` are derived for filters |
+| `Favourite` | Listings an account has saved | `unique(userId, listingId)` |
+| `PropertySubmission` | Properties sent in by owners, waiting for review | `status`, `consentAt` |
+| `Article` | News and market insights | `slug` unique, drafts stay private |
 | `Lead` | Centralized buyer prospects | E.164 `phone`, `unique(phone, projectId)`, `optedOut` |
 | `Consent` | Recorded channel opt-in/out provenance | `leadId`, `channel`, `granted`, `source` |
 | `Activity` | Append-only lead timeline | `leadId`, `type`, `actor`, `payloadJson` |
@@ -32,4 +36,4 @@ Source of truth: `packages/db/prisma/schema.prisma` (PostgreSQL 16 + `pgvector`)
 | `PasswordResetToken`, `Notification` | Password resets and in-app alerts | Only a hash of the token is stored |
 
 ## Applying changes
-Render runs `pnpm --filter @tara/db push`, which stops instead of losing data. A PostgreSQL baseline migration is in `packages/db/prisma/migrations/0_init`; see the [deployment guide](deployment.md) to switch to migrations. SQLite is for local work only and uses `db push`.
+Render runs `pnpm --filter @tara/db push`, which stops instead of losing data. A PostgreSQL baseline migration is in `packages/db/prisma/migrations/0_init`, followed by `1_listings`; see the [deployment guide](deployment.md) to switch to migrations. SQLite is for local work only and uses `db push`.

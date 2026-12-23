@@ -151,7 +151,11 @@ export async function listProjects(filters: {
       },
       orderBy: { createdAt: "asc" },
     }),
-    prisma.location.findMany({ orderBy: { name: "asc" } }),
+    // Leave out areas that exist only because an individual listing uses them
+    prisma.location.findMany({
+      where: { OR: [{ projects: { some: {} } }, { listings: { none: {} } }] },
+      orderBy: { name: "asc" },
+    }),
   ]);
 
   return {

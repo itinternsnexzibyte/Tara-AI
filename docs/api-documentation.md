@@ -12,6 +12,7 @@ The TDS names some groups differently: `/properties` is `/projects`, `/property-
 |:--|:--|:--|
 | GET | `/health` | API and database status |
 | GET | `/projects`, `/projects/:slugOrId`, `/public/live-stats` | Catalogue and live units |
+| GET | `/listings`, `/listings/facets`, `/listings/:slug` | Published individual properties; filters, sorting and pages are in `listingQuerySchema` |
 | POST | `/public/enquiries` | Enquiry with consent, source, UTM and landing page |
 | GET, POST | `/chat/sessions/:id/messages` | Chat with Tara, and staff replies |
 | GET | `/public/ai-agent` | Tara's name, languages and welcome text |
@@ -32,7 +33,7 @@ The TDS names some groups differently: `/properties` is `/projects`, `/property-
 `GET /conversations`, `/conversations/:id`; `POST /conversations/:id/take-over`, `/reply`, `/release`; `POST /whatsapp/send` (WhatsApp, SMS or email); `GET, POST /calls`
 
 ## Follow-ups, visits, sales and inventory
-`GET, POST /follow-ups`, `PATCH /follow-ups/:id`; `GET, POST /site-visits`, `PATCH /site-visits/:id`; `GET, POST /sales`, `PATCH /sales/:id`; `POST /projects`, `PATCH /projects/:id`, `POST /projects/:id/media`; `POST /units`, `PATCH /units/:id`, `GET /units/:id/history`; `GET /holds`, `PATCH /holds/:id`
+`GET, POST /follow-ups`, `PATCH /follow-ups/:id`; `GET, POST /site-visits`, `PATCH /site-visits/:id`; `GET, POST /sales`, `PATCH /sales/:id`; `POST /projects`, `PATCH /projects/:id`, `POST /projects/:id/media`; `GET, POST /manage/listings`, `GET, PATCH /manage/listings/:id`; `POST /units`, `PATCH /units/:id`, `GET /units/:id/history`; `GET /holds`, `PATCH /holds/:id`
 
 ## Marketing
 `GET, POST /campaigns`, `PATCH /campaigns/:id`, `POST /campaigns/sync-spend`; `GET /marketing/analytics`; `GET, POST /landing-pages`, `PATCH /landing-pages/:id`, `GET /landing-pages/:id/qr.svg`; `/marketing/assets`; `/message-templates`; `POST /marketing/ad-copy`

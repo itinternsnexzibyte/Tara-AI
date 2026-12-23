@@ -20,19 +20,23 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  manager            User?                @relation("ManagerTeam", fields: [managerId], references: [id], onDelete: SetNull)
-  teamMembers        User[]               @relation("ManagerTeam")
-  refreshTokens      RefreshToken[]
-  ownedLeads         Lead[]               @relation("LeadOwner")
-  followUps          FollowUp[]           @relation("FollowUpOwner")
-  siteVisits         SiteVisit[]          @relation("SiteVisitOwner")
-  auditLogs          AuditLog[]
-  serviceAreasJson   String               @default("[]") // Location names this executive covers
-  projectIdsJson     String               @default("[]") // Projects this executive is assigned to
-  monthlyVisitTarget Int?
-  monthlySalesTarget Int?
-  passwordChangedAt  DateTime?
-  resetTokens        PasswordResetToken[]
+  manager             User?                @relation("ManagerTeam", fields: [managerId], references: [id], onDelete: SetNull)
+  teamMembers         User[]               @relation("ManagerTeam")
+  refreshTokens       RefreshToken[]
+  ownedLeads          Lead[]               @relation("LeadOwner")
+  followUps           FollowUp[]           @relation("FollowUpOwner")
+  siteVisits          SiteVisit[]          @relation("SiteVisitOwner")
+  auditLogs           AuditLog[]
+  serviceAreasJson    String               @default("[]") // Location names this executive covers
+  projectIdsJson      String               @default("[]") // Projects this executive is assigned to
+  monthlyVisitTarget  Int?
+  monthlySalesTarget  Int?
+  passwordChangedAt   DateTime?
+  resetTokens         PasswordResetToken[]
+  favourites          Favourite[]
+  submissions         PropertySubmission[] @relation("SubmissionOwner")
+  reviewedSubmissions PropertySubmission[] @relation("SubmissionReviewer")
+  articles            Article[]
 
   @@index([managerId])
 }
@@ -56,6 +60,7 @@ model Location {
   city      String    @default("Hyderabad")
   createdAt DateTime  @default(now())
   projects  Project[]
+  listings  Listing[]
 }
 
 model Project {
@@ -97,9 +102,133 @@ model Project {
   leads           Lead[]
   siteVisits      SiteVisit[]
   knowledgeChunks KnowledgeChunk[]
+  listings        Listing[]
 
   @@index([locationId])
   @@index([propertyType, status])
+}
+
+// One home, plot or commercial space for sale or rent. Developments stay in Project.
+model Listing {
+  id                   String    @id @default(cuid())
+  slug                 String    @unique
+  referenceId          String    @unique
+  title                String
+  description          String    @default("")
+  purpose              String    @default("SALE") // SALE | RENT
+  propertyType         String // APARTMENT | PLOT | VILLA | GATED_COMMUNITY | INDEPENDENT_HOUSE | COMMERCIAL
+  status               String    @default("DRAFT") // DRAFT | PUBLISHED | SOLD | RENTED | ARCHIVED
+  locationId           String?
+  address              String?
+  latitude             Float?
+  longitude            Float?
+  pricePaise           Float? // As quoted, in priceUnit
+  priceUnit            String    @default("TOTAL") // TOTAL | PER_SQYD | PER_SQFT | PER_MONTH
+  priceOnRequest       Boolean   @default(false)
+  comparablePricePaise Float? // Whole price (or monthly rent) used by filters and sorting
+  areaValue            Float?
+  areaUnit             String    @default("SQFT") // SQFT | SQYD | ACRE
+  areaSqft             Int?
+  bedrooms             Int?
+  bathrooms            Int?
+  furnishing           String? // UNFURNISHED | SEMI_FURNISHED | FURNISHED
+  facing               String?
+  possession           String? // READY | UNDER_CONSTRUCTION
+  amenitiesJson        String    @default("[]")
+  imagesJson           String    @default("[]")
+  floorPlansJson       String    @default("[]")
+  videoUrl             String?
+  featured             Boolean   @default(false)
+  verified             Boolean   @default(false)
+  verifiedAt           DateTime?
+  projectId            String?
+  source               String    @default("STAFF") // STAFF | WORDPRESS | SUBMISSION
+  legacyWpId           Int?      @unique
+  needsReview          Boolean   @default(false)
+  reviewNotesJson      String    @default("[]")
+  publishedAt          DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  location    Location?            @relation(fields: [locationId], references: [id])
+  project     Project?             @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  favourites  Favourite[]
+  submissions PropertySubmission[]
+
+  @@index([status, purpose, propertyType])
+  @@index([status, comparablePricePaise])
+  @@index([status, publishedAt])
+  @@index([locationId])
+  @@index([projectId])
+}
+
+model Favourite {
+  id        String   @id @default(cuid())
+  userId    String
+  listingId String
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, listingId])
+  @@index([listingId])
+}
+
+// Sent by a property owner. Staff approve it before it becomes a draft listing.
+model PropertySubmission {
+  id            String    @id @default(cuid())
+  userId        String?
+  ownerName     String
+  phone         String
+  email         String?
+  purpose       String    @default("SALE")
+  propertyType  String
+  locationName  String
+  address       String?
+  pricePaise    Float?
+  priceUnit     String    @default("TOTAL")
+  areaValue     Float?
+  areaUnit      String    @default("SQFT")
+  bedrooms      Int?
+  bathrooms     Int?
+  description   String    @default("")
+  amenitiesJson String    @default("[]")
+  imagesJson    String    @default("[]")
+  status        String    @default("PENDING") // PENDING | APPROVED | REJECTED
+  consentAt     DateTime
+  reviewNote    String?
+  reviewedById  String?
+  reviewedAt    DateTime?
+  listingId     String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  user       User?    @relation("SubmissionOwner", fields: [userId], references: [id], onDelete: SetNull)
+  reviewedBy User?    @relation("SubmissionReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  listing    Listing? @relation(fields: [listingId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([userId])
+}
+
+model Article {
+  id            String    @id @default(cuid())
+  slug          String    @unique
+  title         String
+  excerpt       String    @default("")
+  body          String
+  coverImageUrl String?
+  category      String    @default("NEWS") // NEWS | MARKET_INSIGHT | GUIDE
+  status        String    @default("DRAFT") // DRAFT | PUBLISHED | ARCHIVED
+  authorId      String?
+  publishedAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  author User? @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([status, publishedAt])
 }
 
 model Unit {

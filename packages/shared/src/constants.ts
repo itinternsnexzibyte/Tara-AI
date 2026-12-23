@@ -120,6 +120,17 @@ export const PROPERTY_TYPES = [
 ] as const;
 export type PropertyType = (typeof PROPERTY_TYPES)[number];
 
+export const LISTING_PURPOSES = ["SALE", "RENT"] as const;
+export const LISTING_STATUSES = ["DRAFT", "PUBLISHED", "SOLD", "RENTED", "ARCHIVED"] as const;
+export const PRICE_UNITS = ["TOTAL", "PER_SQYD", "PER_SQFT", "PER_MONTH"] as const;
+export const AREA_UNITS = ["SQFT", "SQYD", "ACRE"] as const;
+export const FURNISHINGS = ["UNFURNISHED", "SEMI_FURNISHED", "FURNISHED"] as const;
+export const POSSESSIONS = ["READY", "UNDER_CONSTRUCTION"] as const;
+export const FACINGS = [
+  "NORTH", "SOUTH", "EAST", "WEST", "NORTH_EAST", "NORTH_WEST", "SOUTH_EAST", "SOUTH_WEST",
+] as const;
+export const LISTING_SORTS = ["newest", "price_asc", "price_desc", "area_desc"] as const;
+
 export const PROJECT_STATUSES = [
   "READY",
   "ONGOING",

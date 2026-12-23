@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import argon2 from "argon2";
 import { PrismaClient } from "@prisma/client";
 import { lakhsToPaise } from "@tara/shared";
+import { seedListings } from "./listings.seed.js";
 
 // Load root .env if present
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -532,6 +533,8 @@ async function main() {
       }
     }
   }
+
+  await seedListings(prisma, locations);
 
   // 4. Fictional CRM Leads across pipeline stages (matching mockups)
   const existingLeadCount = await prisma.lead.count();
