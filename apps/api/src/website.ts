@@ -210,7 +210,12 @@ async function describe(pathname: string, query: Request["query"], address: URLS
  */
 const EARLY = `<script>(() => {
   const kept = [], events = [];
-  const on = (type, run) => { addEventListener(type, run, true); events.push([type, run]); };
+  let replaying = false;
+  const on = (type, check) => {
+    const run = (e) => { if (!replaying) check(e); };
+    addEventListener(type, run, true);
+    events.push([type, run]);
+  };
   const hold = (e, later) => { e.preventDefault(); e.stopImmediatePropagation(); kept.push(later); };
   on("click", (e) => {
     const el = e.target.closest && e.target.closest("button, input[type=checkbox], input[type=radio], input[type=submit]");
@@ -236,9 +241,13 @@ const EARLY = `<script>(() => {
   });
   window.taraReady = () => {
     delete window.taraReady;
-    for (const [type, run] of events) removeEventListener(type, run, true);
-    // One at a time, so the page can take in each before the next
-    const next = () => { const later = kept.shift(); if (later) { later(); setTimeout(next); } };
+    // One at a time, so the page can take in each before the next. New ones queue up behind them
+    const next = () => {
+      const later = kept.shift();
+      if (!later) return events.forEach(([type, run]) => removeEventListener(type, run, true));
+      replaying = true;
+      try { later(); } finally { replaying = false; setTimeout(next); }
+    };
     setTimeout(next);
   };
 })()</script>`;

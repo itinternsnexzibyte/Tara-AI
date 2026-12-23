@@ -1,8 +1,7 @@
-import { ADMIN_ROLES, isStaffRole, MANAGER_ROLES, type Role } from "@tara/shared";
+import { staffPortalFor, type Role } from "@tara/shared";
 
 export function getRoleDashboardPath(role: Role): "/admin" | "/manager" | "/my-day" | "/" {
-  if (!isStaffRole(role)) return "/";
-  if (ADMIN_ROLES.includes(role)) return "/admin";
-  if (MANAGER_ROLES.includes(role)) return "/manager";
-  return "/my-day";
+  const portal = staffPortalFor(role);
+  if (!portal) return "/";
+  return portal === "executive" ? "/my-day" : `/${portal}`;
 }

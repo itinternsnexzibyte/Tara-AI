@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useLayoutEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { MAX_COMPARE, MAX_FAVOURITES } from "@tara/shared";
 import { apiFetch, ApiClientError } from "../lib/api.js";
@@ -41,7 +41,13 @@ function write(key: string, ids: string[]) {
 /** A list of ids kept in this browser and shared between its tabs. */
 function useStoredIds(key: string, max: number) {
   // The server cannot know what this browser keeps, so read it just before the first paint
-  const [ids, setIds] = useState<string[]>([]);
+  const [ids, setState] = useState<string[]>([]);
+  // Always the newest list, so a second quick tap builds on the first even before the page has redrawn
+  const latest = useRef(ids);
+  const setIds = (next: string[]) => {
+    latest.current = next;
+    setState(next);
+  };
   useLayoutEffect(() => {
     const kept = read(key, max);
     if (kept.length) setIds(kept);
@@ -49,7 +55,7 @@ function useStoredIds(key: string, max: number) {
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
   }, [key, max]);
-  return [ids, (next: string[]) => { write(key, next); setIds(next); }] as const;
+  return [ids, (next: string[]) => { write(key, next); setIds(next); }, latest] as const;
 }
 
 const SavedContext = createContext<SavedValue | null>(null);
@@ -58,8 +64,8 @@ const SavedContext = createContext<SavedValue | null>(null);
 export function SavedProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const qc = useQueryClient();
-  const [guest, setGuest] = useStoredIds(FAVOURITES, MAX_FAVOURITES);
-  const [compare, setCompare] = useStoredIds(COMPARE, MAX_COMPARE);
+  const [guest, setGuest, latestGuest] = useStoredIds(FAVOURITES, MAX_FAVOURITES);
+  const [compare, setCompare, latestCompare] = useStoredIds(COMPARE, MAX_COMPARE);
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
@@ -89,8 +95,9 @@ export function SavedProvider({ children }: { children: React.ReactNode }) {
   const favourites = user ? (account.data?.listingIds ?? guest) : guest;
 
   async function toggleFavourite(id: string) {
-    const saved = favourites.includes(id);
-    const next = saved ? favourites.filter((f) => f !== id) : [id, ...favourites];
+    const now = user ? (qc.getQueryData<Saved>(key)?.listingIds ?? favourites) : latestGuest.current;
+    const saved = now.includes(id);
+    const next = saved ? now.filter((f) => f !== id) : [id, ...now];
     if (next.length > MAX_FAVOURITES) return setNotice(`You can save up to ${MAX_FAVOURITES} properties. Remove one to add another.`);
     if (!user) return setGuest(next);
     await qc.cancelQueries({ queryKey: key });
@@ -107,6 +114,7 @@ export function SavedProvider({ children }: { children: React.ReactNode }) {
   }
 
   function toggleCompare(id: string) {
+    const compare = latestCompare.current;
     if (compare.includes(id)) return setCompare(compare.filter((c) => c !== id));
     if (compare.length >= MAX_COMPARE) return setNotice(`You can compare up to ${MAX_COMPARE} properties. Remove one to add another.`);
     setCompare([...compare, id]);

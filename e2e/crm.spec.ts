@@ -36,7 +36,7 @@ const PAGES: Array<[path: string, heading: string]> = [
 ];
 
 async function login(page: Page, who: { email: string; password: string }) {
-  await page.goto("/crm/login");
+  await page.goto(`/crm/login/${who === EXECUTIVE ? "executive" : "admin"}`);
   await page.getByLabel(/work email/i).fill(who.email);
   await page.getByLabel(/password/i).fill(who.password);
   await page.getByRole("button", { name: /sign in to crm/i }).click();

@@ -41,9 +41,9 @@ Results of the redesign, 23 December 2026:
 
 | Check | Result |
 |:--|:--|
-| API tests, on SQLite | 108 of 108 passed |
-| Unit tests | 30 of 30 passed |
-| Browser tests on a production build, on SQLite | 49 of 49 passed |
+| API tests, on SQLite | 109 of 109 passed |
+| Unit tests | 31 of 31 passed |
+| Browser tests on a production build, on SQLite | 51 of 51 passed |
 | Every public page and link opened at 1440 and 360 pixels | 69 addresses: no console errors, broken images, dead links or sideways scrolling |
 | Upgrade of a filled copy of the older database | 228 rows in 36 tables unchanged; 4 tables added |
 | PostgreSQL migrations compared with the schema | 40 tables, no differences. They were compared, not run: no PostgreSQL server was available |

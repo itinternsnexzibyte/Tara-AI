@@ -16,7 +16,7 @@ const shoot = async (page: Page, name: string) => {
   await page.setViewportSize({ width: 1280, height: 800 });
 };
 async function login(page: Page, email = "admin.tara@gmail.com", password = "Admin@1234") {
-  await page.goto("/crm/login");
+  await page.goto(`/crm/login/${email.split(".")[0]}`);
   await page.getByLabel(/work email/i).fill(email);
   await page.getByLabel(/password/i).fill(password);
   await page.getByRole("button", { name: /sign in to crm/i }).click();

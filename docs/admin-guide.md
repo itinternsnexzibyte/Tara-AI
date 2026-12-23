@@ -9,6 +9,15 @@
 
 These accounts have published passwords. Switch them off in **Team & Roles** before real customers use the site.
 
+## Staff logins
+Each group has its own login page: `/crm/login/admin`, `/crm/login/manager` and `/crm/login/executive`. `/crm/login` lets people choose. An account used at the wrong login is refused and pointed to the right one.
+
+| Login | Roles |
+|:--|:--|
+| Admin | Super Admin, Admin, Business Owner, Support Administrator |
+| Manager | Sales Manager, Marketing Manager |
+| Sales Executive | Sales Executive, Inside Sales Executive, Field Sales Executive |
+
 ## Supported Roles (RBAC Matrix)
 - **All Records:** `SUPER_ADMIN`, `ADMIN`, `BUSINESS_OWNER`, `SUPPORT_ADMIN`
 - **Team + Unassigned:** `MANAGER`, `MARKETING_MANAGER`

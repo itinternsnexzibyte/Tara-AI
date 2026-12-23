@@ -39,6 +39,18 @@ export const EXECUTIVE_ROLES: readonly Role[] = [
   "FIELD_SALES_EXECUTIVE",
 ];
 
+/** Each group of staff has its own login page, at /crm/login/<key>. */
+export const STAFF_PORTALS = ["admin", "manager", "executive"] as const;
+export type StaffPortal = (typeof STAFF_PORTALS)[number];
+export const PORTAL_LABELS: Record<StaffPortal, string> = { admin: "Admin", manager: "Manager", executive: "Sales Executive" };
+
+/** The login a role belongs to, or null for website customers. */
+export function staffPortalFor(role: Role): StaffPortal | null {
+  if (!isStaffRole(role)) return null;
+  if (ADMIN_ROLES.includes(role)) return "admin";
+  return MANAGER_ROLES.includes(role) ? "manager" : "executive";
+}
+
 export const LEAD_PRIORITIES = ["LOW", "NORMAL", "HIGH", "URGENT"] as const;
 export type LeadPriority = (typeof LEAD_PRIORITIES)[number];
 
