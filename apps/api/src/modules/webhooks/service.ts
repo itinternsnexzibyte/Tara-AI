@@ -54,7 +54,7 @@ function verify({ provider, rawBody, headers, url, payload }: WebhookRequest): v
       ok = verifyHmacSignature(rawBody, hub, secret);
       break;
     case "google":
-      secret = env.GOOGLE_LEAD_WEBHOOK_KEY;
+      secret = env.GOOGLE_LEAD_WEBHOOK_KEY || env.GOOGLE_LEAD_FORM_KEY;
       ok = verifySharedSecret(str(payload.google_key), secret);
       break;
     case "voice":

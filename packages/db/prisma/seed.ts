@@ -71,15 +71,6 @@ async function main() {
     },
   });
 
-  // Also ensure sampleExec owns at least 2 seeded leads if none yet
-  const execLeadCount = await prisma.lead.count({ where: { ownerId: sampleExec.id } });
-  if (execLeadCount === 0) {
-    const firstTwo = await prisma.lead.findMany({ take: 2, orderBy: { createdAt: "desc" } });
-    for (const l of firstTwo) {
-      await prisma.lead.update({ where: { id: l.id }, data: { ownerId: sampleExec.id } });
-    }
-  }
-
   // Legacy RBAC test users (used by automated Vitest ownership isolation tests)
   const adminHash = await argon2.hash("Admin@12345");
   const managerHash = await argon2.hash("Manager@12345");
@@ -799,6 +790,15 @@ async function main() {
           },
         });
       }
+    }
+  }
+
+  // Also ensure sampleExec owns at least 2 seeded leads if none yet
+  const execLeadCount = await prisma.lead.count({ where: { ownerId: sampleExec.id } });
+  if (execLeadCount === 0) {
+    const firstTwo = await prisma.lead.findMany({ take: 2, orderBy: { createdAt: "desc" } });
+    for (const l of firstTwo) {
+      await prisma.lead.update({ where: { id: l.id }, data: { ownerId: sampleExec.id } });
     }
   }
 

@@ -58,11 +58,11 @@ tdsRouter.get(
         },
         {
           id: "email",
-          name: "Email (Resend)",
+          name: "Email (Brevo or SMTP)",
           category: "Messaging",
           configured: email.isConfigured(),
           status: email.isConfigured() ? "CONNECTED" : "NOT_CONFIGURED",
-          note: "Requires RESEND_API_KEY and EMAIL_FROM. Also needed for password reset emails.",
+          note: "Requires BREVO_API_KEY and SMTP_FROM, or SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS and SMTP_FROM. Also needed for password reset emails.",
         },
         {
           id: "voice",
@@ -84,8 +84,8 @@ tdsRouter.get(
           id: "google-leads",
           name: "Google lead forms",
           category: "Lead sources",
-          configured: Boolean(env.GOOGLE_LEAD_WEBHOOK_KEY),
-          status: env.GOOGLE_LEAD_WEBHOOK_KEY ? "CONFIGURED" : "NOT_CONFIGURED",
+          configured: Boolean(env.GOOGLE_LEAD_WEBHOOK_KEY || env.GOOGLE_LEAD_FORM_KEY),
+          status: env.GOOGLE_LEAD_WEBHOOK_KEY || env.GOOGLE_LEAD_FORM_KEY ? "CONFIGURED" : "NOT_CONFIGURED",
           note: "Requires GOOGLE_LEAD_WEBHOOK_KEY. Webhook: /api/webhooks/google",
         },
         {

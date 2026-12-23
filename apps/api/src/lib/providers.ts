@@ -35,7 +35,15 @@ export const getWhatsApp = () =>
     twilioSmsFrom: env.TWILIO_SMS_FROM,
     statusCallbackUrl: publicApi ? `${publicApi}/api/webhooks/whatsapp` : undefined,
   });
-export const getEmail = () => createEmailAdapter({ resendApiKey: env.RESEND_API_KEY, from: env.EMAIL_FROM });
+export const getEmail = () =>
+  createEmailAdapter({
+    smtpHost: env.SMTP_HOST,
+    smtpPort: env.SMTP_PORT,
+    smtpUser: env.SMTP_USER,
+    smtpPass: env.SMTP_PASS,
+    brevoApiKey: env.BREVO_API_KEY,
+    from: env.SMTP_FROM || env.EMAIL_FROM,
+  });
 export const getStorage = () =>
   createStorageAdapter({
     endpoint: env.S3_ENDPOINT,

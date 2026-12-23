@@ -26,6 +26,8 @@ export function AiDepartmentPage() {
   } | null>(null);
 
   const [metaResult, setMetaResult] = useState<{
+    googleOauthConfigured?: boolean;
+    googleDeveloperTokenConfigured?: boolean;
     metaApiConnected: boolean;
     campaignsAnalyzed: number;
     recommendations: string;
@@ -135,8 +137,8 @@ export function AiDepartmentPage() {
     onSuccess: (res) => {
       setEmailNotice(
         res.provider.status === "SENT"
-          ? "Email sent via Resend and logged to lead timeline."
-          : `Email logged (${res.provider.status}): ${res.provider.error || "Configure RESEND_API_KEY & EMAIL_FROM."}`
+          ? "Email sent via SMTP and logged to lead timeline."
+          : `Email logged (${res.provider.status}): ${res.provider.error || "Configure SMTP_HOST, SMTP_USER, SMTP_PASS & SMTP_FROM."}`
       );
       qc.invalidateQueries({ queryKey: ["ai-department-overview"] });
     },
@@ -212,7 +214,7 @@ export function AiDepartmentPage() {
               ["overview", "Overview"],
               ["leads", "Leads & Finder"],
               ["seo", "SEO / AEO / GEO"],
-              ["meta", "Meta Ads"],
+              ["meta", "Google Ads"],
               ["email", "Email"],
               ["calls", "Calls"],
               ["revenue", "Revenue & Sources"],
@@ -359,27 +361,32 @@ export function AiDepartmentPage() {
           )}
         </Card>
 
-        {/* 3. Meta Ads Optimizer Agent */}
+        {/* 3. Google Ads & Paid Campaigns Optimizer Agent */}
         <Card className="space-y-4">
           <h2 className="flex items-center gap-2 text-[18px] font-bold text-[#101014]">
-            <Megaphone className="h-5 w-5 text-[#4169E1]" /> 3. Meta Ads Optimizer Agent
+            <Megaphone className="h-5 w-5 text-[#4169E1]" /> 3. Google Ads &amp; Paid Agent
           </h2>
           <p className="text-[13px] text-[#3D3D47]">
-            Audits live CRM campaign CPL, qualified rates, and recommends budget shifts for human
-            approval.
+            Audits Google Ads CPL &amp; qualified rates, and receives Google Lead Form Extensions at{" "}
+            <code className="text-[12px]">POST /api/webhooks/google</code>.
           </p>
           <Button
             leftIcon={<Sparkles className="h-4 w-4" />}
             loading={runMetaOptimize.isPending}
             onClick={() => runMetaOptimize.mutate()}
           >
-            Analyze &amp; Optimize Campaigns
+            Analyze &amp; Optimize Google Ads
           </Button>
           {metaResult && (
             <div className="rounded-[10px] border border-[#D0D1DB] bg-[#F4F5F7] p-3.5 text-[13px] space-y-2">
-              <Badge tone={metaResult.metaApiConnected ? "teal" : "warm"}>
-                Meta Marketing API: {metaResult.metaApiConnected ? "CONNECTED" : "ADVISOR_ONLY"}
-              </Badge>
+              <div className="flex flex-wrap gap-2">
+                <Badge tone={metaResult.googleOauthConfigured ? "teal" : "warm"}>
+                  Google OAuth: {metaResult.googleOauthConfigured ? "CONFIGURED" : "NOT_SET"}
+                </Badge>
+                <Badge tone={metaResult.googleDeveloperTokenConfigured ? "teal" : "neutral"}>
+                  Ads Dev Token: {metaResult.googleDeveloperTokenConfigured ? "CONNECTED" : "ADVISOR_ONLY"}
+                </Badge>
+              </div>
               <p className="whitespace-pre-line text-[#101014]">{metaResult.recommendations}</p>
             </div>
           )}

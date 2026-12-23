@@ -353,7 +353,7 @@ Copy `.env.example` to `.env`. Only the database and the two JWT secrets matter 
 | `REDIS_URL` | Background worker | The worker stays in standby |
 | `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL` | OpenAI-compatible model | Tara uses database-grounded replies |
 | `WHATSAPP_*` or `TWILIO_*` | WhatsApp and SMS | Reported as not configured |
-| `RESEND_API_KEY`, `EMAIL_FROM` | Email and password resets | Reported as not configured |
+| `BREVO_API_KEY` or `SMTP_*`, with `SMTP_FROM` | Email and password resets | Reported as not configured |
 | `VOICE_*` | AI calls | No call is placed |
 | `META_*`, `GOOGLE_LEAD_WEBHOOK_KEY`, `PORTAL_WEBHOOK_SECRET` | Leads from ads and portals | Refused in production |
 | `S3_*` | Media storage | Files stay on the server's disk |

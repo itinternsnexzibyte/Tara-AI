@@ -121,7 +121,7 @@ export async function requestPasswordReset(email: string): Promise<void> {
   if (!user?.active) return;
   const mail = getEmail();
   if (!mail.isConfigured()) {
-    logger.error("Password reset requested, but email is not configured (RESEND_API_KEY).");
+    logger.error("Password reset requested, but email is not configured (set BREVO_API_KEY or SMTP_*).");
     return;
   }
   const raw = crypto.randomBytes(32).toString("hex");

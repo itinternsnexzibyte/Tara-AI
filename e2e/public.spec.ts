@@ -53,7 +53,12 @@ test("a landing page is built, visited from an ad and its enquiry reaches the CR
   await shoot(staff, "lead-detail");
 });
 
-test("a customer moves a visit from the visit pass", async ({ browser }) => {
+test("a customer moves a visit from the visit pass", async ({ browser, request }) => {
+  const { items } = (await (await request.get("/api/projects")).json()) as { items: Array<{ id: string }> };
+  const booked = await request.post("/api/public/enquiries", {
+    data: { name: "Visit Pass Buyer", phone: `9${String(Date.now()).slice(-9)}`, projectId: items[0]!.id, preferredVisitDate: new Date(Date.now() + 3 * 86_400_000).toISOString(), consentGranted: true, source: "WEBSITE" },
+  });
+  expect(booked.ok()).toBe(true);
   const staff = await (await browser.newContext({ permissions: ["clipboard-read", "clipboard-write"] })).newPage();
   await login(staff);
   await staff.goto("/crm/site-visits");

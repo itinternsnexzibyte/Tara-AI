@@ -11,7 +11,7 @@ None of these connections has been tested against the real provider, because no 
 | AI calls | `VOICE_API_KEY`, `VOICE_ASSISTANT_ID`, `VOICE_PHONE_NUMBER_ID`, `VOICE_WEBHOOK_SECRET` |
 | WhatsApp | `WHATSAPP_*`, or `TWILIO_*` |
 | SMS | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_SMS_FROM` |
-| Email and password reset | `RESEND_API_KEY`, `EMAIL_FROM` |
+| Email and password reset | `BREVO_API_KEY` or `SMTP_*`, with `SMTP_FROM` |
 | Meta lead forms | `META_APP_SECRET`, `META_VERIFY_TOKEN`, `META_PAGE_ACCESS_TOKEN` |
 | Meta ad spend | `META_ADS_ACCESS_TOKEN`, `META_AD_ACCOUNT_ID` |
 | Google lead forms | `GOOGLE_LEAD_WEBHOOK_KEY` |
