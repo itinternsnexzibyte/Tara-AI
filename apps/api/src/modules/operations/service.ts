@@ -437,10 +437,16 @@ export async function processSignedWebhook(input: {
       throw new AppError(401, "INVALID_SIGNATURE", "Webhook signature verification failed.");
     }
   }
+  if (input.provider === "google" && env.GOOGLE_LEAD_FORM_KEY) {
+    if (String(input.payload.google_key || "") !== env.GOOGLE_LEAD_FORM_KEY) {
+      throw new AppError(401, "INVALID_SIGNATURE", "Google Lead Form google_key mismatch.");
+    }
+  }
 
   const eventId =
     String(
-      input.payload.MessageSid ||
+      input.payload.lead_id ||
+        input.payload.MessageSid ||
         input.payload.SmsSid ||
         input.payload.id ||
         input.payload.eventId ||
@@ -463,6 +469,42 @@ export async function processSignedWebhook(input: {
       status: "PROCESSED",
     },
   });
+
+  // Persist inbound Google Ads Lead Form Extension submissions
+  if (input.provider === "google" && Array.isArray(input.payload.user_column_data)) {
+    const cols = input.payload.user_column_data as Array<{
+      column_id?: string;
+      string_value?: string;
+    }>;
+    const findCol = (id: string) =>
+      cols.find((c) => c.column_id?.toUpperCase() === id)?.string_value?.trim() || "";
+    const rawPhone = findCol("PHONE_NUMBER");
+    const name = findCol("FULL_NAME") || "Google Ads Lead";
+    const email = findCol("EMAIL") || null;
+    if (rawPhone) {
+      const digits = rawPhone.replace(/\D/g, "");
+      const phone = digits.length === 10 ? `+91${digits}` : rawPhone.startsWith("+") ? rawPhone : `+${digits}`;
+      const existingLead = await prisma.lead.findFirst({ where: { phone, projectId: null } });
+      if (!existingLead) {
+        const created = await prisma.lead.create({
+          data: {
+            phone,
+            name,
+            email,
+            source: "GOOGLE_ADS",
+            campaign: input.payload.campaign_id ? String(input.payload.campaign_id) : null,
+            platformLeadId: eventId,
+            stage: "NEW",
+            score: 45,
+            scoreReason: "Captured via Google Ads Lead Form webhook",
+          },
+        });
+        await prisma.consent.create({
+          data: { leadId: created.id, channel: "ALL", granted: true, source: "GOOGLE_ADS" },
+        });
+      }
+    }
+  }
 
   // Persist inbound Twilio SMS / WhatsApp replies & handle STOP opt-outs
   const rawFrom = typeof input.payload.From === "string" ? input.payload.From.trim() : "";

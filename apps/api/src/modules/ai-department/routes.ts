@@ -140,12 +140,17 @@ aiDepartmentRouter.get(
         },
         {
           id: "meta-ads",
-          name: "Meta Ads Agent",
-          status: env.META_ADS_ACCESS_TOKEN && env.META_AD_ACCOUNT_ID ? "CONNECTED" : "ADVISOR_ONLY",
-          configured: Boolean(env.META_ADS_ACCESS_TOKEN && env.META_AD_ACCOUNT_ID),
+          name: "Google Ads & Paid Agent",
+          status:
+            env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
+              ? env.GOOGLE_ADS_DEVELOPER_TOKEN
+                ? "CONNECTED"
+                : "OAUTH_READY"
+              : "ADVISOR_ONLY",
+          configured: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
           metricLabel: "Tracked Campaigns",
           metricValue: campaignsCount,
-          requiredKey: "META_ADS_ACCESS_TOKEN & META_AD_ACCOUNT_ID",
+          requiredKey: "GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET (+ GOOGLE_ADS_DEVELOPER_TOKEN)",
         },
         {
           id: "email-agent",
@@ -366,8 +371,8 @@ aiDepartmentRouter.post(
 
     let recommendations =
       summary.length === 0
-        ? "No campaigns found yet. Create your first Meta Ads campaign in Marketing to begin CPL & conversion optimization."
-        : `Analyzed ${summary.length} campaign(s). Shift budget toward campaigns with highest qualified-lead ratio, test Telugu + English creative variants, and route all Meta Lead Ads via /api/webhooks/meta.`;
+        ? "No campaigns found yet. Create a Google Ads campaign in Marketing to track CPL & conversions, and point Google Lead Form Extensions to POST /api/webhooks/google."
+        : `Analyzed ${summary.length} campaign(s). Focus budget on high-intent Hyderabad search keywords (e.g. 'HMDA plots Narapally', '3 BHK flats Kokapet'), use bilingual landing pages (/lp/:slug), and route Google Lead Forms via /api/webhooks/google.`;
 
     const llm = createLlmAdapter({
       apiKey: env.LLM_API_KEY,
@@ -380,7 +385,7 @@ aiDepartmentRouter.post(
           {
             role: "system",
             content:
-              "You are a Meta Ads optimization agent. Analyze the real campaign metrics below and give 3 concrete optimization actions (requiring human approval before budget changes).",
+              "You are a Google Ads & Paid Campaigns optimization agent for Hyderabad Properties. Analyze the real campaign metrics below and give 3 concrete Search / PMax optimization actions (requiring human approval before budget changes).",
           },
           { role: "user", content: JSON.stringify(summary) },
         ]);
@@ -391,6 +396,8 @@ aiDepartmentRouter.post(
     }
 
     res.json({
+      googleOauthConfigured: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
+      googleDeveloperTokenConfigured: Boolean(env.GOOGLE_ADS_DEVELOPER_TOKEN),
       metaApiConnected: Boolean(env.META_ADS_ACCESS_TOKEN && env.META_AD_ACCOUNT_ID),
       campaignsAnalyzed: summary.length,
       summary,
