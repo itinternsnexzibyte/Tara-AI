@@ -16,8 +16,8 @@ export function BrandMark({ className }: { className?: string }) {
   return (
     <span className={cn("inline-flex items-center gap-3", className)}>
       <BrandSymbol />
-      <span className="flex flex-col whitespace-nowrap leading-none">
-        <span className="text-[11px] font-medium">The</span>
+      <span className="flex flex-col whitespace-nowrap text-left leading-none">
+        <span className="font-sans text-[11px] font-medium tracking-normal">The</span>
         <span className="font-display text-[23px] font-semibold leading-[22px]">Hyderabad Properties</span>
       </span>
     </span>

@@ -174,7 +174,7 @@ export function MainLoginPage() {
           />
 
           <p className="mt-5 text-center text-[14px] text-muted">
-            New to Tara AI?{" "}
+            New here?{" "}
             <Link to="/signup" state={location.state} className="font-bold text-burgundy hover:underline">
               Create an account
             </Link>
