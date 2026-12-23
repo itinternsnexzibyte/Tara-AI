@@ -7,6 +7,7 @@ import {
   Button,
   Card,
   EmptyState,
+  Input,
   ErrorState,
   Select,
   Skeleton,
@@ -37,6 +38,8 @@ export function ProjectsPage() {
   const [maxBudget, setMaxBudget] = useState(searchParams.get("maxBudgetPaise") || "");
   const [status, setStatus] = useState(searchParams.get("status") || "ALL");
 
+  const [keyword, setKeyword] = useState(searchParams.get("search") || "");
+
   const queryString = searchParams.toString();
 
   // Menu links change the address while this page is open; keep the form in step
@@ -45,6 +48,7 @@ export function ProjectsPage() {
     setPropertyType(searchParams.get("propertyType") || "ALL");
     setMaxBudget(searchParams.get("maxBudgetPaise") || "");
     setStatus(searchParams.get("status") || "ALL");
+    setKeyword(searchParams.get("search") || "");
   }, [searchParams]);
 
   const { data, isLoading, error, refetch } = useQuery({
@@ -62,6 +66,7 @@ export function ProjectsPage() {
     if (propertyType !== "ALL") next.set("propertyType", propertyType);
     if (maxBudget) next.set("maxBudgetPaise", maxBudget);
     if (status !== "ALL") next.set("status", status);
+    if (keyword.trim()) next.set("search", keyword.trim());
     setSearchParams(next);
   }
 
@@ -70,6 +75,7 @@ export function ProjectsPage() {
     setPropertyType("ALL");
     setMaxBudget("");
     setStatus("ALL");
+    setKeyword("");
     setSearchParams(new URLSearchParams());
   }
 
@@ -116,6 +122,8 @@ export function ProjectsPage() {
                 <option value="APARTMENT">Apartment</option>
                 <option value="PLOT">Open plot</option>
                 <option value="VILLA">Villa</option>
+                <option value="INDEPENDENT_HOUSE">Independent house</option>
+                <option value="GATED_COMMUNITY">Gated community</option>
                 <option value="COMMERCIAL">Commercial</option>
               </Select>
 
@@ -139,6 +147,8 @@ export function ProjectsPage() {
                 <option value="READY">Ready to move</option>
                 <option value="ONGOING">Ongoing</option>
               </Select>
+
+              <Input label="Name or configuration" value={keyword} onChange={(e) => setKeyword(e.target.value)} />
 
               <Button type="submit" className="w-full">
                 Show results

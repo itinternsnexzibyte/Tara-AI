@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Building2, Clock, Mail, MapPin, Phone } from "lucide-react";
 import { BUSINESS } from "@tara/shared";
 import { Badge, Button, Card, Input, Select, TARA_TOKENS } from "@tara/ui";
@@ -55,6 +56,10 @@ export function AboutPage() {
 }
 
 export function ContactPage() {
+  // The homepage sends people here when nothing is listed for what they chose
+  const [params] = useSearchParams();
+  const area = params.get("area")?.slice(0, 80);
+  const type = params.get("type")?.slice(0, 80);
   return (
     <div className="mx-auto max-w-[1140px] px-4 py-12 sm:px-6 lg:px-8">
       <SeoHead
@@ -91,7 +96,7 @@ export function ContactPage() {
 
         <div className="lg:col-span-7">
           <Card>
-            <EnquiryForm />
+            <EnquiryForm key={params.toString()} defaultLocation={area} defaultMessage={type && `I am looking for: ${type}`} />
           </Card>
         </div>
       </div>

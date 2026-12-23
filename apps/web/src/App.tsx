@@ -2,26 +2,28 @@ import React, { Suspense, lazy } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import type { Permission } from "@tara/shared";
 import { Skeleton } from "@tara/ui";
-import { CrmLayout } from "./components/CrmLayout.js";
 import { PublicLayout } from "./components/PublicLayout.js";
 import { useAuth } from "./context/AuthContext.js";
-import {
-  AboutPage,
-  ContactPage,
-  DesignSystemPage,
-} from "./features/public/AboutContactGalleryPages.js";
-import { MainLoginPage, SignupPage } from "./features/public/AuthPages.js";
-import { CampaignLandingPage, FamilySharePage } from "./features/public/ExtensionPages.js";
-import { VisitPassPage } from "./features/public/VisitPassPage.js";
 import { NotFoundPage } from "./features/public/NotFoundPage.js";
 import { HomePage } from "./features/public/HomePage.js";
-import { LandingPage } from "./features/public/LandingPage.js";
 import { captureAttribution } from "./lib/attribution.js";
-import { ForgotPasswordPage, ResetPasswordPage } from "./features/public/PasswordPages.js";
-import { ProjectDetailPage } from "./features/public/ProjectDetailPage.js";
-import { ProjectsPage } from "./features/public/ProjectsPage.js";
 import { getRoleDashboardPath } from "./lib/roleRoutes.js";
 
+const AboutPage = lazy(() => import("./features/public/AboutContactGalleryPages.js").then((m) => ({ default: m.AboutPage })));
+const ContactPage = lazy(() => import("./features/public/AboutContactGalleryPages.js").then((m) => ({ default: m.ContactPage })));
+const DesignSystemPage = lazy(() => import("./features/public/AboutContactGalleryPages.js").then((m) => ({ default: m.DesignSystemPage })));
+const MainLoginPage = lazy(() => import("./features/public/AuthPages.js").then((m) => ({ default: m.MainLoginPage })));
+const SignupPage = lazy(() => import("./features/public/AuthPages.js").then((m) => ({ default: m.SignupPage })));
+const CampaignLandingPage = lazy(() => import("./features/public/ExtensionPages.js").then((m) => ({ default: m.CampaignLandingPage })));
+const FamilySharePage = lazy(() => import("./features/public/ExtensionPages.js").then((m) => ({ default: m.FamilySharePage })));
+const VisitPassPage = lazy(() => import("./features/public/VisitPassPage.js").then((m) => ({ default: m.VisitPassPage })));
+const LandingPage = lazy(() => import("./features/public/LandingPage.js").then((m) => ({ default: m.LandingPage })));
+const ForgotPasswordPage = lazy(() => import("./features/public/PasswordPages.js").then((m) => ({ default: m.ForgotPasswordPage })));
+const ResetPasswordPage = lazy(() => import("./features/public/PasswordPages.js").then((m) => ({ default: m.ResetPasswordPage })));
+const ProjectDetailPage = lazy(() => import("./features/public/ProjectDetailPage.js").then((m) => ({ default: m.ProjectDetailPage })));
+const ProjectsPage = lazy(() => import("./features/public/ProjectsPage.js").then((m) => ({ default: m.ProjectsPage })));
+
+const CrmLayout = lazy(() => import("./components/CrmLayout.js").then((m) => ({ default: m.CrmLayout })));
 const LoginPage = lazy(() => import("./features/crm/LoginPage.js").then((m) => ({ default: m.LoginPage })));
 const AccountPage = lazy(() => import("./features/crm/AccountPage.js").then((m) => ({ default: m.AccountPage })));
 const AdminDashboardPage = lazy(() => import("./features/dashboards/AdminDashboardPage.js").then((m) => ({ default: m.AdminDashboardPage })));

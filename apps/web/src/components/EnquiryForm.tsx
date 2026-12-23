@@ -8,6 +8,7 @@ export interface EnquiryFormProps {
   projectId?: string;
   projectName?: string;
   defaultLocation?: string;
+  defaultMessage?: string;
   source?: string;
   landingPageId?: string;
   compact?: boolean;
@@ -18,6 +19,7 @@ export function EnquiryForm({
   projectId,
   projectName,
   defaultLocation = "",
+  defaultMessage = "",
   source = "WEBSITE",
   landingPageId,
   compact = false,
@@ -31,7 +33,7 @@ export function EnquiryForm({
   const [budgetText, setBudgetText] = useState("₹60–80 lakh");
   const [timeline, setTimeline] = useState("Within 3 months");
   const [preferredVisitDate, setPreferredVisitDate] = useState("");
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(defaultMessage);
   const [consent, setConsent] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);

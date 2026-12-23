@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { Suspense, useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { FloatingTaraBot } from "./FloatingTaraBot.js";
 import { SiteFooter } from "./SiteFooter.js";
@@ -16,7 +16,10 @@ export function PublicLayout() {
       <SiteHeader />
       {/* The homepage photograph runs under the header; other pages start below it */}
       <main id="main" className={pathname === "/" ? "flex-1" : "flex-1 pb-16 pt-[76px]"}>
-        <Outlet />
+        {/* Keeps the header and footer in place while a page loads */}
+        <Suspense fallback={<div className="min-h-screen" />}>
+          <Outlet />
+        </Suspense>
       </main>
       <SiteFooter />
       <FloatingTaraBot />

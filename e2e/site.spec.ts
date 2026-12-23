@@ -70,3 +70,48 @@ test("the real contact details are shown and guests see no staff link in the hea
   await expect(page.getByRole("banner").getByRole("link", { name: "Staff CRM" })).toHaveCount(0);
   await expect(page.getByRole("contentinfo").getByRole("link", { name: "WhatsApp" })).toHaveAttribute("href", /^https:\/\/wa\.me\/919248028888\?text=/);
 });
+
+test("the homepage search uses the extra options", async ({ page }) => {
+  await page.goto("/");
+  const more = page.getByRole("button", { name: "More options" });
+  await expect(page.getByLabel("Status")).toHaveCount(0);
+  await more.click();
+  await page.getByLabel("Project name or configuration").fill("3 BHK");
+  await page.getByRole("button", { name: "Search Properties" }).click();
+  await expect(page).toHaveURL(/\/projects\?search=3\+BHK$/);
+  await expect(page.getByLabel("Name or configuration")).toHaveValue("3 BHK");
+  await expect(page.locator('main a[href^="/projects/"]').first()).toBeVisible();
+});
+
+test("homepage areas open results, or the enquiry form when nothing is listed", async ({ page, request }) => {
+  const { items } = (await (await request.get("/api/projects")).json()) as { items: Array<{ location: { name: string } }> };
+  const listed = items.filter((p) => p.location.name === "Kokapet").length;
+  await page.goto("/");
+  const areas = page.getByRole("region", { name: "Where in Hyderabad?" });
+  await expect(areas.getByRole("link", { name: "Kokapet" })).toContainText(listed === 1 ? "1 project" : `${listed} projects`);
+  await areas.getByRole("link", { name: "Kokapet" }).click();
+  await expect(page).toHaveURL(/location=Kokapet/);
+  await page.goto("/");
+  await areas.getByRole("link", { name: /Banjara Hills.*Post your requirement/ }).click();
+  await expect(page.getByLabel("Preferred location")).toHaveValue("Banjara Hills");
+});
+
+test("the homepage shows everything with reduced motion, and the photographs can be paused", async ({ browser }) => {
+  const still = await browser.newPage({ reducedMotion: "reduce" });
+  await still.goto("/");
+  await expect(still.getByRole("heading", { name: "Ready to Find Your Next Property in Hyderabad?" })).toBeVisible();
+  await expect(still.locator(".reveal-wait")).toHaveCount(0);
+  await expect(still.getByRole("button", { name: "Play the changing photographs" })).toBeVisible();
+  await still.close();
+  const moving = await browser.newPage();
+  await moving.goto("/");
+  await moving.getByRole("button", { name: "Pause the changing photographs" }).click();
+  await expect(moving.getByRole("button", { name: "Play the changing photographs" })).toBeVisible();
+  // Every section that waits to appear does appear once it is scrolled to
+  await expect(moving.locator(".reveal").first()).toBeAttached();
+  for (const block of await moving.locator(".reveal").all()) {
+    await block.scrollIntoViewIfNeeded();
+    await expect(block).toHaveCSS("opacity", "1");
+  }
+  await moving.close();
+});

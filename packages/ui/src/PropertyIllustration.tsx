@@ -26,29 +26,45 @@ const skyMap: Record<HeroTheme, string> = {
   cedar: "#16171E",
 };
 
+const WIDTHS = [640, 1344];
+
+/** The photographs in public/images/projects also exist in smaller, modern formats (see apps/web/scripts/optimise-images.mjs). */
+export function sampleSources(url: string) {
+  const base = /^(\/images\/projects\/[\w-]+)\.jpg$/.exec(url)?.[1];
+  return base ? (format: "avif" | "webp") => WIDTHS.map((w) => `${base}-${w}.${format} ${w}w`).join(", ") : null;
+}
+
 /**
- * Displays the real architectural photograph for each Hyderabad property theme,
- * with a clean SVG fallback only if the image asset is unavailable.
+ * Shows a sample photograph for each property theme, with a clean SVG fallback
+ * only if the image asset is unavailable.
  */
 export function PropertyIllustration({
   theme = "lakeview",
   className = "w-full h-full",
+  sizes = "(min-width: 768px) 50vw, 100vw",
 }: {
   theme?: HeroTheme;
   className?: string;
+  sizes?: string;
 }) {
   const [imgFailed, setImgFailed] = useState(false);
   const safeTheme: HeroTheme = theme in photoAltMap ? theme : "lakeview";
 
   if (!imgFailed) {
+    const src = `/images/projects/${safeTheme}.jpg`;
+    const small = sampleSources(src)!;
     return (
-      <img
-        src={`/images/projects/${safeTheme}.jpg`}
-        alt={photoAltMap[safeTheme]}
-        loading="lazy"
-        onError={() => setImgFailed(true)}
-        className={`object-cover ${className}`}
-      />
+      <picture className="contents">
+        <source type="image/avif" srcSet={small("avif")} sizes={sizes} />
+        <source type="image/webp" srcSet={small("webp")} sizes={sizes} />
+        <img
+          loading="lazy"
+          src={src}
+          alt={photoAltMap[safeTheme]}
+          onError={() => setImgFailed(true)}
+          className={`object-cover ${className}`}
+        />
+      </picture>
     );
   }
 

@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React, { lazy, Suspense, useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { TaraLogo } from "@tara/ui";
-import { TaraChatPanel } from "./TaraChatPanel.js";
+
+const TaraChatPanel = lazy(() => import("./TaraChatPanel.js").then((m) => ({ default: m.TaraChatPanel })));
 
 /**
  * Floating circular TARA AI bot anchored at the bottom-right of every public page.
@@ -29,11 +30,9 @@ export function FloatingTaraBot({
           role="dialog"
           aria-label="TARA AI assistant chat"
         >
-          <TaraChatPanel
-            projectId={projectId}
-            projectName={projectName}
-            onClose={() => setOpen(false)}
-          />
+          <Suspense fallback={<div className="h-[420px] rounded-card bg-white" />}>
+            <TaraChatPanel projectId={projectId} projectName={projectName} onClose={() => setOpen(false)} />
+          </Suspense>
         </div>
       )}
 
