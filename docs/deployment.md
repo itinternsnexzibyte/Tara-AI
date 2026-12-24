@@ -41,6 +41,18 @@ docker build -f Dockerfile.api -t tara-api:v1.0.0 .
 docker build -f Dockerfile.web -t tara-web:v1.0.0 .
 ```
 
+### Render: one service for the website and API
+Search results, link previews, 404 pages and old-site redirects only work when the API serves the pages. A Render **Static Site** cannot do this: it answers every address with the same `index.html`. If the API's address shows `{"code":"NOT_FOUND"}` instead of the homepage, its build leaves the website out.
+
+To move from two services (`tara-api` and the static `tara-web`) to one, open `tara-api` in Render:
+
+1. **Settings → Build Command:** `pnpm install --frozen-lockfile && pnpm db:generate && pnpm --filter @tara/db push && pnpm build`
+2. **Settings → Start Command:** `node apps/api/dist/server.js`
+3. **Environment:** set `PUBLIC_WEB_URL` to the address visitors will use (the service's own address until the domain is connected). Add that address to `CORS_ORIGIN`, separated by a comma. Remove `VITE_API_URL`, or leave it empty.
+4. Deploy, then check: `/` shows the homepage, `/sitemap.xml` lists pages at the right address, and `/no-such-page` answers 404.
+5. Connect the domain to `tara-api`, not to `tara-web`, and update `PUBLIC_WEB_URL` and `CORS_ORIGIN`.
+6. In `tara-web`, replace the rewrite rule with a **Redirect** from `/*` to `https://<new address>/*`. Render never applies a rule to a file that exists, so its homepage keeps answering. Suspend `tara-web` once nobody uses the old address.
+
 ## 5. Backup & Restore Drill
 - Schedule daily `pg_dump --format=custom` backups to encrypted S3 with 30-day retention.
 - Verify restore quarterly into a staging database:
