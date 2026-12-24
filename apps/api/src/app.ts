@@ -6,7 +6,7 @@ import cors from "cors";
 import express from "express";
 import helmet from "helmet";
 import { prisma } from "@tara/db";
-import { env } from "./config.js";
+import { env, logger } from "./config.js";
 import { oldSiteRedirects } from "./redirects.js";
 import { searchFiles, website } from "./website.js";
 import { errorHandler } from "./middleware/error.js";
@@ -121,6 +121,9 @@ export function createApp() {
     app.use(oldSiteRedirects);
     app.use(website(webDist));
   } else {
+    if (env.NODE_ENV === "production") {
+      logger.warn("The website is not built here, so this server answers only the API: no pages, page previews or old-site redirects. Build with `pnpm build` to serve both.");
+    }
     app.use((_req, res) => {
       res.status(404).json({ code: "NOT_FOUND", message: "Endpoint not found." });
     });

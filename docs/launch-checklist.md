@@ -13,6 +13,7 @@ The website is built and tested on a local computer only. These steps need the b
 ## Accounts and settings (Render)
 - [ ] `DATABASE_URL`: PostgreSQL. Take a backup before the first deploy
 - [ ] `PUBLIC_WEB_URL` and `CORS_ORIGIN`: the website's final address
+- [ ] Serve the website from the API service, not from a Static Site ([steps](deployment.md#render-one-service-for-the-website-and-api))
 - [ ] `S3_*` and `S3_PRIVATE_BUCKET`: without them, uploaded photos disappear at every deploy
 - [ ] `BREVO_API_KEY` and `SMTP_FROM`: without them, nobody can reset a password
 - [ ] `LLM_API_KEY`: optional. Run the check in **Tara Settings** after connecting it
