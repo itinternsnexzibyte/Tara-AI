@@ -13,7 +13,7 @@ export interface Builder {
 }
 
 /**
- * Builders whose projects we show, with the logo each uses. A joint venture shows one partner's logo. `also` holds other spellings
+ * Builders whose projects we show, with the logo each uses on its own website. `also` holds other spellings
  * found in the project records. A builder missing from this list still gets a page, with its name in place of a logo.
  */
 const KNOWN: Array<Builder & { also?: string[] }> = [
@@ -22,7 +22,7 @@ const KNOWN: Array<Builder & { also?: string[] }> = [
   { slug: "brigade", name: "Brigade Group", also: ["Brigade Enterprises Limited"], logo: { file: "brigade", width: 192, height: 200 } },
   { slug: "candeur", name: "Candeur Constructions", logo: { file: "candeur", width: 283, height: 71, dark: true } },
   { slug: "cybercity", name: "Cybercity Builders & Developers", also: ["Cybercity Builders and Developers Pvt. Ltd."], logo: { file: "cybercity", width: 321, height: 200, dark: true } },
-  { slug: "de-blueoak-p-mangatram", name: "De Blueoak & P Mangatram", also: ["De Blueoak and P Mangatram Properties LLP"], logo: { file: "p-mangatram", width: 186, height: 39 } },
+  { slug: "de-blueoak-p-mangatram", name: "De Blueoak & P Mangatram", also: ["De Blueoak and P Mangatram Properties LLP"] },
   { slug: "dsr-builders", name: "DSR Builders & Developers", also: ["DSR Builders and Developers"], logo: { file: "dsr-builders", width: 352, height: 200, dark: true } },
   { slug: "dsr-infra-projects", name: "DSR Infra Projects", logo: { file: "dsr-infra", width: 312, height: 137 } },
   { slug: "e-infra-pvr", name: "E-Infra & PVR", also: ["Einfra & PVR"], logo: { file: "e-infra", width: 200, height: 200 } },
@@ -44,9 +44,9 @@ const KNOWN: Array<Builder & { also?: string[] }> = [
   { slug: "pooja-crafted-homes", name: "Pooja Crafted Homes", logo: { file: "pooja", width: 440, height: 121 } },
   { slug: "poulomi-estates", name: "Poulomi Estates", logo: { file: "poulomi", width: 108, height: 200, dark: true } },
   { slug: "prestige-group", name: "Prestige Group", logo: { file: "prestige", width: 163, height: 200 } },
-  { slug: "r-one-group", name: "R One Group", logo: { file: "r-one", width: 440, height: 74 } },
+  { slug: "r-one-group", name: "R One Group" },
   { slug: "raghava-projects", name: "Raghava Projects", logo: { file: "raghava", width: 107, height: 64 } },
-  { slug: "raghuram-pradeep-constructions", name: "Raghuram & Pradeep Constructions", logo: { file: "raghuram", width: 256, height: 69 } },
+  { slug: "raghuram-pradeep-constructions", name: "Raghuram & Pradeep Constructions" },
   { slug: "raichandani-group", name: "Raichandani Group", logo: { file: "raichandani", width: 440, height: 103 } },
   { slug: "rajapushpa-properties", name: "Rajapushpa Properties", logo: { file: "rajapushpa", width: 278, height: 200, dark: true } },
   { slug: "ramky-estates", name: "Ramky Estates", logo: { file: "ramky", width: 340, height: 200 } },
@@ -56,7 +56,7 @@ const KNOWN: Array<Builder & { also?: string[] }> = [
   { slug: "sree-varaaha", name: "Sree Varaaha Group", also: ["Sree Varaha"], logo: { file: "sree-varaaha", width: 299, height: 200, dark: true } },
   { slug: "sri-aditya-homes", name: "Sri Aditya Homes", logo: { file: "sri-aditya", width: 209, height: 119, dark: true } },
   { slug: "sri-sreenivasa-infra", name: "Sri Sreenivasa Infra (SSI)", also: ["Sri Sreeninvasa Infra (SSI)"], logo: { file: "ssi", width: 440, height: 165 } },
-  { slug: "srr-estates", name: "SRR Estates", logo: { file: "srr", width: 156, height: 79 } },
+  { slug: "srr-estates", name: "SRR Estates" },
   { slug: "sukhii-group", name: "Sukhii Group", logo: { file: "sukhii", width: 399, height: 99 } },
   { slug: "sumadhura", name: "Sumadhura Group", also: ["Sumadhura", "Sumadhura Infracon Pvt Ltd"], logo: { file: "sumadhura", width: 281, height: 67, dark: true } },
   { slug: "sunshine-infra", name: "Sunshine Infra", logo: { file: "sunshine", width: 217, height: 57 } },

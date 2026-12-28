@@ -7,7 +7,6 @@ import { env, logger } from "./config.js";
 import type { AuthUser } from "./middleware/auth.js";
 import { isAdminRole, isExecutiveRole } from "./modules/access/scope.js";
 import { addMissingFlats } from "./modules/projects/flats.js";
-import { archiveSampleProjects } from "./modules/projects/samples.js";
 import { startAutomation } from "./modules/automation/service.js";
 
 const app = createApp();
@@ -49,12 +48,6 @@ ensureDatabaseSeeded()
   .then(addMissingFlats)
   .then((added) => added && logger.info({ added }, "Added flats to the project catalogue."))
   .catch((err: unknown) => logger.error({ err }, "Could not add the flats catalogue"))
-  .then(async () => {
-    if (env.NODE_ENV !== "production") return;
-    const archived = await archiveSampleProjects();
-    if (archived) logger.info({ archived }, "Archived the sample projects.");
-  })
-  .catch((err: unknown) => logger.error({ err }, "Could not archive the sample projects"))
   .finally(() => {
   server.listen(env.PORT, () => {
     logger.info({ port: env.PORT }, "Tara API listening");
