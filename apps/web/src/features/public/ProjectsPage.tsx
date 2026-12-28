@@ -1,9 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useSearchParams } from "react-router-dom";
-import { formatPriceFrom, PAGE_SEO, PROJECT_STATUS_LABELS } from "@tara/shared";
+import { useSearchParams } from "react-router-dom";
+import { PAGE_SEO, PROJECT_STATUS_LABELS } from "@tara/shared";
 import {
-  Badge,
   Button,
   Card,
   EmptyState,
@@ -11,26 +10,11 @@ import {
   ErrorState,
   Select,
   Skeleton,
-  type HeroTheme,
 } from "@tara/ui";
 import { SeoHead } from "../../components/SeoHead.js";
 import { apiFetch } from "../../lib/api.js";
-import { ProjectPicture, SampleNote } from "../../components/ProjectPicture.js";
-
-interface ProjectItem {
-  id: string;
-  slug: string;
-  name: string;
-  location: { name: string };
-  propertyType: string;
-  status: string;
-  developer: string | null;
-  approvals: string;
-  minPricePaise: number;
-  configurations: string;
-  images: string[];
-  heroTheme: HeroTheme;
-}
+import { ProjectCard } from "../../components/ProjectCard.js";
+import type { ProjectSummary } from "../../lib/catalogue.js";
 
 export function ProjectsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -55,7 +39,7 @@ export function ProjectsPage() {
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["projects-listing", queryString],
     queryFn: () =>
-      apiFetch<{ items: ProjectItem[]; locations: Array<{ id: string; name: string }> }>(
+      apiFetch<{ items: ProjectSummary[]; locations: Array<{ id: string; name: string }> }>(
         `/api/projects${queryString ? `?${queryString}` : ""}`
       ),
   });
@@ -187,32 +171,7 @@ export function ProjectsPage() {
           ) : (
             <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
               {data.items.map((project, i) => (
-                <Card key={project.id} padding="none" className="flex flex-col overflow-hidden">
-                  <div className="relative aspect-[16/10] overflow-hidden">
-                    <ProjectPicture name={project.name} image={project.images[0]} theme={project.heroTheme} eager={i === 0} />
-                    <SampleNote project={project} />
-                  </div>
-                  <div className="flex flex-1 flex-col justify-between p-4">
-                    <div>
-                      <div className="flex items-start justify-between gap-2">
-                        <h2 className="text-[17px] font-bold text-ink">{project.name}</h2>
-                        <Badge tone="teal">{project.propertyType}</Badge>
-                      </div>
-                      <p className="mt-0.5 text-[14px] text-muted">{[project.developer, project.location.name].filter(Boolean).join(", ")}</p>
-                      <p className="mt-1 text-[13px] text-muted">{[project.configurations, PROJECT_STATUS_LABELS[project.status]].filter(Boolean).join(" · ")}</p>
-                    </div>
-                    <div className="mt-4 flex items-center justify-between border-t border-line pt-3">
-                      <span className="text-[16px] font-bold text-ink">
-                        {formatPriceFrom(project.minPricePaise, true)}
-                      </span>
-                      <Link to={`/projects/${project.slug}`}>
-                        <Button variant="secondary" size="sm">
-                          Details
-                        </Button>
-                      </Link>
-                    </div>
-                  </div>
-                </Card>
+                <ProjectCard key={project.id} project={project} eager={i === 0} />
               ))}
             </div>
           )}

@@ -1,150 +1,15 @@
-import React, { useState } from "react";
+import React from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { formatPriceFrom, formatPriceInr } from "@tara/shared";
-import { cn, ErrorState, Skeleton } from "@tara/ui";
-import { ProjectPicture, SampleNote } from "../../components/ProjectPicture.js";
+import { ArrowUpRight } from "lucide-react";
+import { cn } from "@tara/ui";
+import { ProjectPicture } from "../../components/ProjectPicture.js";
 import { Reveal } from "../../components/Reveal.js";
-import { ListingBadges, ListingPhoto, SaveButton } from "../../components/ListingCard.js";
-import { useBrowse, useCatalogue, type ProjectSummary } from "../../lib/catalogue.js";
-import { listingUrl, priceText, specs, TYPE_NAMES, useFacets, useListings, type Listing } from "../../lib/listings.js";
+import { useBrowse } from "../../lib/catalogue.js";
+import { BuilderWall } from "./BuilderWall.js";
 
 const wrap = "mx-auto max-w-[1440px] px-4 sm:px-8";
 const h2 = "text-balance font-display text-[38px] font-medium leading-[42px] tracking-[-0.015em] sm:text-[52px] sm:leading-[54px]";
 const ring = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-ivory";
-
-type Featured = { listing: Listing; project?: undefined } | { project: ProjectSummary; listing?: undefined };
-
-function FeaturedCard({ item, large }: { item: Featured; large?: boolean }) {
-  return item.listing ? <FeaturedListing listing={item.listing} large={large} /> : <FeaturedProject project={item.project} large={large} />;
-}
-
-function FeaturedListing({ listing: l, large }: { listing: Listing; large?: boolean }) {
-  return (
-    <article className="group relative">
-      <Link to={listingUrl(l)} className={cn("block", ring)}>
-        <div className={cn("relative overflow-hidden bg-beige", large ? "aspect-[4/3] lg:aspect-[16/11]" : "aspect-[4/3]")}>
-          <ListingPhoto src={l.images[0]} alt="" sizes={large ? "(min-width: 1024px) 58vw, 100vw" : "(min-width: 1024px) 34vw, (min-width: 640px) 50vw, 100vw"} className="h-full w-full transition-transform duration-[900ms] ease-out group-hover:scale-[1.035]" />
-          <ListingBadges listing={l} className="absolute left-3 top-3" />
-        </div>
-        <div className="mt-4 flex items-start justify-between gap-6 border-b border-line pb-5">
-          <div>
-            <h3 className={cn("font-display font-medium transition-colors group-hover:text-burgundy", large ? "text-[34px] leading-10" : "text-[26px] leading-8")}>{l.title}</h3>
-            <p className="mt-1 text-[15px] text-muted">{[l.location?.name, ...specs(l).slice(0, 3)].filter(Boolean).join(", ")}</p>
-          </div>
-          <p className="max-w-[45%] shrink-0 pt-2 text-right text-[15px] font-semibold tabular-nums">{priceText(l)}</p>
-        </div>
-      </Link>
-      <SaveButton listing={l} className="absolute right-3 top-3 bg-ivory text-ink hover:text-burgundy" />
-    </article>
-  );
-}
-
-function FeaturedProject({ project, large }: { project: ProjectSummary; large?: boolean }) {
-  return (
-    <Link to={`/projects/${project.slug}`} className={cn("group block", ring)}>
-      <div className={cn("relative overflow-hidden bg-beige", large ? "aspect-[4/3] lg:aspect-[16/11]" : "aspect-[4/3]")}>
-        <ProjectPicture
-          name={project.name}
-          image={project.images[0]}
-          theme={project.heroTheme}
-          sizes={large ? "(min-width: 1024px) 58vw, 100vw" : "(min-width: 1024px) 34vw, (min-width: 640px) 50vw, 100vw"}
-          className="h-full w-full transition-transform duration-[900ms] ease-out group-hover:scale-[1.035]"
-        />
-        <SampleNote project={project} />
-      </div>
-      <div className="mt-4 flex items-start justify-between gap-6 border-b border-line pb-5">
-        <div>
-          <h3 className={cn("font-display font-medium transition-colors group-hover:text-burgundy", large ? "text-[34px] leading-10" : "text-[26px] leading-8")}>{project.name}</h3>
-          <p className="mt-1 text-[15px] text-muted">{`${project.location.name}, ${project.configurations}`}</p>
-        </div>
-        <p className="shrink-0 pt-1.5 text-right text-[15px] font-semibold tabular-nums">
-          {project.minPricePaise > 0 && <span className="block text-[13px] font-normal text-muted">From</span>}
-          {formatPriceInr(project.minPricePaise)}
-        </p>
-      </div>
-    </Link>
-  );
-}
-
-function Featured() {
-  const [type, setType] = useState("");
-  const browse = useBrowse();
-  const facets = useFacets();
-  const projects = useCatalogue();
-  const listed = useListings(`sort=relevance&purpose=SALE&limit=4${type ? `&propertyType=${type}` : ""}`, browse.hasListings);
-  // Individual properties come first; projects stand in until some are listed
-  const all: Featured[] = browse.hasListings
-    ? (listed.data?.items ?? []).map((listing) => ({ listing }))
-    : (projects.data?.items ?? []).filter((p) => !type || p.propertyType === type).map((project) => ({ project }));
-  // Only offer types that have something to show
-  const offered = browse.hasListings ? (facets.data?.propertyTypes.map((t) => t.value) ?? []) : (projects.data?.items.map((p) => p.propertyType) ?? []);
-  const types = Object.keys(TYPE_NAMES).filter((t) => offered.includes(t));
-  const [first, ...rest] = all;
-  const isLoading = facets.isLoading || (browse.hasListings ? listed.isLoading : projects.isLoading);
-  const error = browse.hasListings ? listed.error : projects.error;
-  const refetch = () => (browse.hasListings ? listed.refetch() : projects.refetch());
-  if (!isLoading && !error && !all.length && !type) return null;
-
-  return (
-    <section className={cn(wrap, "pt-24 lg:pt-36")} aria-labelledby="featured">
-      <div className="grid gap-6 lg:grid-cols-12 lg:items-end">
-        <h2 id="featured" className={cn(h2, "lg:col-span-7")}>
-          Exceptional Properties. Extraordinary Possibilities.
-        </h2>
-        <p className="max-w-md text-[17px] leading-7 text-muted lg:col-span-4 lg:col-start-9">
-          Explore carefully selected properties in Hyderabad&apos;s most desirable neighbourhoods.
-        </p>
-      </div>
-      {types.length > 1 && (
-        <div role="group" aria-label="Show" className="-mx-4 mt-10 flex gap-7 overflow-x-auto border-b border-line px-4 text-[15px] font-medium sm:mx-0 sm:px-0">
-          {[{ value: "", label: "All" }, ...types.map((t) => ({ value: t, label: TYPE_NAMES[t] }))].map((t) => (
-            <button
-              key={t.value}
-              type="button"
-              aria-pressed={type === t.value}
-              onClick={() => setType(t.value)}
-              className={cn("-mb-px h-12 min-w-6 shrink-0 border-b-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus", type === t.value ? "border-gold text-ink" : "border-transparent text-muted hover:text-ink")}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-      )}
-      {isLoading ? (
-        <div className="mt-10 grid gap-8 lg:grid-cols-12" aria-label="Loading properties">
-          <Skeleton className="aspect-[4/3] w-full lg:col-span-7" />
-          <Skeleton className="aspect-[4/3] w-full lg:col-span-5" />
-        </div>
-      ) : error ? (
-        <div className="mt-10">
-          <ErrorState message="Could not load the featured properties." onRetry={() => refetch()} />
-        </div>
-      ) : (
-        <div className="mt-10 grid gap-x-10 gap-y-12 lg:grid-cols-12">
-          {first && (
-            <div className="grid content-start gap-10 lg:col-span-7 lg:gap-20">
-              <FeaturedCard item={first} large />
-              {rest[2] && (
-                <div className="hidden lg:block lg:w-3/4 lg:justify-self-end">
-                  <FeaturedCard item={rest[2]} />
-                </div>
-              )}
-            </div>
-          )}
-          <div className="grid content-start gap-10 sm:grid-cols-2 lg:col-span-5 lg:grid-cols-1 lg:pl-10 lg:pt-28">
-            {rest.slice(0, 2).map((p) => (
-              <FeaturedCard key={(p.listing ?? p.project).id} item={p} />
-            ))}
-          </div>
-        </div>
-      )}
-      <Link to={type ? browse.type(type).to : browse.hasListings ? "/properties" : "/projects"} className={cn("group mt-10 inline-flex min-h-11 items-center gap-2 text-[15px] font-semibold text-burgundy", ring)}>
-        View all {type ? TYPE_NAMES[type]!.toLowerCase() : "properties"} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
-      </Link>
-    </section>
-  );
-}
 
 /** Areas the business wants to be known for, whether or not something is listed there today. */
 const AREAS = ["Kokapet", "Financial District", "Gachibowli", "HITEC City", "Madhapur", "Jubilee Hills", "Banjara Hills", "Narsingi", "Tellapur", "Kondapur", "Mokila", "Shankarpally"];
@@ -175,53 +40,6 @@ function Locations() {
               );
             })}
           </ul>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function Showcase() {
-  const { data } = useCatalogue();
-  const browse = useBrowse();
-  // The most valuable property staff have featured, or else the most valuable project
-  const featured = useListings("featured=true&sort=price_desc&limit=1", browse.hasListings).data?.items[0];
-  const project = data?.items.filter((p) => p.propertyType !== "PLOT").sort((a, b) => b.minPricePaise - a.minPricePaise)[0];
-  if (!browse.ready || (!featured && !project)) return null;
-  const pick = featured
-    ? { name: featured.title, to: listingUrl(featured), facts: [["Location", featured.location?.name], ["Home", specs(featured).join(", ")], ["Price", priceText(featured)]] }
-    : { name: project!.name, to: `/projects/${project!.slug}`, facts: [["Location", project!.location.name], ["Homes", project!.configurations], ["Price", formatPriceFrom(project!.minPricePaise)]] };
-  return (
-    <section className="bg-burgundy text-white" aria-labelledby="showcase">
-      <div className="lg:grid lg:grid-cols-12">
-        <div className="relative aspect-[4/3] overflow-hidden lg:col-span-8 lg:aspect-auto lg:h-[760px]">
-          {featured ? (
-            <ListingPhoto src={featured.images[0]} alt={featured.title} sizes="(min-width: 1024px) 67vw, 100vw" className="h-full w-full" />
-          ) : (
-            <>
-              <ProjectPicture name={project!.name} image={project!.images[0]} theme={project!.heroTheme} sizes="(min-width: 1024px) 67vw, 100vw" className="h-full w-full" />
-              <SampleNote project={project!} />
-            </>
-          )}
-        </div>
-        <div className="flex flex-col justify-between gap-14 px-4 py-14 sm:px-8 lg:col-span-4 lg:py-20 lg:pl-12 lg:pr-[max(2rem,calc((100vw-1440px)/2+2rem))]">
-          <h2 id="showcase" className="text-balance font-display text-[38px] font-medium leading-[42px] tracking-[-0.015em] lg:text-[44px] lg:leading-[48px]">
-            Where Architecture Meets Exceptional Living.
-          </h2>
-          <Reveal>
-            <h3 className="font-display text-[30px] font-medium leading-9 text-gold">{pick.name}</h3>
-            <dl className="mt-5 border-t border-night-line text-[15px]">
-              {pick.facts.map(([k, v]) => (
-                <div key={k} className="flex justify-between gap-6 border-b border-night-line py-3.5">
-                  <dt className="text-beige/80">{k}</dt>
-                  <dd className="text-right font-semibold tabular-nums">{v}</dd>
-                </div>
-              ))}
-            </dl>
-            <Link to={pick.to} className="mt-8 inline-flex h-[52px] items-center bg-gold px-6 text-[15px] font-semibold text-ink transition-colors hover:bg-beige focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
-              Explore Property
-            </Link>
-          </Reveal>
         </div>
       </div>
     </section>
@@ -392,9 +210,8 @@ function Closing() {
 export default function HomeSections() {
   return (
     <>
-      <Featured />
+      <BuilderWall />
       <Locations />
-      <Showcase />
       <WhyUs />
       <Categories />
       <Steps />

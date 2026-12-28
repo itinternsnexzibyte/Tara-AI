@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, CheckCircle2, Download, MapPin, Share2, ShieldCheck } from "lucide-react";
-import { calculateEmiInr, formatAreaRange, formatPriceInr, formatPriceRange, projectLd, projectSeo, PROJECT_STATUS_LABELS } from "@tara/shared";
+import { builderFor, builderUrl, calculateEmiInr, formatAreaRange, formatPriceInr, formatPriceRange, projectLd, projectSeo, PROJECT_STATUS_LABELS } from "@tara/shared";
 import {
   Badge,
   Button,
@@ -176,6 +176,7 @@ export function ProjectDetailPage() {
   }
 
   const project = data.project;
+  const builder = builderFor(project.developer);
 
   return (
     <div className="mx-auto max-w-[1280px] px-4 py-8 sm:px-6 lg:px-8">
@@ -288,11 +289,15 @@ export function ProjectDetailPage() {
                 </a>
               )}
             </p>
-            {(project.developer || project.totalAreaText) && (
+            {builder && (
               <p className="mt-1 text-[14px] text-muted">
-                {[project.developer && `Developer: ${project.developer}`, project.totalAreaText && `Project area: ${project.totalAreaText}`].filter(Boolean).join(" • ")}
+                Developer:{" "}
+                <Link to={builderUrl(builder)} className="font-bold text-burgundy hover:underline">
+                  {project.developer}
+                </Link>
               </p>
             )}
+            {project.totalAreaText && <p className="mt-1 text-[14px] text-muted">Project area: {project.totalAreaText}</p>}
 
             <div className="mt-6 grid gap-6 sm:grid-cols-2">
               {project.highlights.length > 0 && (

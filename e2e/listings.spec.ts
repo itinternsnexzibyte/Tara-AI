@@ -223,7 +223,7 @@ test("until a property is published, the site leads to projects instead", async 
   await page.goto("/");
   await expect(page.getByRole("banner").getByRole("link", { name: "Luxury Villas" })).toHaveAttribute("href", "/projects?propertyType=VILLA");
   await expect(page.getByRole("banner").getByRole("link", { name: "Rent", exact: true })).toHaveCount(0);
-  await expect(page.locator('main a[href^="/projects/"]').first()).toBeVisible();
+  await expect(page.locator('main a[href^="/builders/"]').first()).toBeVisible();
   await page.getByLabel("Property type").selectOption("VILLA");
   await page.getByRole("button", { name: "Search Properties" }).click();
   await expect(page).toHaveURL(/\/projects\?propertyType=VILLA$/);

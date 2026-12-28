@@ -61,6 +61,7 @@ const PUBLIC_PAGES: Array<[path: string, Page: Page]> = [
   ["/compare", page(() => import("./features/public/SavedPages.js").then((m) => m.ComparePage))],
   ["/projects", page(() => import("./features/public/ProjectsPage.js").then((m) => m.ProjectsPage))],
   ["/projects/:slug", page(() => import("./features/public/ProjectDetailPage.js").then((m) => m.ProjectDetailPage))],
+  ["/builders/:slug", page(() => import("./features/public/BuilderPage.js").then((m) => m.BuilderPage))],
   ["/about", page(() => import("./features/public/AboutPage.js").then((m) => m.AboutPage))],
   ["/contact", page(() => import("./features/public/ContactPage.js").then((m) => m.ContactPage))],
   ["/news", page(() => import("./features/public/NewsPages.js").then((m) => m.NewsPage))],

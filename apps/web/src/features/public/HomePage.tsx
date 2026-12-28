@@ -1,10 +1,11 @@
-import React, { Suspense, useEffect, useState, useSyncExternalStore } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Pause, Play, SlidersHorizontal } from "lucide-react";
 import { organisationLd, PAGE_SEO } from "@tara/shared";
 import { Button, cn, photoSources } from "@tara/ui";
 import { Ready } from "../../components/Ready.js";
 import { SeoHead, siteOrigin } from "../../components/SeoHead.js";
+import { useCalm } from "../../lib/calm.js";
 import { useBrowse } from "../../lib/catalogue.js";
 import { page } from "../../lib/page.js";
 import { TYPE_NAMES, useFacets } from "../../lib/listings.js";
@@ -14,18 +15,11 @@ export const HomeSections = page(() => import("./HomeSections.js").then((m) => m
 const SLIDES = ["lakeview", "courtyard", "orchard"].map((n) => `/images/projects/${n}.jpg`);
 const SLIDE_MS = 8000;
 
-const calm = () => matchMedia("(prefers-reduced-motion: reduce)");
-const onCalmChange = (tell: () => void) => {
-  const query = calm();
-  query.addEventListener("change", tell);
-  return () => query.removeEventListener("change", tell);
-};
-
 /** Three photographs that slowly change. Only the first loads with the page. */
 function HeroPhotos() {
   const [current, setCurrent] = useState(0);
   const [started, setStarted] = useState(1);
-  const wantsCalm = useSyncExternalStore(onCalmChange, () => calm().matches, () => false);
+  const wantsCalm = useCalm();
   const [chosen, setChosen] = useState<boolean | null>(null);
   const playing = chosen ?? !wantsCalm;
 
@@ -208,12 +202,12 @@ export function HomePage() {
         <HeroPhotos />
         <div className="relative mx-auto w-full max-w-[1440px] px-4 pb-28 sm:px-8">
           <p className="tara-fade-up text-[11px] font-semibold tracking-[0.06em] text-white sm:text-[13px] sm:tracking-[0.12em]">DISCOVER EXCEPTIONAL REAL ESTATE IN HYDERABAD</p>
-          <h1 className="tara-fade-up tara-delay-1 mt-4 max-w-[13ch] text-balance font-display text-[50px] font-medium leading-[50px] tracking-[-0.02em] sm:text-[76px] sm:leading-[74px] lg:text-[92px] lg:leading-[86px]">
-            Find a Place That Defines Your Lifestyle.
+          <h1 className="tara-fade-up tara-delay-1 mt-4 text-balance font-display text-[50px] font-medium leading-[50px] tracking-[-0.02em] sm:text-[76px] sm:leading-[74px] lg:text-[92px] lg:leading-[86px]">
+            <span className="block">Hyderabad Is Rising.</span> <span className="block">Choose Your Altitude.</span>
           </h1>
           <div className="tara-fade-up tara-delay-2 mt-6 flex flex-col gap-7 lg:flex-row lg:items-end lg:justify-between">
             <p className="max-w-xl text-[16px] leading-7 text-white/90 sm:text-[17px]">
-              Discover exceptional homes, premium residences, commercial spaces and investment opportunities across Hyderabad&apos;s most sought-after locations.
+              Tower residences, private villas and open land across the city, with one advisor beside you from the first visit to registration.
             </p>
             <div className="flex flex-wrap items-center gap-3">
               <Link to={browse.hasListings ? "/properties" : "/projects"} className="inline-flex h-[52px] items-center bg-gold px-6 text-[15px] font-semibold text-ink transition-colors hover:bg-beige focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">

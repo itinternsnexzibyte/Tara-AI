@@ -10,6 +10,7 @@ export interface ProjectSummary {
   location: { name: string; city: string };
   propertyType: string;
   status: string;
+  developer: string | null;
   approvals: string;
   minPricePaise: number;
   configurations: string;

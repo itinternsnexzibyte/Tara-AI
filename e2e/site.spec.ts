@@ -140,3 +140,20 @@ test("the page stays where the visitor scrolled while its script was loading", a
   await expect(page).toHaveURL(/\/contact$/);
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
 });
+
+test("a builder's logo opens their projects, and a project opens its details", async ({ page }) => {
+  await page.goto("/");
+  const wall = page.getByRole("region", { name: "The Names Behind the Skyline." });
+  await wall.scrollIntoViewIfNeeded();
+  await wall.getByRole("button", { name: "Pause the logos" }).click();
+  await expect(wall.getByRole("button", { name: "Play the logos" })).toBeVisible();
+  await wall.getByRole("button", { name: /^See all \d+ builders$/ }).click();
+  await wall.getByRole("link", { name: /My Home Constructions/ }).click();
+  await expect(page).toHaveURL(/\/builders\/my-home-constructions$/);
+  await expect(page.getByRole("heading", { level: 1, name: "My Home Constructions" })).toBeVisible();
+  const project = page.getByRole("main").getByRole("listitem").getByRole("link").first();
+  const name = await project.innerText();
+  await project.click();
+  await expect(page).toHaveURL(/\/projects\/[\w-]+$/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(name);
+});

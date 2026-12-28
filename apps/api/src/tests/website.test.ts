@@ -110,8 +110,24 @@ describe("pages as search engines and link previews see them", () => {
     expect((await read("/properties?sort=nonsense")).status).toBe(200);
   });
 
+  it("gives each builder a page, and lists it for search engines", async () => {
+    const { locationId } = await prisma.project.findUniqueOrThrow({ where: { slug: "lakeview-residency" } });
+    const row = { locationId, address: "Kokapet", propertyType: "APARTMENT", status: "ONGOING", approvals: "", description: "", minPricePaise: 0, maxPricePaise: 0, minAreaSqft: 0, maxAreaSqft: 0, configurations: "4 BHK" };
+    const project = await prisma.project.create({ data: { ...row, slug: `web-tower-${run}`, name: `Web Tower ${run}`, developer: `Webpuram Homes ${run}` } });
+    const url = `/builders/webpuram-homes-${run}`;
+    const builder = await read(url);
+    expect(builder).toMatchObject({ status: 200, noindex: false, title: `Webpuram Homes ${run} projects in Hyderabad | The Hyderabad Properties` });
+    expect(builder.canonical?.endsWith(url)).toBe(true);
+    expect(builder.description).toContain(`: Web Tower ${run}.`);
+    expect((await request(site).get("/sitemap.xml")).text).toContain(`${url}<`);
+    // Its page goes when its last project does
+    await prisma.project.update({ where: { id: project.id }, data: { status: "ARCHIVED" } });
+    expect((await read(url)).status).toBe(404);
+    await prisma.project.delete({ where: { id: project.id } });
+  });
+
   it("answers unknown addresses with 404 and keeps private pages out of search", async () => {
-    for (const url of ["/nothing-here", "/properties/none", "/projects/none", "/news/none", "/lp/none", "/__proto__", "/constructor"]) expect(await read(url), url).toMatchObject({ status: 404, noindex: true });
+    for (const url of ["/nothing-here", "/properties/none", "/projects/none", "/builders/none", "/news/none", "/lp/none", "/__proto__", "/constructor"]) expect(await read(url), url).toMatchObject({ status: 404, noindex: true });
     for (const url of ["/crm/leads", "/login", "/favourites", "/share/some-token", "/visit-pass/some-id"]) expect(await read(url), url).toMatchObject({ status: 200, noindex: true, canonical: undefined });
     expect((await request(site).get("/assets/gone.js")).status).toBe(404);
     expect((await request(site).get("/%E0%A4%A")).status).toBe(400);

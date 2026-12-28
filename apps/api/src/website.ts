@@ -6,6 +6,9 @@ import zlib from "node:zlib";
 import express, { Router, type Request, type Response } from "express";
 import { prisma } from "@tara/db";
 import {
+  builderSeo,
+  builderUrl,
+  groupByBuilder,
   articleLd,
   breadcrumbLd,
   listingLd,
@@ -57,8 +60,6 @@ interface Page {
 type PageData = Array<[key: unknown[], value: unknown]>;
 export type Draw = (url: string, data: PageData, origin: string) => Promise<string>;
 
-/** The two lists on the homepage, as HomeSections.tsx asks for them. */
-const HOME_LISTINGS = ["sort=relevance&purpose=SALE&limit=4", "featured=true&sort=price_desc&limit=1"];
 const PUBLIC = "src/features/public/";
 const SOURCES: Record<string, string> = {
   "/": "HomeSections",
@@ -112,7 +113,6 @@ async function describe(pathname: string, query: Request["query"], address: URLS
     const seo = PAGE_SEO[pathname as keyof typeof PAGE_SEO];
     const home = pathname === "/";
     const data = pathname === "/tara-ai" ? [] : await commonData();
-    if (home) data.push(...(await Promise.all(HOME_LISTINGS.map((q) => results(new URLSearchParams(q))))).flat());
     if (pathname === "/projects" && !address.size) data.push([["projects-listing", ""], data[0]![1]]);
     if (pathname === "/news" && !address.size) data.push([["articles", 1], await listArticles(1)]);
     return {
@@ -173,6 +173,21 @@ async function describe(pathname: string, query: Request["query"], address: URLS
           data: [...(await commonData()), [["project-detail", slug], { project }]],
         };
       });
+    }
+    if (section === "builders") {
+      const data = await commonData();
+      const { items } = data[0]![1] as Awaited<ReturnType<typeof listProjects>>;
+      const group = groupByBuilder(items).find((g) => g.builder.slug === slug);
+      if (!group) return notFound;
+      const path = builderUrl(group.builder);
+      return {
+        ...builderSeo(group.builder, group.projects),
+        canonical: path,
+        image: SHARED_IMAGE,
+        source: `${PUBLIC}BuilderPage.tsx`,
+        jsonLd: [breadcrumbLd(origin, [["Home", "/"], [group.builder.name, path]])],
+        data,
+      };
     }
     if (section === "news") {
       const article = await prisma.article.findFirst({
@@ -332,7 +347,7 @@ async function sitemap(): Promise<string> {
   const origin = publicWebUrl();
   const [listings, projects, articles] = await Promise.all([
     prisma.listing.findMany({ where: { status: "PUBLISHED" }, select: { slug: true, updatedAt: true, propertyType: true, purpose: true, location: { select: { name: true } } }, orderBy: { slug: "asc" }, take: 45_000 }),
-    prisma.project.findMany({ where: { status: { not: "ARCHIVED" } }, select: { slug: true, updatedAt: true }, orderBy: { slug: "asc" } }),
+    prisma.project.findMany({ where: { status: { not: "ARCHIVED" } }, select: { slug: true, updatedAt: true, developer: true }, orderBy: { slug: "asc" } }),
     prisma.article.findMany({ where: { status: "PUBLISHED" }, select: { slug: true, updatedAt: true }, orderBy: { slug: "asc" } }),
   ]);
   const sale = listings.filter((l) => l.purpose === "SALE");
@@ -349,6 +364,7 @@ async function sitemap(): Promise<string> {
     ...[...results].map((p) => url(p)),
     ...listings.map((l) => url(`/properties/${l.slug}`, l.updatedAt)),
     ...projects.map((p) => url(`/projects/${p.slug}`, p.updatedAt)),
+    ...groupByBuilder(projects).map((g) => url(builderUrl(g.builder))),
     ...articles.map((a) => url(`/news/${a.slug}`, a.updatedAt)),
     "</urlset>",
   ].join("\n");
