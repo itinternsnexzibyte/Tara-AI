@@ -1,9 +1,9 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { formatPriceInr } from "@tara/shared";
+import { formatPriceFrom, formatPriceInr } from "@tara/shared";
 import { cn, ErrorState, Skeleton } from "@tara/ui";
-import { ProjectPicture } from "../../components/ProjectPicture.js";
+import { ProjectPicture, SampleNote } from "../../components/ProjectPicture.js";
 import { Reveal } from "../../components/Reveal.js";
 import { ListingBadges, ListingPhoto, SaveButton } from "../../components/ListingCard.js";
 import { useBrowse, useCatalogue, type ProjectSummary } from "../../lib/catalogue.js";
@@ -12,11 +12,6 @@ import { listingUrl, priceText, specs, TYPE_NAMES, useFacets, useListings, type 
 const wrap = "mx-auto max-w-[1440px] px-4 sm:px-8";
 const h2 = "text-balance font-display text-[38px] font-medium leading-[42px] tracking-[-0.015em] sm:text-[52px] sm:leading-[54px]";
 const ring = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-ivory";
-
-/** Marks pictures that stand in for a property whose own photographs are not uploaded yet. */
-function SampleNote({ project }: { project: ProjectSummary }) {
-  return project.images.length ? null : <span className="absolute bottom-3 left-3 bg-ivory px-2 py-1 text-[12px] leading-4 text-ink">Illustrative photo</span>;
-}
 
 type Featured = { listing: Listing; project?: undefined } | { project: ProjectSummary; listing?: undefined };
 
@@ -64,7 +59,7 @@ function FeaturedProject({ project, large }: { project: ProjectSummary; large?: 
           <p className="mt-1 text-[15px] text-muted">{`${project.location.name}, ${project.configurations}`}</p>
         </div>
         <p className="shrink-0 pt-1.5 text-right text-[15px] font-semibold tabular-nums">
-          <span className="block text-[13px] font-normal text-muted">From</span>
+          {project.minPricePaise > 0 && <span className="block text-[13px] font-normal text-muted">From</span>}
           {formatPriceInr(project.minPricePaise)}
         </p>
       </div>
@@ -195,7 +190,7 @@ function Showcase() {
   if (!browse.ready || (!featured && !project)) return null;
   const pick = featured
     ? { name: featured.title, to: listingUrl(featured), facts: [["Location", featured.location?.name], ["Home", specs(featured).join(", ")], ["Price", priceText(featured)]] }
-    : { name: project!.name, to: `/projects/${project!.slug}`, facts: [["Location", project!.location.name], ["Homes", project!.configurations], ["Price", `From ${formatPriceInr(project!.minPricePaise)}`]] };
+    : { name: project!.name, to: `/projects/${project!.slug}`, facts: [["Location", project!.location.name], ["Homes", project!.configurations], ["Price", formatPriceFrom(project!.minPricePaise)]] };
   return (
     <section className="bg-burgundy text-white" aria-labelledby="showcase">
       <div className="lg:grid lg:grid-cols-12">

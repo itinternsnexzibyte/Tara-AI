@@ -20,6 +20,11 @@ export function ProjectPicture({ name, image, theme, className = "h-full w-full"
   );
 }
 
+/** Marks pictures that stand in for a project whose own photographs are not uploaded yet. */
+export function SampleNote({ project }: { project: { images: string[] } }) {
+  return project.images.length ? null : <span className="absolute bottom-3 left-3 bg-ivory px-2 py-1 text-[12px] leading-4 text-ink">Illustrative photo</span>;
+}
+
 /** YouTube links play on the page; everything else opens in a new tab. */
 export function ProjectVideo({ url, title }: { url: string; title: string }) {
   const id = /(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/))([\w-]{11})/.exec(url)?.[1];

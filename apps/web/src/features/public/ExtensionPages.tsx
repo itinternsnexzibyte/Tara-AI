@@ -2,7 +2,7 @@ import React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import { MessageCircle, ShieldCheck } from "lucide-react";
-import { formatPriceInr, whatsappUrl } from "@tara/shared";
+import { formatPriceInr, formatPriceRange, whatsappUrl } from "@tara/shared";
 import { cn, ErrorState, Skeleton, type HeroTheme } from "@tara/ui";
 import { EnquiryForm } from "../../components/EnquiryForm.js";
 import { h1, h2, lineButton, wrap } from "../../components/Page.js";
@@ -12,7 +12,7 @@ import { apiFetch, mediaUrl } from "../../lib/api.js";
 import { photoSet } from "../../lib/photos.js";
 
 const priceRange = (p: { minPricePaise: number; maxPricePaise: number }) =>
-  p.minPricePaise === p.maxPricePaise ? formatPriceInr(p.minPricePaise) : `${formatPriceInr(p.minPricePaise)} to ${formatPriceInr(p.maxPricePaise)}`;
+  formatPriceRange(p.minPricePaise, p.maxPricePaise);
 const UNIT_STATUS: Record<string, string> = { AVAILABLE: "Available", HOLD: "On hold", BOOKED: "Booked", SOLD: "Sold" };
 
 function Facts({ rows }: { rows: Array<[string, React.ReactNode]> }) {

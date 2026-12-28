@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "@tara/db";
-import { formatPriceInr, listingSeo } from "@tara/shared";
+import { formatAreaRange, formatPriceInr, formatPriceRange, listingSeo } from "@tara/shared";
 import { env } from "../../config.js";
 import { getEmail, getLlm, getVoice, publicWebUrl } from "../../lib/providers.js";
 import { requireAuth } from "../../middleware/auth.js";
@@ -35,7 +35,7 @@ export async function llmsText(): Promise<string> {
     "## Projects",
     ...projects.map((p) => {
       const approvals = p.approvalVerified && p.approvals ? `, approvals: ${p.approvals}` : "";
-      return `- [${text(p.name)}](${origin}/projects/${p.slug}): ${p.location.name}, ${p.configurations}, ${formatPriceInr(p.minPricePaise)} to ${formatPriceInr(p.maxPricePaise)}, ${p.units.length} units available${approvals}`;
+      return `- [${text(p.name)}](${origin}/projects/${p.slug}): ${p.location.name}, ${p.configurations}, ${formatPriceRange(p.minPricePaise, p.maxPricePaise)}${p.units.length ? `, ${p.units.length} units available` : ""}${approvals}`;
     }),
     "",
     "## Properties",
@@ -272,7 +272,7 @@ aiDepartmentRouter.post(
     });
     if (!project) throw new AppError(404, "PROJECT_NOT_FOUND", "Project not found.");
 
-    const priceRange = `${formatPriceInr(project.minPricePaise)} – ${formatPriceInr(project.maxPricePaise)}`;
+    const priceRange = formatPriceRange(project.minPricePaise, project.maxPricePaise, " – ");
     const verifiedApprovals = project.approvalVerified ? project.approvals : "Pending admin verification";
 
     const faqSchema = {
@@ -284,7 +284,7 @@ aiDepartmentRouter.post(
           name: `What is the price range of ${project.name} in ${project.location.name}?`,
           acceptedAnswer: {
             "@type": "Answer",
-            text: `${project.name} offers ${project.configurations} (${project.minAreaSqft}–${project.maxAreaSqft} sq ft) priced from ${priceRange}.`,
+            text: `${project.name} offers ${[project.configurations, formatAreaRange(project.minAreaSqft, project.maxAreaSqft)].filter(Boolean).join(", ")}. Price: ${priceRange}.`,
           },
         },
         {

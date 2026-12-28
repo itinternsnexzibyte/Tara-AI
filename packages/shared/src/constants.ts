@@ -151,10 +151,20 @@ export const PROJECT_STATUSES = [
   "READY",
   "ONGOING",
   "UPCOMING",
+  "RESALE",
   "SOLD_OUT",
   "ARCHIVED",
 ] as const;
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
+/** How the website names each status. */
+export const PROJECT_STATUS_LABELS: Record<string, string> = {
+  READY: "Ready to move",
+  ONGOING: "Under construction",
+  UPCOMING: "New launch",
+  RESALE: "Resale",
+  SOLD_OUT: "Sold out",
+  ARCHIVED: "Archived",
+};
 
 export const UNIT_STATUSES = [
   "AVAILABLE",

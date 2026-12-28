@@ -8,6 +8,7 @@ import {
   createSavedViewSchema,
   createShareLinkSchema,
   formatPriceInr,
+  formatPriceRange,
   normalizePhoneE164,
   reviewHoldRequestSchema,
 } from "@tara/shared";
@@ -455,7 +456,7 @@ extensionsRouter.post(
     if (!project) throw new AppError(404, "PROJECT_NOT_FOUND", "Project not found.");
 
     const verifiedApproval = project.approvalVerified ? project.approvals : "";
-    const priceRange = `${formatPriceInr(project.minPricePaise)} – ${formatPriceInr(project.maxPricePaise)}`;
+    const priceRange = formatPriceRange(project.minPricePaise, project.maxPricePaise, " – ");
     const llm = getLlm();
 
     if (llm.isConfigured()) {
@@ -486,7 +487,7 @@ extensionsRouter.post(
     const copy =
       input.language === "te"
         ? `${project.name} — ${project.location.name}, హైదరాబాద్. ${project.configurations} | ${priceRange}.${verifiedApproval ? ` అనుమతులు: ${verifiedApproval}.` : ""} ఈ వారాంతం సైట్ విజిట్ బుక్ చేసుకోండి!`
-        : `Discover ${project.name} in ${project.location.name}, Hyderabad. ${project.configurations} starting from ${formatPriceInr(project.minPricePaise)}.${verifiedApproval ? ` Verified: ${verifiedApproval}.` : ""} Book your guided weekend site visit today.`;
+        : `Discover ${project.name} in ${project.location.name}, Hyderabad. ${project.configurations}, ${project.minPricePaise > 0 ? `starting from ${formatPriceInr(project.minPricePaise)}` : "price on request"}.${verifiedApproval ? ` Verified: ${verifiedApproval}.` : ""} Book your guided weekend site visit today.`;
 
     res.json({
       mode: "GROUNDED_TEMPLATE",

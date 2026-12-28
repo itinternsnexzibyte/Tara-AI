@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
-import { formatPriceInr, PAGE_SEO } from "@tara/shared";
+import { formatPriceFrom, PAGE_SEO, PROJECT_STATUS_LABELS } from "@tara/shared";
 import {
   Badge,
   Button,
@@ -15,7 +15,7 @@ import {
 } from "@tara/ui";
 import { SeoHead } from "../../components/SeoHead.js";
 import { apiFetch } from "../../lib/api.js";
-import { ProjectPicture } from "../../components/ProjectPicture.js";
+import { ProjectPicture, SampleNote } from "../../components/ProjectPicture.js";
 
 interface ProjectItem {
   id: string;
@@ -24,6 +24,7 @@ interface ProjectItem {
   location: { name: string };
   propertyType: string;
   status: string;
+  developer: string | null;
   approvals: string;
   minPricePaise: number;
   configurations: string;
@@ -140,12 +141,15 @@ export function ProjectsPage() {
                 value={status}
                 onChange={(e) => setStatus(e.target.value)}
               >
-                <option value="ALL">Ready and ongoing</option>
-                <option value="READY">Ready to move</option>
-                <option value="ONGOING">Ongoing</option>
+                <option value="ALL">Any status</option>
+                {["READY", "ONGOING", "UPCOMING", "RESALE"].map((s) => (
+                  <option key={s} value={s}>
+                    {PROJECT_STATUS_LABELS[s]}
+                  </option>
+                ))}
               </Select>
 
-              <Input label="Name or configuration" value={keyword} onChange={(e) => setKeyword(e.target.value)} />
+              <Input label="Name, developer or configuration" value={keyword} onChange={(e) => setKeyword(e.target.value)} />
 
               <Button type="submit" className="w-full">
                 Show results
@@ -184,8 +188,9 @@ export function ProjectsPage() {
             <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
               {data.items.map((project, i) => (
                 <Card key={project.id} padding="none" className="flex flex-col overflow-hidden">
-                  <div className="aspect-[16/10] overflow-hidden">
+                  <div className="relative aspect-[16/10] overflow-hidden">
                     <ProjectPicture name={project.name} image={project.images[0]} theme={project.heroTheme} eager={i === 0} />
+                    <SampleNote project={project} />
                   </div>
                   <div className="flex flex-1 flex-col justify-between p-4">
                     <div>
@@ -193,12 +198,12 @@ export function ProjectsPage() {
                         <h2 className="text-[17px] font-bold text-ink">{project.name}</h2>
                         <Badge tone="teal">{project.propertyType}</Badge>
                       </div>
-                      <p className="mt-0.5 text-[14px] text-muted">{project.location.name}</p>
-                      <p className="mt-1 text-[13px] text-muted">{project.configurations}</p>
+                      <p className="mt-0.5 text-[14px] text-muted">{[project.developer, project.location.name].filter(Boolean).join(", ")}</p>
+                      <p className="mt-1 text-[13px] text-muted">{[project.configurations, PROJECT_STATUS_LABELS[project.status]].filter(Boolean).join(" · ")}</p>
                     </div>
                     <div className="mt-4 flex items-center justify-between border-t border-line pt-3">
                       <span className="text-[16px] font-bold text-ink">
-                        {formatPriceInr(project.minPricePaise, true)}+
+                        {formatPriceFrom(project.minPricePaise, true)}
                       </span>
                       <Link to={`/projects/${project.slug}`}>
                         <Button variant="secondary" size="sm">

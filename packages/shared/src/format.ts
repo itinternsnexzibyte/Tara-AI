@@ -23,6 +23,20 @@ export function formatPriceInr(paise: number | bigint, compact = false): string 
   return `₹${Math.round(rupees).toLocaleString("en-IN")}`;
 }
 
+/** "₹68 lakh+", or "Price on request" when no price is recorded. */
+export function formatPriceFrom(paise: number, compact = false): string {
+  return paise > 0 ? `${formatPriceInr(paise, compact)}+` : formatPriceInr(0);
+}
+
+export function formatPriceRange(min: number, max: number, separator = " to "): string {
+  return min > 0 && max > min ? `${formatPriceInr(min)}${separator}${formatPriceInr(max)}` : formatPriceInr(min);
+}
+
+/** "1,150 to 1,680 sq ft", or nothing when no sizes are recorded. */
+export function formatAreaRange(min: number, max: number): string {
+  return min > 0 ? `${min.toLocaleString("en-IN")} to ${max.toLocaleString("en-IN")} sq ft` : "";
+}
+
 export function lakhsToPaise(lakhs: number): number {
   return Math.round(lakhs * 100_000 * 100);
 }

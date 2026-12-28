@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, CheckCircle2, Download, MapPin, Share2, ShieldCheck } from "lucide-react";
-import { calculateEmiInr, formatPriceInr, projectLd, projectSeo } from "@tara/shared";
+import { calculateEmiInr, formatAreaRange, formatPriceInr, formatPriceRange, projectLd, projectSeo, PROJECT_STATUS_LABELS } from "@tara/shared";
 import {
   Badge,
   Button,
@@ -16,7 +16,7 @@ import {
 } from "@tara/ui";
 import { EnquiryForm } from "../../components/EnquiryForm.js";
 import { SeoHead, siteOrigin } from "../../components/SeoHead.js";
-import { ProjectPicture, ProjectVideo } from "../../components/ProjectPicture.js";
+import { ProjectPicture, ProjectVideo, SampleNote } from "../../components/ProjectPicture.js";
 import { ApiClientError, apiFetch, mediaUrl } from "../../lib/api.js";
 import { NotFoundPage } from "./NotFoundPage.js";
 import { photoSet } from "../../lib/photos.js";
@@ -128,13 +128,14 @@ export function ProjectDetailPage() {
       `Location: ${project.location.name}, ${project.location.city}`,
       `Address: ${project.address}`,
       ...(project.approvals ? [`Approvals: ${project.approvals}`] : []),
-      `Configurations: ${project.configurations} (${project.minAreaSqft}–${project.maxAreaSqft} sq ft)`,
-      `Price range: ${formatPriceInr(project.minPricePaise)} – ${formatPriceInr(project.maxPricePaise)}`,
+      `Configurations: ${[project.configurations, formatAreaRange(project.minAreaSqft, project.maxAreaSqft)].filter(Boolean).join(", ")}`,
+      ...(project.developer ? [`Developer: ${project.developer}`] : []),
+      ...(project.totalAreaText ? [`Project area: ${project.totalAreaText}`] : []),
+      `Price: ${formatPriceRange(project.minPricePaise, project.maxPricePaise)}`,
       ``,
       `Highlights:`,
       ...project.highlights.map((h) => `- ${h}`),
-      ``,
-      `Available Inventory Snapshot:`,
+      ...(project.units.length ? [``, `Available Inventory Snapshot:`] : []),
       ...project.units.map(
         (u) => `- Unit ${u.number}: ${u.config}, ${u.areaSqft} sq ft, ${formatPriceInr(u.pricePaise)} (${u.status})`
       ),
@@ -189,8 +190,9 @@ export function ProjectDetailPage() {
       {/* Main split matching page 4 bottom mockup */}
       <div className="grid gap-8 lg:grid-cols-12 items-start">
         <div className="min-w-0 lg:col-span-8 space-y-6">
-          <div className="overflow-hidden rounded-card border border-line aspect-[16/10]">
+          <div className="relative overflow-hidden rounded-card border border-line aspect-[16/10]">
             <ProjectPicture name={project.name} image={project.images[photo]} theme={project.heroTheme} eager />
+            <SampleNote project={project} />
           </div>
 
           {project.images.length > 1 && (
@@ -212,7 +214,7 @@ export function ProjectDetailPage() {
 
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <Badge tone="teal">{project.status}</Badge>
+              <Badge tone="teal">{PROJECT_STATUS_LABELS[project.status] ?? project.status}</Badge>
               <Badge tone="brass">{project.propertyType}</Badge>
             </div>
             <h1 className="mt-3 font-display text-[32px] leading-[40px] font-semibold text-ink">
@@ -220,12 +222,11 @@ export function ProjectDetailPage() {
             </h1>
             <p className="mt-1.5 flex items-center gap-1.5 text-[15px] text-muted">
               <MapPin className="h-4 w-4 text-burgundy" />
-              {[project.location.name, project.configurations].filter(Boolean).join(" | ")} |{" "}
-              {project.minAreaSqft.toLocaleString("en-IN")} to{" "}
-              {project.maxAreaSqft.toLocaleString("en-IN")} sq ft
+              {[project.location.name, project.configurations, formatAreaRange(project.minAreaSqft, project.maxAreaSqft)].filter(Boolean).join(" | ")}
             </p>
             <p className="mt-4 font-display text-[26px] font-semibold text-ink">
-              From {formatPriceInr(project.minPricePaise)}
+              {project.minPricePaise > 0 && "From "}
+              {formatPriceInr(project.minPricePaise)}
             </p>
             {project.approvals && (
               <p className="mt-2 flex items-center gap-2 text-[14px] font-medium text-burgundy">
@@ -354,7 +355,7 @@ export function ProjectDetailPage() {
           ))}
 
           {/* Live Interactive Unit / Plot Map */}
-          <div className="space-y-3">
+          {project.units.length > 0 && <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-[20px] font-bold text-ink">Live Unit Map</h2>
               <div className="flex flex-wrap gap-2 text-[11px] font-semibold">
@@ -383,7 +384,7 @@ export function ProjectDetailPage() {
                 </button>
               ))}
             </div>
-          </div>
+          </div>}
 
           {/* Compare up to 3 Homes + EMI Estimate */}
           {compareIds.length > 0 && (
@@ -418,7 +419,7 @@ export function ProjectDetailPage() {
           )}
 
           {/* Live Unit Inventory */}
-          <div className="min-w-0">
+          {project.units.length > 0 && <div className="min-w-0">
             <h2 className="mb-3 text-[20px] font-bold text-ink">
               Live unit availability
             </h2>
@@ -479,7 +480,7 @@ export function ProjectDetailPage() {
               </tbody>
             </Table>
             </div>
-          </div>
+          </div>}
         </div>
 
         {/* Right Site Visit & Quick Enquiry Card (TARA AI lives only as the bottom-right widget) */}

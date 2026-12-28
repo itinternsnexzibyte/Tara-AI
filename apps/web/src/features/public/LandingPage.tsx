@@ -14,7 +14,7 @@ import {
   Sparkles,
   Users,
 } from "lucide-react";
-import { formatPriceInr, PAGE_SEO } from "@tara/shared";
+import { formatPriceFrom, formatPriceInr, PAGE_SEO } from "@tara/shared";
 import { Button, Card, TaraLogo } from "@tara/ui";
 import { FloatingTaraBot } from "../../components/FloatingTaraBot.js";
 import { useAuth } from "../../context/AuthContext.js";
@@ -346,7 +346,7 @@ export function LandingPage() {
                   <span className="font-bold text-white">{c.name}</span>
                   <span className="text-beige/75">{c.project}</span>
                   <span className="font-semibold text-gold">
-                    {formatPriceInr(c.minPricePaise, true)}+
+                    {formatPriceFrom(c.minPricePaise, true)}
                   </span>
                 </Link>
               ))}

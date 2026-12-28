@@ -41,8 +41,8 @@ projectsRouter.get(
     const minPricePaise =
       availableUnits.length > 0
         ? Math.min(...availableUnits.map((u) => u.pricePaise))
-        : projects.length > 0
-          ? Math.min(...projects.map((p) => p.minPricePaise))
+        : projects.some((p) => p.minPricePaise > 0)
+          ? Math.min(...projects.map((p) => p.minPricePaise).filter((price) => price > 0))
           : 0;
 
     const corridors = projects.map((p) => ({

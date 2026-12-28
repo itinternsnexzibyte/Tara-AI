@@ -4,7 +4,9 @@ import {
   advanceStage,
   calculateEmiInr,
   calculateLeadScore,
+  formatPriceFrom,
   formatPriceInr,
+  formatPriceRange,
   lakhsToPaise,
 } from "@tara/shared";
 import { logger } from "../../config.js";
@@ -156,6 +158,14 @@ export async function searchApprovedKnowledge(
   }));
 }
 
+/** The project a message mentions by its full name. "Myscape Loft" wins over a project called just "Loft". */
+export async function findNamedProject(message: string) {
+  const plain = (t: string) => ` ${t.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim()} `;
+  const text = plain(message);
+  const projects = await prisma.project.findMany({ where: { status: { not: "ARCHIVED" } }, select: { id: true, name: true } });
+  return projects.filter((p) => text.includes(plain(p.name))).sort((a, b) => b.name.length - a.name.length)[0] ?? null;
+}
+
 /**
  * Tool 2: get_availability — returns live prices & unit statuses from DB.
  */
@@ -211,7 +221,8 @@ export async function recommendProjectsFromDb(signals: {
           relevance += 4;
         }
       }
-      if (signals.budgetPaise) {
+      // A project without a price neither fits nor misses the budget
+      if (signals.budgetPaise && p.minPricePaise > 0) {
         if (p.minPricePaise <= signals.budgetPaise * 1.15) {
           relevance += 3;
         } else {
@@ -225,7 +236,7 @@ export async function recommendProjectsFromDb(signals: {
         location: p.location.name,
         propertyType: p.propertyType,
         configurations: p.configurations,
-        minPriceFormatted: formatPriceInr(p.minPricePaise, true),
+        minPriceFormatted: formatPriceFrom(p.minPricePaise, true),
         availableCount: p.units.length,
         approvals: p.approvalVerified ? p.approvals : "Pending admin verification",
         updatedAt: formatDateShort(p.updatedAt),
@@ -397,7 +408,8 @@ export async function handleTaraChatMessage(input: {
     });
   }
 
-  const projectId = input.projectId || conversation.projectId || null;
+  const named = await findNamedProject(input.content);
+  const projectId = named?.id || input.projectId || conversation.projectId || null;
   const project = projectId
     ? await prisma.project.findUnique({ where: { id: projectId }, include: { location: true } })
     : null;
@@ -581,7 +593,7 @@ export async function handleTaraChatMessage(input: {
               approvals: project.approvalVerified
                 ? `${project.approvals} (verified ${formatDateShort(project.approvalVerifiedAt)})`
                 : "Not yet admin-verified — offer human advisor",
-              priceRange: `${formatPriceInr(project.minPricePaise)} to ${formatPriceInr(project.maxPricePaise)} (updated ${formatDateShort(project.updatedAt)})`,
+              priceRange: `${formatPriceRange(project.minPricePaise, project.maxPricePaise)} (updated ${formatDateShort(project.updatedAt)})`,
               configurations: project.configurations,
             }
           : null,
@@ -672,7 +684,7 @@ export async function handleTaraChatMessage(input: {
         suggestedReplies = ["హోమ్ లోన్ వివరాలు", "మానవ సలహాదారుతో మాట్లాడండి"];
       } else if (!signals.configuration) {
         const topMatch = recommendedProjects[0];
-        const matchHint = topMatch ? ` ప్రస్తుతం ${topMatch.name} (${topMatch.location}) ${topMatch.minPriceFormatted}+ నుండి అందుబాటులో ఉంది.` : "";
+        const matchHint = topMatch ? ` ప్రస్తుతం ${topMatch.name} (${topMatch.location}) (${topMatch.minPriceFormatted}) అందుబాటులో ఉంది.` : "";
         replyText = `${introTe}${matchHint} మీకు ఏ కాన్ఫిగరేషన్ (2 BHK, 3 BHK లేదా ఓపెన్ ప్లాట్) మరియు బడ్జెట్ సరిపోతుంది?`;
         suggestedReplies = ["3 BHK, సుమారు ₹80 లక్షలు", "ఓపెన్ ప్లాట్, ₹30 లక్షలు"];
       } else if (!signals.timeline) {
@@ -746,7 +758,7 @@ export async function handleTaraChatMessage(input: {
         }
       } else if (askingOtherProjects) {
         const listText = recommendedProjects
-          .map((p) => `${p.name} (${p.location}, ${p.minPriceFormatted}+, ${p.availableCount} units open)`)
+          .map((p) => `${p.name} (${p.location}, ${p.minPriceFormatted}${p.availableCount ? `, ${p.availableCount} units open` : ""})`)
           .join("; ");
         replyText = `${introEn}Based on our live database, top matching options are: ${listText}. Which project interests you?`;
         suggestedReplies = recommendedProjects.map((p) => p.name);
@@ -764,6 +776,9 @@ export async function handleTaraChatMessage(input: {
             .join(", ");
           replyText = `${introEn}Based on live inventory for ${project.name}, available options include ${summary} (Source: live unit DB, updated ${formatDateShort(project.updatedAt)}). When do you plan to buy?`;
           suggestedReplies = ["In two months", "Estimate EMI", "Saturday 11 AM"];
+        } else if (project && project.minPricePaise <= 0) {
+          replyText = `${introEn}The price of ${project.name} is on request, so I will not guess. An advisor can share the current rates. Shall I connect you?`;
+          suggestedReplies = ["Talk to a human executive", "Saturday 11 AM", "Show other projects"];
         } else if (knowledge.length > 0) {
           replyText = `${introEn}${knowledge[0]!.text} (Source: ${knowledge[0]!.sourceRef}, updated ${knowledge[0]!.lastUpdated}). Would you like to book a weekend walkthrough?`;
           suggestedReplies = ["Saturday 11 AM", "Sunday 11 AM", "Show other projects"];
@@ -774,12 +789,16 @@ export async function handleTaraChatMessage(input: {
       } else if (signals.latestSlot && !alreadyConfirmedSlot) {
         replyText = `${introEn}Great! Which time works better on ${signals.latestSlot} — 11:00 AM or 4:00 PM?`;
         suggestedReplies = [`${signals.latestSlot} 11 AM`, `${signals.latestSlot} 4 PM`];
+      } else if (named && project) {
+        const about = project.approvalVerified ? project.description : withoutApprovalClaims(project.description);
+        replyText = `${introEn}${about || `${project.name} is in ${project.location.name}.`} Would you like to know the price or book a site visit?`;
+        suggestedReplies = ["Check pricing", "Saturday 11 AM", "Show other projects"];
       } else if (!signals.configuration && !signals.budgetText) {
         replyText = `${introEn}Which configuration and approximate budget suits you best?`;
         suggestedReplies = ["3 BHK, around ₹80 lakh", "Open plot, ₹30 lakh", "4 BHK Villa, ₹1.4 Cr"];
       } else if (!signals.timeline) {
         const bestMatch = !project && recommendedProjects[0]
-          ? ` ${recommendedProjects[0]!.name} in ${recommendedProjects[0]!.location} (${recommendedProjects[0]!.minPriceFormatted}+) matches well.`
+          ? ` ${recommendedProjects[0]!.name} in ${recommendedProjects[0]!.location} (${recommendedProjects[0]!.minPriceFormatted}) matches well.`
           : "";
         replyText = `${introEn}Noted.${bestMatch} When do you plan to buy?`;
         suggestedReplies = ["In two months", "3 to 6 months", "Just exploring"];

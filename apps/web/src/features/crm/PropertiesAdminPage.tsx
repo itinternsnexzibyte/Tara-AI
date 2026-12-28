@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ArrowLeft, Plus } from "lucide-react";
-import { formatPriceInr } from "@tara/shared";
+import { formatPriceInr, formatPriceRange } from "@tara/shared";
 import { Badge, Button, Card, EmptyState } from "@tara/ui";
 import { DataTable, dateTime, label, Notice, PageHeader, QueryView, useAction, useApi } from "../../components/CrmKit.js";
 import { useAuth } from "../../context/AuthContext.js";
@@ -41,7 +41,7 @@ function ProjectList({ onOpen }: { onOpen: (id: string) => void }) {
                   </td>
                   <td>{label(p.propertyType)}</td>
                   <td className="whitespace-nowrap">
-                    {formatPriceInr(p.minPricePaise)} – {formatPriceInr(p.maxPricePaise)}
+                    {formatPriceRange(p.minPricePaise, p.maxPricePaise, " – ")}
                   </td>
                   <td>
                     <Badge tone={p.status === "ARCHIVED" ? "neutral" : "teal"}>{label(p.status)}</Badge>

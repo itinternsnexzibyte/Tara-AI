@@ -44,7 +44,7 @@ export async function scoreLead(input: ScoreInput): Promise<ScoreBreakdown> {
   return calculateLeadScore(
     {
       // 10% stretch above the stated budget is normal in negotiation
-      budgetFit: max > 0 && (matching.length > 0 ? matching : projects).some((p) => p.minPricePaise <= max * 1.1 && p.maxPricePaise >= min * 0.9),
+      budgetFit: max > 0 && (matching.length > 0 ? matching : projects).some((p) => p.minPricePaise > 0 && p.minPricePaise <= max * 1.1 && p.maxPricePaise >= min * 0.9),
       locationAndTypeMatch: saidWhatTheyWant && matching.length > 0,
       buyingWithin3Months: isBuyingWithin3Months(input.timeline),
       visitRequested: input.visitRequested,

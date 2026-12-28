@@ -49,7 +49,7 @@ export interface Unit {
 }
 const LAKH = 1e7; // paise in one lakh rupees
 const lines = (v?: string) => (v ?? "").split("\n").map((s) => s.trim()).filter(Boolean);
-const paise = (v?: string) => Math.round(Number(v) * LAKH);
+const paise = (v?: string) => Math.round(Number(v ?? 0) * LAKH);
 
 export function ProjectDialog({ project: p, onClose }: { project?: Project; onClose: (createdId?: string) => void }) {
   const { run, pending, notice, fields } = useAction();
@@ -75,9 +75,9 @@ export function ProjectDialog({ project: p, onClose }: { project?: Project; onCl
       connectivity: lines(v.connectivity),
       videos: lines(v.videos),
       minPricePaise: paise(v.minPrice),
-      maxPricePaise: paise(v.maxPrice),
-      minAreaSqft: Number(v.minAreaSqft),
-      maxAreaSqft: Number(v.maxAreaSqft),
+      maxPricePaise: paise(v.maxPrice ?? v.minPrice),
+      minAreaSqft: Number(v.minAreaSqft ?? 0),
+      maxAreaSqft: Number(v.maxAreaSqft ?? v.minAreaSqft ?? 0),
       ...(v.latitude ? { latitude: Number(v.latitude) } : {}),
       ...(v.longitude ? { longitude: Number(v.longitude) } : {}),
     };
@@ -110,10 +110,10 @@ export function ProjectDialog({ project: p, onClose }: { project?: Project; onCl
               </option>
             ))}
           </Select>
-          <Input label="Lowest price (₹ lakh)" name="minPrice" type="number" step="any" min={0.01} required defaultValue={p && p.minPricePaise / LAKH} error={fields.minPricePaise} />
-          <Input label="Highest price (₹ lakh)" name="maxPrice" type="number" step="any" min={0.01} required defaultValue={p && p.maxPricePaise / LAKH} error={fields.maxPricePaise} />
-          <Input label="Smallest area (sq ft)" name="minAreaSqft" type="number" min={1} required defaultValue={p?.minAreaSqft} />
-          <Input label="Largest area (sq ft)" name="maxAreaSqft" type="number" min={1} required defaultValue={p?.maxAreaSqft} />
+          <Input label="Lowest price (₹ lakh)" name="minPrice" type="number" step="any" min={0} placeholder="Blank for price on request" defaultValue={p?.minPricePaise ? p.minPricePaise / LAKH : ""} error={fields.minPricePaise} />
+          <Input label="Highest price (₹ lakh)" name="maxPrice" type="number" step="any" min={0} placeholder="Blank for price on request" defaultValue={p?.maxPricePaise ? p.maxPricePaise / LAKH : ""} error={fields.maxPricePaise} />
+          <Input label="Smallest area (sq ft)" name="minAreaSqft" type="number" min={0} defaultValue={p?.minAreaSqft || ""} />
+          <Input label="Largest area (sq ft)" name="maxAreaSqft" type="number" min={0} defaultValue={p?.maxAreaSqft || ""} />
           <Input label="Configurations" name="configurations" placeholder="2 & 3 BHK" defaultValue={p?.configurations} />
           <Input label="Total project area" name="totalAreaText" placeholder="5 acres" defaultValue={p?.totalAreaText ?? ""} />
           <Input label="Map link" name="mapUrl" type="url" defaultValue={p?.mapUrl ?? ""} />

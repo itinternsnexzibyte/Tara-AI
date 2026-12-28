@@ -1,5 +1,5 @@
 import { BUSINESS } from "./business.js";
-import { formatPriceInr } from "./format.js";
+import { formatAreaRange, formatPriceInr } from "./format.js";
 import { formatListingPrice, type AreaUnit, type PriceUnit } from "./listings.js";
 
 /**
@@ -218,7 +218,7 @@ export interface SeoProject {
 export function projectSeo(p: SeoProject) {
   return {
     title: `${p.name}, ${p.location.name}`,
-    description: `${p.name} in ${p.location.name}: ${p.configurations}, ${p.minAreaSqft.toLocaleString("en-IN")} to ${p.maxAreaSqft.toLocaleString("en-IN")} sq ft, from ${formatPriceInr(p.minPricePaise)}.`,
+    description: `${p.name} in ${p.location.name}: ${[p.configurations, formatAreaRange(p.minAreaSqft, p.maxAreaSqft), p.minPricePaise > 0 ? `from ${formatPriceInr(p.minPricePaise)}` : "price on request"].filter(Boolean).join(", ")}.`,
   };
 }
 export function projectLd(origin: string, p: SeoProject): Json[] {

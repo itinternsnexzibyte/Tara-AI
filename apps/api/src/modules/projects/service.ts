@@ -130,12 +130,13 @@ export async function listProjects(filters: {
     where.status = filters.status;
   }
   if (filters.maxBudgetPaise) {
-    where.minPricePaise = { lte: filters.maxBudgetPaise };
+    where.minPricePaise = { gt: 0, lte: filters.maxBudgetPaise };
   }
   if (filters.search?.trim()) {
     const q = filters.search.trim();
     where.OR = [
       { name: { contains: q, ...insensitive } },
+      { developer: { contains: q, ...insensitive } },
       { address: { contains: q, ...insensitive } },
       { configurations: { contains: q, ...insensitive } },
     ];

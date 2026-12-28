@@ -6,6 +6,7 @@ import { ensureDatabaseSeeded } from "./bootstrap.js";
 import { env, logger } from "./config.js";
 import type { AuthUser } from "./middleware/auth.js";
 import { isAdminRole, isExecutiveRole } from "./modules/access/scope.js";
+import { addMissingFlats } from "./modules/projects/flats.js";
 import { startAutomation } from "./modules/automation/service.js";
 
 const app = createApp();
@@ -43,7 +44,11 @@ io.on("connection", (socket) => {
   });
 });
 
-ensureDatabaseSeeded().finally(() => {
+ensureDatabaseSeeded()
+  .then(addMissingFlats)
+  .then((added) => added && logger.info({ added }, "Added flats to the project catalogue."))
+  .catch((err: unknown) => logger.error({ err }, "Could not add the flats catalogue"))
+  .finally(() => {
   server.listen(env.PORT, () => {
     logger.info({ port: env.PORT }, "Tara API listening");
     startAutomation();
